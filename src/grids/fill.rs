@@ -161,8 +161,9 @@ impl Grid {
 ///
 /// # Errors
 ///
-/// Fails when a corner is not a finite number or is more than 1e9 LDU from the origin, or no
-/// triangle has area.
+/// Fails when a corner is not a finite number or is more than 1e9 LDU from the origin, when no
+/// triangle has area, or when the box the fill works in, with its empty layers, holds 2^32 cubes or
+/// more.
 pub fn fill(triangles: &[Triangle]) -> Result<Fill> {
     if triangles
         .iter()
@@ -195,6 +196,13 @@ pub fn fill(triangles: &[Triangle]) -> Result<Fill> {
     // A triangle may mark the cube past the one nearest its corner. Round those, one empty layer
     // joins everything outside the part, and the layer round that keeps the flood on the box.
     let space = Space::new(low.map(|value| value - 3), high.map(|value| value + 3));
+    if u32::try_from(space.len()).is_err() {
+        bail!(
+            "its box, with the empty layers round it, has {} cubes, more than the {} a fill can hold",
+            space.len(),
+            u32::MAX
+        );
+    }
     let mut state = vec![EMPTY; space.len()];
     for corners in &triangles {
         mark(&space, &mut state, corners);
@@ -478,5 +486,5 @@ fn to_i32(value: u32) -> i32 {
 }
 
 fn to_u32(index: usize) -> u32 {
-    u32::try_from(index).expect("a box under the cube limit, with its empty layers, has under 2^32 cubes")
+    u32::try_from(index).expect("a box of 2^32 cubes or more, with its empty layers, is refused before the flood")
 }

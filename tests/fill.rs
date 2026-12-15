@@ -127,6 +127,19 @@ fn a_part_too_big_gets_no_grid_and_says_how_big() {
 }
 
 #[test]
+fn refuses_a_thin_part_whose_box_with_its_empty_layers_is_too_big_to_flood() {
+    // One cube thick on y and z, so under the limit, but 7 by 7 cubes round once padded.
+    let strip = [Triangle {
+        color: 16,
+        corners: [[0.0, 0.0, 0.0], [90_000_000.0, 0.0, 0.0], [0.0, 0.0, 0.4]],
+    }];
+    assert_eq!(
+        fill(&strip).unwrap_err().to_string(),
+        "its box, with the empty layers round it, has 4410000343 cubes, more than the 4294967295 a fill can hold"
+    );
+}
+
+#[test]
 fn passes_over_triangles_of_zero_area_and_refuses_corners_that_are_not_numbers() {
     let mut with_a_line = body();
     with_a_line.push(Triangle {
