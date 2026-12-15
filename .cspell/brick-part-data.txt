@@ -2,6 +2,7 @@ autotests
 ccal
 checksummed
 clippy
+corz
 cyli
 dabay
 dedup
@@ -19,8 +20,12 @@ meshoptimizer
 powi
 println
 rebrickable
+ronly
 rrggbb
 rustup
 serde
 usize
 writeln
+yand
+yandr
+yonly
