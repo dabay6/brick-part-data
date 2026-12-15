@@ -63,5 +63,13 @@ fn dependabot_moves_the_crates_the_spell_checker_the_actions_and_the_toolchain()
 fn cspell_reads_the_project_word_list_and_pins_its_own_version() {
     let config = read("cspell.json");
     assert!(config.contains("\"path\": \"./.cspell/brick-part-data.txt\""));
-    assert!(read("package.json").contains("\"cspell\": \"10.3.3\""));
+    let manifest = read("package.json");
+    let version = manifest
+        .split_once("\"cspell\": \"")
+        .and_then(|(_, rest)| rest.split_once('"'))
+        .map(|(version, _)| version);
+    assert!(
+        version.is_some_and(|v| !v.is_empty() && v.chars().all(|c| c.is_ascii_digit() || c == '.')),
+        "cspell is not pinned to one exact version: {version:?}"
+    );
 }
