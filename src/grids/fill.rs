@@ -20,6 +20,10 @@ pub const TOUCH: f64 = 0.001;
 /// little-endian `u32`.
 pub const HEADER_BYTES: usize = 24;
 
+/// The farthest a corner may be from the origin along any axis, in LDU, so every cube of the part,
+/// and the box the fill works in, is centered well inside `i32`'s range.
+const FARTHEST: f64 = 1e9;
+
 /// A solid grid: the cubes, 1 LDU on a side and each centered on whole LDU in the part's
 /// coordinates, that the part fills, in the box of `size` cubes whose first cube is centered on
 /// `origin`.
@@ -157,7 +161,8 @@ impl Grid {
 ///
 /// # Errors
 ///
-/// Fails when a corner is not a finite number, or no triangle has area.
+/// Fails when a corner is not a finite number or is more than 1e9 LDU from the origin, or no
+/// triangle has area.
 pub fn fill(triangles: &[Triangle]) -> Result<Fill> {
     if triangles
         .iter()
@@ -165,6 +170,13 @@ pub fn fill(triangles: &[Triangle]) -> Result<Fill> {
         .any(|value| !value.is_finite())
     {
         bail!("a triangle has a corner that is not a finite number");
+    }
+    if triangles
+        .iter()
+        .flat_map(|triangle| triangle.corners.iter().flatten())
+        .any(|value| value.abs() > FARTHEST)
+    {
+        bail!("a triangle has a corner more than {FARTHEST} LDU from the origin");
     }
     let triangles: Vec<&[Point; 3]> = triangles
         .iter()
@@ -443,7 +455,7 @@ fn cross(a: Point, b: Point) -> Point {
 /// The cube whose center is nearest `value`, in LDU.
 #[expect(
     clippy::cast_possible_truncation,
-    reason = "a finite coordinate saturates into i64, and a part that large is over the cube limit"
+    reason = "a corner is at most 1e9 LDU from the origin, far inside i64's range"
 )]
 fn cube(value: f64) -> i64 {
     value.round() as i64

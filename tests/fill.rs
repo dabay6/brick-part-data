@@ -146,6 +146,20 @@ fn passes_over_triangles_of_zero_area_and_refuses_corners_that_are_not_numbers()
 }
 
 #[test]
+fn refuses_corners_too_far_from_the_origin_for_the_grid() {
+    let far = "a triangle has a corner more than 1000000000 LDU from the origin";
+    let wide = [Triangle {
+        color: 16,
+        corners: [[-1e19, 0.0, 0.0], [1e19, 0.0, 0.0], [0.0, 1.0, 0.0]],
+    }];
+    assert_eq!(fill(&wide).unwrap_err().to_string(), far);
+    let away = shifted(&body(), [1e12, 0.0, 0.0]);
+    assert_eq!(fill(&away).unwrap_err().to_string(), far);
+    let edge = shifted(&body(), [999_999_000.0, 0.0, 0.0]);
+    assert_eq!(grid(&edge).origin, [999_998_981, 1, -19]);
+}
+
+#[test]
 fn writes_the_origin_and_size_then_one_bit_a_cube_and_reads_it_back() {
     let grid = grid(&body());
     let bytes = grid.to_bytes();
