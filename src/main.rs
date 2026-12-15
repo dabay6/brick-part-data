@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use anyhow::{Context, Result};
+use brick_part_data::connections::convert::{self as connections_convert, NO_POINTS};
 use brick_part_data::ldraw::library::Library;
 use brick_part_data::shapes::convert;
 use brick_part_data::sources::archive::{self, Limits};
@@ -34,6 +35,26 @@ enum Command {
         out: PathBuf,
         /// A part to convert, by name, such as 3001; repeat for more. Every plain part and assembly
         /// when none is given.
+        #[arg(long = "part")]
+        parts: Vec<String>,
+    },
+    /// Gather each plain part's and assembly's connection points from the Shadow Library, check them
+    /// against its shape, and list them.
+    Connections {
+        /// The unpacked LDraw library: the folder holding `parts` and `p`.
+        #[arg(long)]
+        ldraw: PathBuf,
+        /// The unpacked Shadow Library: the folder holding its `parts` and `p`.
+        #[arg(long)]
+        shadow: PathBuf,
+        /// The pins file, which says the last LDraw update the Shadow Library covers.
+        #[arg(long)]
+        pins: PathBuf,
+        /// The folder to write the connection points and their list into.
+        #[arg(long)]
+        out: PathBuf,
+        /// A part, by name, such as 3001; repeat for more. Every plain part and assembly when none is
+        /// given.
         #[arg(long = "part")]
         parts: Vec<String>,
     },
@@ -111,7 +132,49 @@ fn run(cli: Cli) -> Result<()> {
     match cli.command {
         Command::Sources(command) => sources(command),
         Command::Shapes { ldraw, out, parts } => shapes(&ldraw, &out, &parts),
+        Command::Connections {
+            ldraw,
+            shadow,
+            pins,
+            out,
+            parts,
+        } => connections(&ldraw, &shadow, &pins, &out, &parts),
     }
+}
+
+fn connections(ldraw: &Path, shadow: &Path, pins_file: &Path, out: &Path, names: &[String]) -> Result<()> {
+    let covers_name = pins::read_pins(pins_file)?.shadow.covers;
+    let covers = pins::parse_update_name(&covers_name)
+        .with_context(|| format!("the pins file's Shadow Library covers `{covers_name}`, not YYYY-RR"))?;
+    let library = Library::open(ldraw)?;
+    let shadow = Library::open(shadow)?;
+    let keys = convert::keys_for(&library, names)?;
+    let parts = connections_convert::convert(&library, &shadow, &keys, covers, out)?;
+    connections_convert::write_list(&parts, out)?;
+    let (mut with, mut without, mut off, mut updated) = (0, 0, 0, 0);
+    for part in &parts {
+        match (&part.connections, &part.missing) {
+            (Some(connections), _) => {
+                with += 1;
+                off += usize::from(!connections.off_part.is_empty());
+                updated += usize::from(connections.updated_after_shadow.is_some());
+            }
+            (None, Some(reason)) if reason == NO_POINTS => without += 1,
+            (None, reason) => {
+                without += 1;
+                eprintln!(
+                    "{}: no connection points: {}",
+                    part.name,
+                    reason.as_deref().unwrap_or_default()
+                );
+            }
+        }
+    }
+    println!(
+        "{with} parts with connection points, {without} without; {off} with points off the part, \
+         {updated} updated after the Shadow Library"
+    );
+    Ok(())
 }
 
 fn shapes(ldraw: &Path, out: &Path, names: &[String]) -> Result<()> {

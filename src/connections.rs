@@ -3,5 +3,6 @@
 //! OUT-2a, CHK-4, CHK-4a).
 
 pub mod check;
+pub mod convert;
 pub mod inherit;
 pub mod meta;
