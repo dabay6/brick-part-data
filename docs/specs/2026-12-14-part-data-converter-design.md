@@ -146,7 +146,9 @@ spec turns those spikes into a tool that can be kept.
   from LDraw's Official Model Repository; the sources workflow keeps only models whose header names
   a CC BY licence.
 - **SRC-4** Updating the sources is a separate, hand-started workflow: it downloads the current
-  files (or, for the Shadow Library, a release or commit given when it is started), makes the
+  files (or, for the Shadow Library, a release or commit given when it is started, together with
+  the last LDraw update, as `YYYY-RR`, that this Shadow Library covers, which the pins file records
+  for CHK-4a), makes the
   sources release, and opens a pull request that changes the pins file. Nothing changes the pins
   without that pull request being merged. When the pull request is closed without merging, its
   sources release is deleted, by hand or by a workflow job (RUN-6); nothing has used it, and its
@@ -155,9 +157,10 @@ spec turns those spikes into a tool that can be kept.
   Rebrickable. This workflow is built first, before the
   converter: the first sources release it makes is what the reference files of CHK-2 and CHK-5 are
   made from.
-- **SRC-5** Rebrickable's files are `part_mappings.csv.gz`, `color_mappings.csv.gz` and
+- **SRC-5** Rebrickable's files are `parts.csv.gz` and `colors.csv.gz` (every Rebrickable part and
+  colour number, which the table covers), `part_mappings.csv.gz`, `color_mappings.csv.gz` and
   `part_relationships.csv.gz`, listed at https://rebrickable.com/downloads/ and served from
-  `https://cdn.rebrickable.com/media/downloads/`; the session checked on 2026-12-14 that all three
+  `https://cdn.rebrickable.com/media/downloads/`; the session checked on 2026-12-14 that all five
   exist and that both mapping files hold rows whose `ext_system` is `LD` (LDraw). They are fetched
   only as Downloads files, which Rebrickable's terms (section 5.3) allow to be fetched
   automatically, once per sources update. Rebrickable's web pages and API are never read by a
@@ -253,8 +256,9 @@ spec turns those spikes into a tool that can be kept.
 
 ### Tables
 
-- **TBL-1** The build writes a table from each Rebrickable part number to the LDraw file it is drawn
-  with, and from each Rebrickable colour number to an LDraw colour number, from the rows of
+- **TBL-1** The build writes a table from each Rebrickable part number in `parts.csv.gz` to the
+  LDraw file it is drawn with, and from each Rebrickable colour number in `colors.csv.gz` to an
+  LDraw colour number, from the rows of
   `part_mappings.csv.gz` and `color_mappings.csv.gz` whose `ext_system` is `LD` (both files have an
   `is_export_id` column, checked on 2026-12-14). Where a number has more than one such row, the one
   marked `is_export_id` is used; with none or several marked, the first of them in the file. A
@@ -355,9 +359,10 @@ spec turns those spikes into a tool that can be kept.
   20 parts with one join the review sample (CHK-9). Session's call on the numbers; the builder may
   tune them, reporting why.
 - **CHK-4a** Connection points out of step with their shapes: a part whose own LDraw file was
-  updated (the `UPDATE YYYY-RR` tag on its `!LDRAW_ORG` line) in an LDraw release later than the
-  month of the pinned Shadow Library's date, and which
-  has connection points, is listed in the run report, and up to 20 such parts join the review sample
+  updated (the `UPDATE YYYY-RR` tag on its `!LDRAW_ORG` line, RR being the release's number within
+  the year) in a later LDraw update than the one the pins file records the Shadow Library as
+  covering (SRC-4), compared by year and then by number, and which has connection points, is
+  listed in the run report, and up to 20 such parts join the review sample
   (CHK-9). Session's call.
 - **CHK-5** Reference connection points: for a fixed list of parts, starting with the
   two-scenario demo's parts, 3003 (brick 2x2), 3701 (Technic brick 1x4 with holes) and 2780
