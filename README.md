@@ -5,8 +5,9 @@ each part's shape, its connection points, and its solid form.
 
 The converter is being built. So far it keeps an exact copy of every source it reads, converts
 LDraw's plain parts and plain assemblies into GLB shapes, each checked against the LDraw files it
-came from, gathers their connection points from the LDCad Shadow Library, and fills each shape into
-a solid grid for telling when parts overlap. From an unpacked LDraw library, all parts, or one:
+came from, gathers their connection points from the LDCad Shadow Library, fills each shape into a
+solid grid for telling when parts overlap, and writes the tables that lead renamed parts and
+Rebrickable's part and color numbers to them. From an unpacked LDraw library, all parts, or one:
 
 ```sh
 cargo run --release -- shapes --ldraw <library>/ldraw --out <folder>
@@ -40,6 +41,23 @@ first cube, in LDU, and its size in cubes, then one bit a cube. Each cube is 1 L
 centered on whole LDU, and the grid is the part's solid shrunk by half an LDU all round, so parts
 that touch or press together share no cube. `<folder>/grids.json` lists every part with its grid's
 checksums, its size and whether it is suspect, or why it has none.
+
+From an unpacked LDraw library, the folder holding Rebrickable's five files from the sources release,
+and the list the `shapes` command wrote:
+
+```sh
+cargo run --release -- tables --ldraw <library>/ldraw --rebrickable <sources> \
+  --shapes <folder>/shapes.json --out <folder>
+```
+
+`<folder>/renames.json` leads every redirect, alias and physical-color file in the library to the
+part it stands for, with the position, rotation and color the file places it in, so a design that
+names an old file opens on the current part. Given the previous release's renames table with
+`--previous`, it also carries forward the renames whose files LDraw has since deleted.
+`<folder>/catalog.json` gives each of Rebrickable's part numbers the part it is drawn with, through
+a printed part's plain part where it needs to, or none, and each of its color numbers its LDraw
+color. `<folder>/tables.json` lists the files left out of the renames and the carried renames
+dropped, each with the reason.
 
 The converted data will be published as versioned downloads, each with the licenses and credits
 of the libraries it was built from.
