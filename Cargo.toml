@@ -13,6 +13,11 @@ publish = false
 anyhow = "=1.0.105"
 # Reads the program's commands and their flags.
 clap = { version = "=4.6.10", features = ["derive"] }
+# Compresses each shape's GLB with EXT_meshopt_compression, through the official meshoptimizer, and
+# decodes it again for the shape checks (spec CNV-1, OUT-3, CHK-1).
+meshopt = "=0.7.0"
+# Converts parts on every core, with one resolver cache all threads share (spec CNV-1, RUN-7).
+rayon = "=1.12.0"
 # Describes the pins file's fields, so they can be read and written.
 serde = { version = "=1.0.230", features = ["derive"] }
 # Reads and writes the pins file, which is JSON.

@@ -1,4 +1,4 @@
-//! What the integration tests share: writing a zip archive to test against.
+//! What the integration tests share: writing a zip archive, or a folder of files, to test against.
 
 use std::fs;
 use std::io::Write;
@@ -31,4 +31,13 @@ pub fn write_zip(path: &Path, entries: &[Entry]) {
         }
     }
     writer.finish().unwrap();
+}
+
+/// Writes each file, by its path under `root` and its text, making the folders it needs.
+pub fn write_files(root: &Path, files: &[(&str, &str)]) {
+    for (path, text) in files {
+        let path = root.join(path);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, text).unwrap();
+    }
 }

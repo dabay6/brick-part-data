@@ -285,6 +285,12 @@ pub fn sha256_file(path: &Path) -> Result<String> {
     Ok(hex(&hasher.finalize()))
 }
 
+/// The SHA-256 of `bytes`, in lower-case hexadecimal.
+#[must_use]
+pub fn sha256_bytes(bytes: &[u8]) -> String {
+    hex(&Sha256::digest(bytes))
+}
+
 /// The newest LDraw update any part or primitive file in the library names on its `!LDRAW_ORG`
 /// line, as `YYYY-RR`.
 ///
