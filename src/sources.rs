@@ -2,3 +2,4 @@
 //! (SRC-1 to SRC-7).
 
 pub mod archive;
+pub mod pins;
