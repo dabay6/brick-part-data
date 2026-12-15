@@ -5,6 +5,7 @@ use std::path::Path;
 
 use brick_part_data::sources::pins::{self, PinInputs, Pins};
 
+#[expect(dead_code, reason = "these tests write zip archives, never a folder of files")]
 mod common;
 use common::{Entry, write_zip};
 

@@ -24,6 +24,9 @@
     "cspell.json",
     "docs/specs/2026-12-14-part-data-converter-design.md"
   ],
+  "ignoreRegExpList": [
+    "/Physical_Colour/g"
+  ],
   "flagWords": [
     "acknowledgement->acknowledgment",
     "amongst->among",
