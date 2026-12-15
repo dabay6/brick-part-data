@@ -134,12 +134,15 @@ spec turns those spikes into a tool that can be kept.
   release; data releases are tagged `vMAJOR.MINOR.PATCH`. A build fetches sources only from
   there, so it does not depend on the upstream sites being up or unchanged, and an old build can be
   repeated. Session's call: LDraw's complete library and Rebrickable's download are replaced in
-  place upstream, so keeping a copy is the only way to pin them; all three licences allow
-  redistributing the files as they are.
+  place upstream, so keeping a copy is the only way to pin them. The LDraw library's CC BY licences,
+  the Shadow Library's CC BY-SA 4.0, and Rebrickable's terms (any use, section 5.1) allow
+  redistributing their files as they are. The set models come from LDraw's Official Model
+  Repository; the sources workflow keeps only models whose header names a CC BY licence.
 - **SRC-4** Updating the sources is a separate, hand-started workflow: it downloads the current
   files (or, for the Shadow Library, a release or commit given when it is started), makes the
   sources release, and opens a pull request that changes the pins file. Nothing changes the pins
-  without that pull request being merged.
+  without that pull request being merged. This workflow is built first, before the converter:
+  the first sources release it makes is what the reference files of CHK-2 and CHK-5 are made from.
 - **SRC-5** Rebrickable's files (`part_mappings.csv.gz`, its colour mapping, and
   `part_relationships.csv.gz`, listed at https://rebrickable.com/downloads/) are fetched only from
   its Downloads files, which its terms
@@ -174,6 +177,8 @@ spec turns those spikes into a tool that can be kept.
 - **OUT-1a** The index records where the build came from: the converter's commit, and each source's
   version and checksums as the pins file gives them (SRC-2). A reader with only the archive can tell
   what built it, and RUN-4 reads the previous release's sources from here.
+- **OUT-1b** The index also records the build's check results that a later build compares against:
+  the overlapping pairs and share of CHK-7, and the coverage share of CHK-8.
 - **OUT-2** The index lists every converted part by LDraw file name without the extension, lower
   case (`3001`, `3062b`), and for each part: its LDraw description and category, whether it is a
   plain part or an assembly, which of the three outputs it has (shape, connection points, solid
@@ -182,7 +187,8 @@ spec turns those spikes into a tool that can be kept.
   the grid bits), which does not change when only the encoding does.
 - **OUT-3** A part's shape is one GLB file with meshopt compression, at full detail, with studs in
   the mesh. Positions are stored in 16 bits on a grid of 1/64 LDU; a part too big for 16 bits at
-  that step uses the smallest power-of-two step that fits, and the GLB records it. Triangles are
+  that step uses the smallest power-of-two step that fits, and the GLB records it in
+  a way any glTF reader applies without knowing about it, such as the node's scale. Triangles are
   grouped by colour. Triangles in LDraw's "main colour" (16) form their own group so a reader can
   colour the part. LDraw's edge lines are kept as lines. Shading follows LDraw's BFC rules, and
   smooth shading is computed across faces that meet at a shallow angle and share no LDraw edge
@@ -236,7 +242,8 @@ spec turns those spikes into a tool that can be kept.
   index. The run report (RUN-3) is attached to the release beside the archive, not inside it.
 - **PKG-3** Release versions are `MAJOR.MINOR.PATCH`. MAJOR is the format version (OUT-1). MINOR
   goes up when the sources change. PATCH goes up when only the converter changes, with the same
-  sources. Session's call. A rename or turn does not change MAJOR: it is in the renames table and
+  sources. A new MAJOR resets MINOR and PATCH to 0, whether or not the sources changed too; a new
+  MINOR resets PATCH to 0. Session's call. A rename or turn does not change MAJOR: it is in the renames table and
   the change list, which a reader moving to a new version reads.
 - **PKG-4** Each release has a change list against the release before it: parts added, removed,
   renamed (with any turn), and parts whose shape, connection points or solid grid changed. A name in
@@ -255,16 +262,19 @@ spec turns those spikes into a tool that can be kept.
 - **CHK-2** Shapes have an independent reference: for a fixed list of at least 50 parts, covering
   bricks, plates, slopes, curved and Technic parts, and assemblies, the decoded triangles are
   compared with stored reference meshes, each corner within half the GLB's position step. The
-  reference meshes are made once, before the converter is written, by whoever builds it, running
-  the separate Python converter written during the spikes (a throwaway kept outside this
-  repository) on the LDraw copy in the first sources release. That converter which matched the Rust spike exactly on every part, and are committed
-  with the SHA-256 of every LDraw file each was made from. Without this, CHK-1 would only check that
+  reference meshes are made once, after the first sources release (SRC-4) and before the converter
+  is written, by running the separate Python converter written during the spikes on the LDraw copy
+  in that release. That converter matched the Rust spike exactly on every part. It is a throwaway
+  that lives on the owner's computer, outside this repository: the owner runs it, or hands it to
+  the builder for this one use, and it is not brought into the repository or kept up. The reference
+  meshes are committed with the SHA-256 of every LDraw file each was made from. Without this, CHK-1 would only check that
   encoding lost nothing, since the same resolver makes both sides.
 - **CHK-2a** When a sources update changes a file a reference (CHK-2 or CHK-5) was made from, the
   reference is reported as stale in the run report instead of failing the build, and the part is
   added to the review sample (CHK-9). After the owner has looked at it, the reference is remade from
   the converter's own output and committed with its new checksums, in a commit that names the
-  parts. Session's call: the Python converter is not kept, so a remade reference is checked by
+  parts. Session's call: the Python converter is not kept up after the first references are made,
+  so a remade reference is checked by
   the owner's eye, not by a second converter, and CHK-2 is fully independent only for references
   whose files have not changed since they were made. The run report gives the share of CHK-2's
   references still made by the Python converter, so the owner sees the check weakening.
@@ -286,8 +296,11 @@ spec turns those spikes into a tool that can be kept.
   20 LDU apart with parallel axes; the pin has a connection at each end, along one axis. The
   reference list then grows with more parts as the application uses more kinds of connection. The
   converter does not carry its own copy of the application's matching.
-- **CHK-6** Solid grids: placed as in the demo (a 2x2 brick square on another; a pin seated in a
-  Technic brick's hole), the reference parts' grids share no cube. Placed half a stud off
+- **CHK-6** Solid grids: placed as in the demo, the reference parts' grids share no cube. The
+  placements are written by hand, as a position and rotation in LDU, in the committed reference
+  files: a 2x2 brick square on another is the same brick 24 LDU higher (LDraw's -y is up); a pin
+  seated in a Technic brick's hole is the pin placed so its connection point and axis meet the
+  hole's, as the demo placed it. The converter only applies these placements; it works none out. Placed half a stud off
   sideways, or one plate down into each other, two 2x2 bricks share cubes.
 - **CHK-7** Solid grids on real models: the build checks the set models of SRC-1 with the solid
   grids. It checks only pairs of parts whose bounding boxes meet, whose rotations differ by quarter
@@ -327,14 +340,15 @@ spec turns those spikes into a tool that can be kept.
   rules when compared with the index of the latest published data release (tagged `v…`; sources
   releases are never compared): a MAJOR that is not the format
   version, a MINOR that did not go up when the pins changed, or a PATCH bump with changed pins. Two
-  builds never run at the same time. With no data release yet, the version must be
+  builds never run at the same time: a second build started while one runs waits for it. With no data release yet, the version must be
   `<format version>.0.0`.
 - **RUN-5** The build workflow makes a draft release with the archive, `SHA256SUMS`, the run report
   and the review page. Only the owner publishes it, by hand, after looking over the review page; a
   draft can be deleted instead. A published release is never edited: assets are not replaced and
   tags are not moved. Where GitHub offers immutable releases, the repository turns them on.
-- **RUN-6** Only the job that makes the release has permission to write to the repository's
-  releases.
+- **RUN-6** Only the jobs that make a release (the data release of RUN-5, the sources release of
+  SRC-4) or open the pins pull request have permission to write to the repository; every other job
+  only reads.
 - **RUN-7** The build runs on a standard GitHub-hosted Linux runner for public repositories. The
   spike's figures are the speed baseline: 43 seconds for every plain part and assembly, on an 8-core,
   16-thread laptop processor with 38 GB of memory, against about 11.5 minutes for the same work in
@@ -435,7 +449,7 @@ spec turns those spikes into a tool that can be kept.
   shared by all threads, with fewer threads as the fallback.
 - The program's name, its commands and options, and the Rust crates used, apart from what CNV-1
   names.
-- The pins file's name and layout, and the tag names of sources releases.
+- The pins file's name and layout.
 - The archive's compression, and the names of the files and folders inside it, within PKG-2.
 - The JSON layout of the index, connection-point files, tables, change list and run report, and the
   binary layout of the solid grid, within OUT-1 to OUT-6.
@@ -444,4 +458,3 @@ spec turns those spikes into a tool that can be kept.
   by CHK-7, starting from the 13 the overlap spike used where they are still published.
 - How the reference meshes for CHK-2 are stored in the repository, with the credits their LDraw
   files need.
-- How the change list's "previous release" is found: the latest published data release.
