@@ -1,0 +1,15 @@
+{
+  "name": "brick-part-data-checks",
+  "private": true,
+  "description": "The spelling check, the only tool here not written in Rust (CONTRIBUTING.md).",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "spell": "cspell --no-progress --gitignore --dot \"**\""
+  },
+  "devDependencies": {
+    "cspell": "10.3.3"
+  }
+}

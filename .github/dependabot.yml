@@ -1,0 +1,20 @@
+# Pull requests that move each pin, opened without anyone asking. CI decides whether one can merge; none
+# merges by itself. A Rust update that brings new lints fixes them in its own pull request (CONTRIBUTING.md).
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: rust-toolchain
+    directory: /
+    schedule:
+      interval: weekly

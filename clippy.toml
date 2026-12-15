@@ -1,0 +1,4 @@
+# Names clippy should read as words in doc comments, not as code to put in backticks. `..` keeps clippy's own list.
+doc-valid-idents = ["LDraw", "LDCad", ".."]
+# Test code may unwrap; the crate's own code may not (Cargo.toml's `unwrap_used`).
+allow-unwrap-in-tests = true
