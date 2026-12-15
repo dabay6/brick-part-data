@@ -161,8 +161,9 @@ publish = false
 anyhow = "=1.0.105"
 # Reads the program's commands and their flags.
 clap = { version = "=4.6.10", features = ["derive"] }
-# Reads and writes the pins file.
+# Describes the pins file's fields, so they can be read and written.
 serde = { version = "=1.0.230", features = ["derive"] }
+# Reads and writes the pins file, which is JSON.
 serde_json = "=1.0.157"
 # The SHA-256 checksum of each pinned file (spec SRC-2).
 sha2 = "=0.11.3"
@@ -812,7 +813,7 @@ Expected: one commit.
 
 **Interfaces:**
 - Consumes: `archive::check_zip`, `archive::Limits::SOURCES` from Task 2.
-- Produces: `sources::pins::Pins` (with `files`, `verify`, `release_readme`), `pins::Source`, `pins::ShadowSource`, `pins::PinnedFile`, `pins::PinInputs`, `pins::Pinned`, `pins::pin`, `pins::sha256sums`, `pins::sha256_file`, `pins::ldraw_version`, `pins::update_of`, `pins::parse_update_name`, `pins::model_license_ok`, `pins::next_sources_tag`, the `check_*` input checks, and the constants `LDRAW_FILE`, `SHADOW_FILE`, `REBRICKABLE_FILES`. Plans 2 on read `Pins` from `sources/pins.json` and call `verify` before a build.
+- Produces: `sources::pins::Pins` (with `files`, `verify`, `release_readme`), `pins::Source`, `pins::ShadowSource`, `pins::PinnedFile`, `pins::PinInputs`, `pins::Pinned`, `pins::pin`, `pins::sha256sums`, `pins::sha256_file`, `pins::ldraw_version`, `pins::update_of`, `pins::parse_update_name`, `pins::model_license_ok`, `pins::read_models`, `pins::next_sources_tag`, the `check_*` input checks, and the constants `LDRAW_FILE`, `SHADOW_FILE`, `REBRICKABLE_FILES`. Plans 2 on read `Pins` from `sources/pins.json` and call `verify` before a build.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -1045,6 +1046,14 @@ fn checks_the_shape_of_release_tags() {
     assert!(pins::check_release_tag("sources-2026-12-15").is_err());
     assert!(pins::check_release_tag("sources-2026-12-15-").is_err());
     assert!(pins::check_release_tag("sources-2026-12-15-1x").is_err());
+    assert!(pins::check_release_tag("sources-2026-12-1é-1").is_err());
+    assert!(pins::check_release_tag("sources-é").is_err());
+}
+
+#[test]
+fn reads_the_model_list_skipping_comments_and_blank_lines() {
+    let text = "# Official set models\n10030-1.mpd\n\n  42100-1.mpd  \n";
+    assert_eq!(pins::read_models(text), ["10030-1.mpd", "42100-1.mpd"]);
 }
 ```
 
@@ -1406,6 +1415,17 @@ pub fn next_sources_tag(date: &str, existing: &[String]) -> Result<String> {
     Ok(format!("{prefix}{next}"))
 }
 
+/// The set models' file names in the text of `sources/models.txt`: one a line, skipping blank lines and lines
+/// that start with `#`.
+#[must_use]
+pub fn read_models(text: &str) -> Vec<String> {
+    text.lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty() && !line.starts_with('#'))
+        .map(str::to_owned)
+        .collect()
+}
+
 /// Refuses anything but a date written `YYYY-MM-DD`.
 ///
 /// # Errors
@@ -1459,9 +1479,8 @@ pub fn check_update_name(name: &str) -> Result<()> {
 pub fn check_release_tag(tag: &str) -> Result<()> {
     let valid = tag
         .strip_prefix("sources-")
-        .filter(|rest| rest.len() > 11)
-        .is_some_and(|rest| {
-            let (date, number) = rest.split_at(10);
+        .and_then(|rest| rest.split_at_checked(10))
+        .is_some_and(|(date, number)| {
             check_date(date).is_ok()
                 && number
                     .strip_prefix('-')
@@ -1506,7 +1525,7 @@ pub mod pins;
 cargo test --locked --test pins
 ```
 
-Expected: 12 passed.
+Expected: 13 passed.
 
 - [ ] **Step 5: Commit**
 
@@ -1793,12 +1812,7 @@ fn sources(command: SourcesCommand) -> Result<()> {
             models,
             out_pins,
         } => {
-            let models = read(&models)?
-                .lines()
-                .map(str::trim)
-                .filter(|line| !line.is_empty() && !line.starts_with('#'))
-                .map(str::to_owned)
-                .collect();
+            let models = pins::read_models(&read(&models)?);
             let inputs = PinInputs {
                 release,
                 date,
@@ -2258,7 +2272,7 @@ Expected: 5 passed.
 cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings && cargo test --locked && npm run spell
 ```
 
-Expected: no formatting change, no clippy warning, 32 tests passed, and `Issues found: 0`.
+Expected: no formatting change, no clippy warning, 33 tests passed, and `Issues found: 0`.
 
 - [ ] **Step 6: Commit**
 
