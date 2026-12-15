@@ -19,6 +19,13 @@ fn accepts_only_cc_by_model_licenses() {
     assert!(model_license_ok(
         "0 !LICENSE Redistributable under CCAL version 2.0 : see CAreadme.txt\n"
     ));
+    assert!(model_license_ok(
+        "0 !LICENSE Licensed under CC BY-SA 4.0 : see CAreadme.txt\n"
+    ));
+    assert!(!model_license_ok("0 !LICENSE Licensed under CC BY-NC 4.0\n"));
+    assert!(!model_license_ok("0 !LICENSE Licensed under CC BY-ND 4.0\n"));
+    assert!(!model_license_ok("0 !LICENSE Licensed under CC BY-NC-SA 4.0\n"));
+    assert!(!model_license_ok("0 !LICENSE Licensed under CC BY-NC-ND 4.0\n"));
     assert!(!model_license_ok("0 !LICENSE Not redistributable\n"));
     assert!(!model_license_ok("0 Name: model.ldr\n"));
 }

@@ -338,14 +338,17 @@ fn parse_update_name(name: &str) -> Option<(u16, u16)> {
     Some((year.parse().ok()?, release.parse().ok()?))
 }
 
-/// Whether a set model's header names a CC BY license. LDraw writes CC BY 2.0 as "CCAL version
-/// 2.0".
+/// Whether a set model's header names a CC BY or CC BY-SA license. A non-commercial (`-NC`) or
+/// no-derivatives (`-ND`) variant is refused. LDraw writes CC BY 2.0 as "CCAL version 2.0".
 #[must_use]
 fn model_license_ok(text: &str) -> bool {
     text.lines()
         .map(str::trim)
         .filter(|line| line.starts_with("0 !LICENSE"))
-        .any(|line| line.contains("CC BY") || line.contains("CCAL version 2.0"))
+        .any(|line| {
+            (line.contains("CC BY") && !line.contains("-NC") && !line.contains("-ND"))
+                || line.contains("CCAL version 2.0")
+        })
 }
 
 /// The next free sources release tag for `date`: `sources-<date>-<n>`, one past the highest number
