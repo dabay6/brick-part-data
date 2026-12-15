@@ -185,6 +185,9 @@ fn carries_forward_the_previous_renames_whose_files_are_gone() {
         rename("4001", RenameKind::PhysicalColor, "3001", [0.0; 3], QUARTER, Some(1)),
         rename("4002", RenameKind::Redirect, "removed", [0.0; 3], IDENTITY, None),
         rename("4003", RenameKind::Redirect, "3001old", [0.0; 3], QUARTER, None),
+        rename("4004", RenameKind::Redirect, "gone", [0.0; 3], IDENTITY, None),
+        rename("4005", RenameKind::Redirect, "loop1", [0.0; 3], IDENTITY, None),
+        rename("4006", RenameKind::Redirect, "9999", [0.0; 3], IDENTITY, None),
     ];
     let table = renames::build(&library(dir.path()), &previous).unwrap();
     let carried: Vec<&Rename> = table
@@ -202,7 +205,16 @@ fn carries_forward_the_previous_renames_whose_files_are_gone() {
         ],
         "3001a is still in the library, so its own file decides"
     );
-    assert_eq!(table.dropped, [previous[3].clone()]);
+    assert_eq!(
+        table.dropped,
+        [
+            previous[3].clone(),
+            previous[5].clone(),
+            previous[6].clone(),
+            previous[7].clone()
+        ],
+        "a rename file left out of this table leads to no current part"
+    );
 }
 
 #[test]

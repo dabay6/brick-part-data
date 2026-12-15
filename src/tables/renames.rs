@@ -2,7 +2,7 @@
 //! it stands for, with its position, rotation and color, and the renames of the previous release
 //! carried forward when LDraw has deleted their files (TBL-4, TBL-5).
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
 use std::path::Path;
 
@@ -187,6 +187,7 @@ pub fn build(library: &Library, previous: &[Rename]) -> Result<Renames> {
         })
         .filter_map(Result::transpose)
         .collect::<Result<_>>()?;
+    let renamed: HashSet<String> = found.iter().map(|(key, _)| key.clone()).collect();
     let mut table = Renames::default();
     let mut steps = BTreeMap::new();
     for (key, step) in found {
@@ -225,7 +226,7 @@ pub fn build(library: &Library, previous: &[Rename]) -> Result<Renames> {
             Some(end) => {
                 ends.insert(format!("{}.dat", old.name), carried.then(end));
             }
-            None if library.contains(&carried.to) => {
+            None if library.contains(&carried.to) && !renamed.contains(&carried.to) => {
                 ends.insert(format!("{}.dat", old.name), carried);
             }
             None => table.dropped.push(old.clone()),
