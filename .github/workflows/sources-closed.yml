@@ -1,0 +1,30 @@
+# Deletes the sources release of a pins pull request closed without merging (SRC-4). The tag stays,
+# so its number is never used again (SRC-3).
+name: Remove an unused sources release
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions: {}
+
+jobs:
+  remove:
+    name: Delete the release
+    if: >-
+      github.event.pull_request.merged == false
+      && startsWith(github.event.pull_request.head.ref, 'sources/sources-')
+      && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Delete the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          release="${HEAD_REF#sources/}"
+          [[ "$release" =~ ^sources-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]+$ ]] || { echo "not a sources release: $release"; exit 1; }
+          gh release delete "$release" --yes

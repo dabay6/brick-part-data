@@ -1,0 +1,7 @@
+# Normalize line endings to LF on checkout for all text files, so LF-strict tools don't trip on Windows.
+* text=auto eol=lf
+
+# Explicit overrides for known binary types.
+*.zip binary
+*.gz binary
+*.glb binary

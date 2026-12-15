@@ -1,0 +1,15 @@
+# Official set models from LDraw's Official Model Repository, read only by the overlap check
+# (CHK-7). One file name a line; each is fetched from https://library.ldraw.org/library/omr/.
+10030-1.mpd
+10143-1.mpd
+10179-1.mpd
+10182-1.mpd
+10212-1.mpd
+10214-1.mpd
+10256-1.mpd
+21309-1.mpd
+21318-1.mpd
+21318-1_Autumn.mpd
+42077-1.mpd
+42083-1.mpd
+42100-1.mpd

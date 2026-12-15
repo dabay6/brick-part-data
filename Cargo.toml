@@ -1,0 +1,38 @@
+[package]
+name = "brick-part-data"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+description = "Converts openly licensed brick part libraries into files a web page can draw and fit together"
+license = "MIT"
+repository = "https://github.com/dabay6/brick-part-data"
+publish = false
+
+[dependencies]
+# Carries each error up with what was being done when it happened, for the message the program prints.
+anyhow = "=1.0.105"
+# Reads the program's commands and their flags.
+clap = { version = "=4.6.10", features = ["derive"] }
+# Describes the pins file's fields, so they can be read and written.
+serde = { version = "=1.0.230", features = ["derive"] }
+# Reads and writes the pins file, which is JSON.
+serde_json = "=1.0.157"
+# The SHA-256 checksum of each pinned file (spec SRC-2).
+sha2 = "=0.11.3"
+# Reads the LDraw library and the Shadow Library, which come as zip files (spec SRC-6).
+zip = { version = "=9.9.0", default-features = false, features = ["deflate"] }
+
+[dev-dependencies]
+# A new, empty folder for each test that writes files. Never part of the binary.
+tempfile = "=3.27.0"
+# Reads the workflows, to check what each job may do (spec RUN-6). Never part of the binary.
+yaml-rust2 = { version = "=0.13.2", default-features = false }
+
+[lints.rust]
+missing_docs = "warn"
+unsafe_code = "deny"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+undocumented_unsafe_blocks = "warn"
+unwrap_used = "warn"

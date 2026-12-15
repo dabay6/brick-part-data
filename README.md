@@ -5,5 +5,5 @@ each part's shape, its connection points, and its solid form.
 
 Nothing is built yet. The work is being specified.
 
-The converted data will be published as versioned downloads, each with the licences and credits
+The converted data will be published as versioned downloads, each with the licenses and credits
 of the libraries it was built from.

@@ -1,0 +1,41 @@
+# The gates, on every pull request and every push to main: formatting, lints, tests and spelling (CONTRIBUTING.md).
+name: CI
+
+on:
+  pull_request:
+  # Started by the sources workflow on its pins pull request's branch, which pull_request misses.
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions: {}
+
+# A pull request's newer run replaces its older one; runs on main are never canceled.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  gates:
+    name: Format, lint, test and spell
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Formatting
+        run: cargo fmt --check
+      - name: Lint
+        run: cargo clippy --all-targets --locked -- -D warnings
+      - name: Tests
+        run: cargo test --locked
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.18.0
+          package-manager-cache: false
+      - name: Spelling
+        run: |
+          npm ci --no-audit --no-fund
+          npm run spell
