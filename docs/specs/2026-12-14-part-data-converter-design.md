@@ -47,8 +47,10 @@ spec turns those spikes into a tool that can be kept.
   was **turned**" means here.
 - The **LDCad Shadow Library** (the Shadow Library) adds connection data to LDraw parts. A
   connection point (LDCad calls it a "snap") is a position and orientation with a type: a stud or its
-  socket, a pin or its hole, a clip, a bar. A Shadow Library file can include another's points, so a
-  part's full list is found by **inheritance**.
+  socket, a pin or its hole, a clip, a bar. A part gets the points of its own Shadow Library file,
+  of any file that one includes, and of every LDraw file the part references (a stud primitive brings
+  its stud), each moved by that reference's position and rotation, unless the Shadow Library clears
+  them. Collecting them all into the part's own coordinates is **inheritance**.
 - The **solid grid** of a part is its shape filled in as a grid of 1 LDU cubes. The surface's cubes
   are marked, the empty space is flooded from outside, and what the flood cannot reach is solid. One
   layer is then taken off every side, so parts that only touch, or press together as real parts do,
@@ -145,8 +147,6 @@ spec turns those spikes into a tool that can be kept.
   with the loop's file names (RUN-2), rather than recursing without end.
 - **CNV-5** Studs are drawn without the logo: the converter uses LDraw's plain stud files, never the
   logo variants.
-- **CNV-6** One resolver cache is shared by every thread, so memory does not grow with the thread
-  count. Session's call, from the spike: a cache per thread peaked at 12 GB.
 
 ### Outputs
 
@@ -165,10 +165,11 @@ spec turns those spikes into a tool that can be kept.
   colour the part. LDraw's edge lines are kept as lines. Shading follows LDraw's BFC rules, and
   smooth shading is computed across faces that meet at a shallow angle. The GLB's copyright field
   names the part file's authors and its licence.
-- **OUT-4** A part's connection points are one file holding a flat list: every point the Shadow
-  Library gives the part, with inheritance resolved, each with its type, position, orientation and
-  every other value the Shadow Library has for it, in LDraw's coordinates (LDU, the part's own
-  origin). Nothing the Shadow Library says is dropped or interpreted; matching points is the
+- **OUT-4** A part's connection points are one file holding a flat list: every point the part has
+  after inheritance, as the Terms define it (its own file, included files, and the files its LDraw
+  references reach, with the Shadow Library's clear rules applied), each with its type, position,
+  orientation and every other value the Shadow Library has for it, in LDraw's coordinates (LDU, the
+  part's own origin). Nothing the Shadow Library gives is matched or dropped; matching points is the
   reader's job.
 - **OUT-5** A part's solid grid is one file: the grid's position in the part's coordinates, its size
   in cubes, and one bit per cube. The cube is 1 LDU. A part whose grid would exceed 120 million cubes
@@ -224,9 +225,17 @@ spec turns those spikes into a tool that can be kept.
   nothing else may be missing.
 - **CHK-2** Shapes have an independent reference: for a fixed list of at least 50 parts, covering
   bricks, plates, slopes, curved and Technic parts, and assemblies, the decoded triangles are
-  compared with stored reference meshes made by a separate converter written in Python during the
-  spikes. They matched the Rust converter exactly on every part in the spike. Without this, CHK-1
-  would only check that encoding lost nothing, since the same resolver makes both sides.
+  compared with stored reference meshes, each corner within half the GLB's position step. The
+  reference meshes are made once, before the converter is written, by the separate Python converter
+  written during the spikes, which matched the Rust spike exactly on every part, and are committed
+  with the SHA-256 of every LDraw file each was made from. Without this, CHK-1 would only check that
+  encoding lost nothing, since the same resolver makes both sides.
+- **CHK-2a** When a sources update changes a file a reference (CHK-2 or CHK-5) was made from, the
+  reference is reported as stale in the run report instead of failing the build, and the part is
+  added to the review sample (CHK-9). After the owner has looked at it, the reference is remade from
+  the converter's own output and committed with its new checksums, in a commit that names the
+  parts. Session's call: the Python converter is not kept, so a remade reference is checked by
+  the owner's eye, not by a second converter.
 - **CHK-3** Every mesh is non-empty, has finite coordinates, and has every index in range.
 - **CHK-4** Connection points lie on their parts: each point is inside the part's bounding box grown
   by 1 LDU, and within 8 LDU of the part's surface (a point at a Technic hole's centre is about 6 LDU
@@ -248,8 +257,10 @@ spec turns those spikes into a tool that can be kept.
 - **CHK-7** Solid grids on real models: the build checks a fixed list of official set models from
   LDraw's Official Model Repository, pinned like the sources, using the solid grids. It reports the
   share of neighbouring part pairs that overlap. The overlap spike measured 0.85% on 13 models of 12
-  sets; a build whose share is more than 0.25 percentage points above the previous release's fails,
-  and the report lists the parts in the new overlaps. Session's call on the margin.
+  sets. A share above a limit committed in the repository fails the build, and the report lists the
+  parts in overlaps that the previous release did not have. The limit starts at 1.10% (the spike's
+  0.85% plus a margin of 0.25 points), and changes only by a commit that gives the reason. Session's
+  call on the margin.
 - **CHK-8** The run report gives the share of Rebrickable part numbers in the table that reach a
   published shape, and how it compares with the previous release. It is reported, not a gate.
 - **CHK-9** The owner's review: each build makes a review page, one self-contained HTML file attached
@@ -268,13 +279,16 @@ spec turns those spikes into a tool that can be kept.
   is too big, a check fails for it) is still published with the outputs it does have. The index
   records which output it lacks and why, and the run report lists it. A failed check withholds that
   part's failing output. The build as a whole fails only when a source checksum is wrong, a part on
-  a reference list (CHK-2, CHK-5, CHK-6) fails, or CHK-7 fails.
+  a reference list (CHK-2, CHK-5, CHK-6) fails against a reference that is not stale (CHK-2a), or
+  CHK-7 fails.
 - **RUN-3** Each build writes a run report: the source versions, counts of parts with each output,
   every failed part with its reason, the change list in short, the coverage of CHK-8, the overlap
   share of CHK-7, the wall time, the processor and thread count, and the peak memory.
 - **RUN-4** A build is started by hand on a GitHub Actions workflow, with the release version as
-  its only input. It refuses a version that already has a release. Two builds never run at the same
-  time.
+  its only input. It refuses a version that already has a release, and a version that breaks PKG-3's
+  rules when compared with the latest published release's index: a MAJOR that is not the format
+  version, a MINOR that did not go up when the pins changed, or a PATCH bump with changed pins. Two
+  builds never run at the same time.
 - **RUN-5** The build workflow makes a draft release with the archive, `SHA256SUMS`, the run report
   and the review page. Only the owner publishes it, by hand, after looking over the review page; a
   draft can be deleted instead. A published release is never edited: assets are not replaced and
@@ -282,11 +296,12 @@ spec turns those spikes into a tool that can be kept.
 - **RUN-6** Only the job that makes the release has permission to write to the repository's
   releases.
 - **RUN-7** The build runs on a standard GitHub-hosted Linux runner for public repositories. The
-  spike's figures are the speed baseline: 43 seconds and a 12 GB peak for every plain part and
-  assembly, on an 8-core, 16-thread laptop processor with 38 GB of memory, against about 11.5 minutes
-  for the same work in parallel Python. The build must fit the runner's memory with a margin; the
-  peak is measured on the runner early in the build-out, and if it does not fit, the thread count is
-  capped before anything else is changed. Speed is not an absolute target, and is never bought with
+  spike's figures are the speed baseline: 43 seconds for every plain part and assembly, on an 8-core,
+  16-thread laptop processor with 38 GB of memory, against about 11.5 minutes for the same work in
+  parallel Python. The build must fit the runner's memory with a margin; the peak is measured on the
+  runner early in the build-out. The spike peaked at 12 GB because each thread kept its own cache of
+  resolved files; sharing one cache across threads is the session's expected fix, and capping the
+  thread count is the fallback. Speed is not an absolute target, and is never bought with
   worse output.
 
 ### Licences and credits
@@ -340,8 +355,7 @@ spec turns those spikes into a tool that can be kept.
 ## Risks
 
 - **Memory on the hosted runner.** The spike peaked at 12 GB with a cache per thread. Handled by the
-  shared cache (CNV-6), measuring on the runner early (RUN-7), and capping threads before anything
-  else.
+  measuring on the runner early, a shared cache, and capping threads as the fallback (RUN-7).
 - **Rebrickable's terms grant no formal licence.** Section 5.1 allows the data "for any purpose,
   including commercial, no licensing/payments required", and asks for a source statement. This is
   the session's reading, not legal advice. If the terms change, the table can be dropped from a
