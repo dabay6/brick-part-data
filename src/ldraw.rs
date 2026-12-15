@@ -4,3 +4,4 @@
 pub mod classify;
 pub mod file;
 pub mod library;
+pub mod resolve;
