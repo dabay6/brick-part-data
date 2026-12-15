@@ -487,13 +487,13 @@ Expected: one commit.
 
 **Implements:** SRC-6
 
-**Test:** `cargo test --locked --test archive`
+**Test:** `cargo test --locked --lib --test archive`
 
-**Files:** `tests/archive.rs`, `src/sources/archive.rs`, `src/sources.rs`, `src/lib.rs`
+**Files:** `tests/archive.rs`, `src/sources/archive/tests.rs`, `src/sources/archive.rs`, `src/sources.rs`, `src/lib.rs`
 
 **Interfaces:**
 - Consumes: the crate from Task 1.
-- Produces: the module `sources`, and in it `sources::archive::Limits` (with `Limits::SOURCES`), `archive::check_zip(&Path, Limits) -> Result<Vec<PathBuf>>`, `archive::unpack_zip(&Path, &Path, Limits) -> Result<Vec<PathBuf>>`, `archive::safe_path(&str) -> Result<PathBuf>`.
+- Produces: the module `sources`, and in it `sources::archive::Limits` (with `Limits::SOURCES`), `archive::check_zip(&Path, Limits) -> Result<Vec<PathBuf>>` and `archive::unpack_zip(&Path, &Path, Limits) -> Result<Vec<PathBuf>>`. Its path check, `safe_path`, is private, with its unit test in `src/sources/archive/tests.rs`.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -570,18 +570,6 @@ fn refuses_a_parent_folder_part_and_writes_nothing() {
 }
 
 #[test]
-fn refuses_absolute_paths_and_drive_letters() {
-    assert!(archive::safe_path("/etc/passwd").is_err());
-    assert!(archive::safe_path("\\windows\\evil").is_err());
-    assert!(archive::safe_path("C:/evil.dat").is_err());
-    assert!(archive::safe_path("").is_err());
-    assert_eq!(
-        archive::safe_path("ldraw\\parts\\s\\3001s01.dat").unwrap(),
-        PathBuf::from("ldraw/parts/s/3001s01.dat")
-    );
-}
-
-#[test]
 fn refuses_a_link_entry() {
     let dir = tempfile::tempdir().unwrap();
     let zip = make_zip(dir.path(), &[Entry::Link("parts/link.dat", "/etc/passwd")]);
@@ -626,10 +614,28 @@ fn refuses_a_folder_that_is_not_empty() {
 }
 ```
 
+```rust path=src/sources/archive/tests.rs
+use std::path::PathBuf;
+
+use super::safe_path;
+
+#[test]
+fn refuses_absolute_paths_and_drive_letters() {
+    assert!(safe_path("/etc/passwd").is_err());
+    assert!(safe_path("\\windows\\evil").is_err());
+    assert!(safe_path("C:/evil.dat").is_err());
+    assert!(safe_path("").is_err());
+    assert_eq!(
+        safe_path("ldraw\\parts\\s\\3001s01.dat").unwrap(),
+        PathBuf::from("ldraw/parts/s/3001s01.dat")
+    );
+}
+```
+
 - [ ] **Step 2: Run it to see it fail**
 
 ```sh
-cargo test --locked --test archive
+cargo test --locked --lib --test archive
 ```
 
 Expected: fails to build: `brick_part_data` has no module `sources`.
@@ -699,7 +705,7 @@ pub fn unpack_zip(archive: &Path, dest: &Path, limits: Limits) -> Result<Vec<Pat
 /// # Errors
 ///
 /// Fails on an absolute path, a drive letter, a `..` part, or a name with no part left.
-pub fn safe_path(name: &str) -> Result<PathBuf> {
+fn safe_path(name: &str) -> Result<PathBuf> {
     let normalized = name.replace('\\', "/");
     if normalized.starts_with('/') || normalized.as_bytes().get(1) == Some(&b':') {
         bail!("{name}: an absolute path is refused");
@@ -767,6 +773,9 @@ fn walk(archive: &Path, limits: Limits, dest: Option<&Path>) -> Result<Vec<PathB
     }
     Ok(paths)
 }
+
+#[cfg(test)]
+mod tests;
 ```
 
 ```rust path=src/sources.rs
@@ -789,15 +798,15 @@ pub mod sources;
 - [ ] **Step 4: Run it to see it pass**
 
 ```sh
-cargo test --locked --test archive
+cargo test --locked --lib --test archive
 ```
 
-Expected: 7 passed.
+Expected: 1 passed in the library, 6 passed in `archive`.
 
 - [ ] **Step 5: Commit**
 
 ```sh
-git add tests/archive.rs src/sources/archive.rs src/sources.rs src/lib.rs
+git add tests/archive.rs src/sources/archive/tests.rs src/sources/archive.rs src/sources.rs src/lib.rs
 git commit -m "feat(sources): check and unpack source archives safely"
 ```
 
@@ -807,13 +816,13 @@ Expected: one commit.
 
 **Implements:** SRC-1, SRC-2, SRC-3, SRC-5
 
-**Test:** `cargo test --locked --test pins`
+**Test:** `cargo test --locked --lib --test pins`
 
-**Files:** `tests/pins.rs`, `src/sources/pins.rs`, `src/sources.rs`
+**Files:** `tests/pins.rs`, `src/sources/pins/tests.rs`, `src/sources/pins.rs`, `src/sources.rs`
 
 **Interfaces:**
 - Consumes: `archive::check_zip`, `archive::Limits::SOURCES` from Task 2.
-- Produces: `sources::pins::Pins` (with `files`, `verify`, `release_readme`), `pins::Source`, `pins::ShadowSource`, `pins::PinnedFile`, `pins::PinInputs`, `pins::Pinned`, `pins::pin`, `pins::sha256sums`, `pins::sha256_file`, `pins::ldraw_version`, `pins::update_of`, `pins::parse_update_name`, `pins::model_license_ok`, `pins::read_models`, `pins::next_sources_tag`, the `check_*` input checks, and the constants `LDRAW_FILE`, `SHADOW_FILE`, `REBRICKABLE_FILES`. Plans 2 on read `Pins` from `sources/pins.json` and call `verify` before a build.
+- Produces: `sources::pins::Pins` (with `files`, `verify`, `release_readme`), `pins::Source`, `pins::ShadowSource`, `pins::PinnedFile`, `pins::PinInputs`, `pins::Pinned`, `pins::pin`, `pins::write_pinned`, `pins::read_pins`, `pins::sha256sums`, `pins::sha256_file`, `pins::ldraw_version`, `pins::read_models`, `pins::next_sources_tag`, and the constants `LDRAW_FILE`, `SHADOW_FILE`, `REBRICKABLE_FILES`. The header readers (`update_of`, `parse_update_name`, `model_license_ok`) and the input checks (`check_*`) are private, with their unit tests in `src/sources/pins/tests.rs`. Plans 2 on read `Pins` with `read_pins` from `sources/pins.json` and call `verify` before a build.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -992,29 +1001,6 @@ fn the_release_readme_names_each_source_and_the_rebrickable_statement() {
 }
 
 #[test]
-fn reads_the_update_an_ldraw_header_names() {
-    assert_eq!(
-        pins::update_of("0 Brick\n0 !LDRAW_ORG Part UPDATE 2026-03\n"),
-        Some((2026, 3))
-    );
-    assert_eq!(pins::update_of("0 Brick\n0 !LDRAW_ORG Part\n"), None);
-    assert_eq!(pins::parse_update_name("2026-3"), None);
-    assert!(pins::parse_update_name("2025-12") < pins::parse_update_name("2026-01"));
-}
-
-#[test]
-fn accepts_only_cc_by_model_licenses() {
-    assert!(pins::model_license_ok(
-        "0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt\n"
-    ));
-    assert!(pins::model_license_ok(
-        "0 !LICENSE Redistributable under CCAL version 2.0 : see CAreadme.txt\n"
-    ));
-    assert!(!pins::model_license_ok("0 !LICENSE Not redistributable\n"));
-    assert!(!pins::model_license_ok("0 Name: model.ldr\n"));
-}
-
-#[test]
 fn numbers_sources_tags_past_every_existing_one() {
     let none: Vec<String> = Vec::new();
     assert_eq!(
@@ -1041,26 +1027,53 @@ fn refuses_a_tag_number_past_the_highest_there_is() {
 }
 
 #[test]
-fn checks_the_shape_of_release_tags() {
-    assert!(pins::check_release_tag("sources-2026-12-15-12").is_ok());
-    assert!(pins::check_release_tag("sources-2026-12-15").is_err());
-    assert!(pins::check_release_tag("sources-2026-12-15-").is_err());
-    assert!(pins::check_release_tag("sources-2026-12-15-1x").is_err());
-    assert!(pins::check_release_tag("sources-2026-12-1é-1").is_err());
-    assert!(pins::check_release_tag("sources-é").is_err());
-}
-
-#[test]
 fn reads_the_model_list_skipping_comments_and_blank_lines() {
     let text = "# Official set models\n10030-1.mpd\n\n  42100-1.mpd  \n";
     assert_eq!(pins::read_models(text), ["10030-1.mpd", "42100-1.mpd"]);
 }
 ```
 
+```rust path=src/sources/pins/tests.rs
+use super::{check_release_tag, model_license_ok, parse_update_name, update_of};
+
+#[test]
+fn reads_the_update_an_ldraw_header_names() {
+    assert_eq!(
+        update_of("0 Brick\n0 !LDRAW_ORG Part UPDATE 2026-03\n"),
+        Some((2026, 3))
+    );
+    assert_eq!(update_of("0 Brick\n0 !LDRAW_ORG Part\n"), None);
+    assert_eq!(parse_update_name("2026-3"), None);
+    assert!(parse_update_name("2025-12") < parse_update_name("2026-01"));
+}
+
+#[test]
+fn accepts_only_cc_by_model_licenses() {
+    assert!(model_license_ok(
+        "0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt\n"
+    ));
+    assert!(model_license_ok(
+        "0 !LICENSE Redistributable under CCAL version 2.0 : see CAreadme.txt\n"
+    ));
+    assert!(!model_license_ok("0 !LICENSE Not redistributable\n"));
+    assert!(!model_license_ok("0 Name: model.ldr\n"));
+}
+
+#[test]
+fn checks_the_shape_of_release_tags() {
+    assert!(check_release_tag("sources-2026-12-15-12").is_ok());
+    assert!(check_release_tag("sources-2026-12-15").is_err());
+    assert!(check_release_tag("sources-2026-12-15-").is_err());
+    assert!(check_release_tag("sources-2026-12-15-1x").is_err());
+    assert!(check_release_tag("sources-2026-12-1é-1").is_err());
+    assert!(check_release_tag("sources-é").is_err());
+}
+```
+
 - [ ] **Step 2: Run it to see it fail**
 
 ```sh
-cargo test --locked --test pins
+cargo test --locked --lib --test pins
 ```
 
 Expected: fails to build: `sources` has no module `pins`.
@@ -1304,6 +1317,29 @@ pub fn pin(dir: &Path, inputs: &PinInputs) -> Result<Pinned> {
     Ok(Pinned { pins, dropped_models })
 }
 
+/// Writes what pinning gives: the pins file at `out_pins`, and the sources release's `README.md` and
+/// `SHA256SUMS` in `dir`.
+///
+/// # Errors
+///
+/// Fails when a file cannot be written.
+pub fn write_pinned(pins: &Pins, dir: &Path, out_pins: &Path) -> Result<()> {
+    let json = serde_json::to_string_pretty(pins)? + "\n";
+    write(out_pins, &json)?;
+    write(&dir.join("README.md"), &pins.release_readme())?;
+    write(&dir.join("SHA256SUMS"), &sha256sums(pins))
+}
+
+/// Reads a pins file.
+///
+/// # Errors
+///
+/// Fails when the file cannot be read, or does not hold pins.
+pub fn read_pins(path: &Path) -> Result<Pins> {
+    let text = fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
+    serde_json::from_str(&text).with_context(|| format!("reading {} as a pins file", path.display()))
+}
+
 /// The lines of a `SHA256SUMS` file for every kept file, as `sha256sum --check` reads them.
 #[must_use]
 pub fn sha256sums(pins: &Pins) -> String {
@@ -1362,7 +1398,7 @@ pub fn ldraw_version(archive: &Path) -> Result<String> {
 
 /// The update an LDraw file's `!LDRAW_ORG` line names, such as `UPDATE 2026-03`, as (year, number).
 #[must_use]
-pub fn update_of(text: &str) -> Option<(u16, u16)> {
+fn update_of(text: &str) -> Option<(u16, u16)> {
     let line = text
         .lines()
         .map(str::trim)
@@ -1374,7 +1410,7 @@ pub fn update_of(text: &str) -> Option<(u16, u16)> {
 
 /// Parses an update name, `YYYY-RR`, as (year, number).
 #[must_use]
-pub fn parse_update_name(name: &str) -> Option<(u16, u16)> {
+fn parse_update_name(name: &str) -> Option<(u16, u16)> {
     let (year, release) = name.split_once('-')?;
     if year.len() != 4 || release.len() != 2 {
         return None;
@@ -1388,7 +1424,7 @@ pub fn parse_update_name(name: &str) -> Option<(u16, u16)> {
 /// Whether a set model's header names a CC BY license. LDraw writes CC BY 2.0 as "CCAL version
 /// 2.0".
 #[must_use]
-pub fn model_license_ok(text: &str) -> bool {
+fn model_license_ok(text: &str) -> bool {
     text.lines()
         .map(str::trim)
         .filter(|line| line.starts_with("0 !LICENSE"))
@@ -1431,7 +1467,7 @@ pub fn read_models(text: &str) -> Vec<String> {
 /// # Errors
 ///
 /// Fails on any other text.
-pub fn check_date(date: &str) -> Result<()> {
+fn check_date(date: &str) -> Result<()> {
     let bytes = date.as_bytes();
     let shape = bytes.len() == 10
         && bytes.iter().enumerate().all(|(i, b)| match i {
@@ -1450,7 +1486,7 @@ pub fn check_date(date: &str) -> Result<()> {
 /// # Errors
 ///
 /// Fails on any other text.
-pub fn check_commit(commit: &str) -> Result<()> {
+fn check_commit(commit: &str) -> Result<()> {
     let shape = commit.len() == 40 && commit.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b));
     if shape {
         Ok(())
@@ -1464,7 +1500,7 @@ pub fn check_commit(commit: &str) -> Result<()> {
 /// # Errors
 ///
 /// Fails on any other text.
-pub fn check_update_name(name: &str) -> Result<()> {
+fn check_update_name(name: &str) -> Result<()> {
     match parse_update_name(name) {
         Some(_) => Ok(()),
         None => bail!("`{name}` is not an LDraw update written YYYY-RR"),
@@ -1476,7 +1512,7 @@ pub fn check_update_name(name: &str) -> Result<()> {
 /// # Errors
 ///
 /// Fails on any other text.
-pub fn check_release_tag(tag: &str) -> Result<()> {
+fn check_release_tag(tag: &str) -> Result<()> {
     let valid = tag
         .strip_prefix("sources-")
         .and_then(|rest| rest.split_at_checked(10))
@@ -1491,6 +1527,10 @@ pub fn check_release_tag(tag: &str) -> Result<()> {
     } else {
         bail!("`{tag}` is not a sources release tag")
     }
+}
+
+fn write(path: &Path, text: &str) -> Result<()> {
+    fs::write(path, text).with_context(|| format!("writing {}", path.display()))
 }
 
 fn pinned(dir: &Path, name: &str) -> Result<PinnedFile> {
@@ -1508,6 +1548,9 @@ fn hex(bytes: &[u8]) -> String {
             text
         })
 }
+
+#[cfg(test)]
+mod tests;
 ```
 
 ```rust edit path=src/sources.rs
@@ -1522,15 +1565,15 @@ pub mod pins;
 - [ ] **Step 4: Run it to see it pass**
 
 ```sh
-cargo test --locked --test pins
+cargo test --locked --lib --test pins
 ```
 
-Expected: 13 passed.
+Expected: 4 passed in the library, 10 passed in `pins`.
 
 - [ ] **Step 5: Commit**
 
 ```sh
-git add tests/pins.rs src/sources/pins.rs src/sources.rs
+git add tests/pins.rs src/sources/pins/tests.rs src/sources/pins.rs src/sources.rs
 git commit -m "feat(sources): pin each source with its version and checksum"
 ```
 
@@ -1545,7 +1588,7 @@ Expected: one commit.
 **Files:** `tests/cli.rs`, `src/main.rs`
 
 **Interfaces:**
-- Consumes: `archive::unpack_zip` from Task 2; `pins::pin`, `pins::next_sources_tag`, `pins::sha256sums`, `Pins::verify`, `Pins::release_readme` from Task 3.
+- Consumes: `archive::unpack_zip` from Task 2; `pins::pin`, `pins::write_pinned`, `pins::read_pins`, `pins::read_models`, `pins::next_sources_tag` and `Pins::verify` from Task 3. `main.rs` only parses the command, calls the library and prints.
 - Produces: the program `brick-part-data` with `sources next-tag --date --tags`, `sources pin --dir --release --date --shadow-commit --shadow-date --shadow-covers --models --out-pins` (writes the pins file, and `README.md` and `SHA256SUMS` into `--dir`), `sources verify --pins --dir`, and `sources unpack --archive --dest`. Each exits non-zero with `error: ...` on stderr when it refuses.
 
 - [ ] **Step 1: Write the failing test**
@@ -1704,7 +1747,7 @@ use std::process::ExitCode;
 
 use anyhow::{Context, Result};
 use brick_part_data::sources::archive::{self, Limits};
-use brick_part_data::sources::pins::{self, PinInputs, Pins};
+use brick_part_data::sources::pins::{self, PinInputs};
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
@@ -1825,15 +1868,10 @@ fn sources(command: SourcesCommand) -> Result<()> {
             for name in &pinned.dropped_models {
                 eprintln!("left out {name}: its header names no CC BY license");
             }
-            let json = serde_json::to_string_pretty(&pinned.pins)? + "\n";
-            write(&out_pins, &json)?;
-            write(&dir.join("README.md"), &pinned.pins.release_readme())?;
-            write(&dir.join("SHA256SUMS"), &pins::sha256sums(&pinned.pins))?;
+            pins::write_pinned(&pinned.pins, &dir, &out_pins)?;
         }
         SourcesCommand::Verify { pins, dir } => {
-            let pins: Pins = serde_json::from_str(&read(&pins)?)
-                .with_context(|| format!("reading {} as a pins file", pins.display()))?;
-            pins.verify(&dir)?;
+            pins::read_pins(&pins)?.verify(&dir)?;
             println!("every pinned file matches");
         }
         SourcesCommand::Unpack { archive, dest } => {
@@ -1846,10 +1884,6 @@ fn sources(command: SourcesCommand) -> Result<()> {
 
 fn read(path: &Path) -> Result<String> {
     fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))
-}
-
-fn write(path: &Path, text: &str) -> Result<()> {
-    fs::write(path, text).with_context(|| format!("writing {}", path.display()))
 }
 ```
 
