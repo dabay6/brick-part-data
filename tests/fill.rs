@@ -208,6 +208,13 @@ fn writes_the_origin_and_size_then_one_bit_a_cube_and_reads_it_back() {
         Grid::from_bytes(&bytes[..10]).unwrap_err().to_string(),
         "a grid file needs 24 bytes of header, this one has 10"
     );
+    // 39 * 23 * 39 cubes leave the top bit of the last byte as padding.
+    let mut padded = bytes.clone();
+    *padded.last_mut().unwrap() |= 0x80;
+    assert_eq!(
+        Grid::from_bytes(&padded).unwrap_err().to_string(),
+        "a grid of [39, 23, 39] cubes has bits set past its last cube"
+    );
 }
 
 #[test]

@@ -117,7 +117,8 @@ impl Grid {
     ///
     /// # Errors
     ///
-    /// Fails when the bytes are not as many as the header's size needs.
+    /// Fails when the bytes are not as many as the header's size needs, or a bit past the last cube
+    /// is set.
     pub fn from_bytes(bytes: &[u8]) -> Result<Self> {
         let Some((header, bits)) = bytes.split_first_chunk::<HEADER_BYTES>() else {
             bail!(
@@ -128,12 +129,19 @@ impl Grid {
         let word = |at: usize| [header[at], header[at + 1], header[at + 2], header[at + 3]];
         let origin = [0, 4, 8].map(|at| i32::from_le_bytes(word(at)));
         let size = [12, 16, 20].map(|at| u32::from_le_bytes(word(at)));
-        let needed = size.iter().map(|&size| u128::from(size)).product::<u128>().div_ceil(8);
+        let cubes = size.iter().map(|&size| u128::from(size)).product::<u128>();
+        let needed = cubes.div_ceil(8);
         if u128::try_from(bits.len()).ok() != Some(needed) {
             bail!(
                 "a grid of {size:?} cubes needs {needed} bytes of cubes, this one has {}",
                 bits.len()
             );
+        }
+        if let Some(last) = bits.last()
+            && cubes % 8 != 0
+            && last >> (cubes % 8) != 0
+        {
+            bail!("a grid of {size:?} cubes has bits set past its last cube");
         }
         Ok(Self {
             origin,
