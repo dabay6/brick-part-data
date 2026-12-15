@@ -14,7 +14,7 @@ Plan 1 of 7 stacked pull requests (decided by the owner): 1 sources, 2 shapes, 3
 
 - Rust, pinned to toolchain 1.100.1 in `rust-toolchain.toml`, with `Cargo.lock` committed (REP-1). Every dependency is pinned to one exact version with `=`.
 - The converter's code is MIT-licensed, with `LICENSE` at the root (LIC-1).
-- The gates, all passing on every commit: `cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings` with clippy's pedantic group and `missing_docs` at `warn`, `cargo test --locked`, and `npm run spell`. A lint is fixed, or silenced on the smallest item with `#[expect(..., reason = "...")]`, never with a crate-wide `allow`.
+- The gates, all passing on every commit: `cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings` with clippy's pedantic group and `missing_docs` at `warn`, `cargo test --locked`, and `npm run spell`. `unsafe_code` is denied and `unwrap_used` warns outside tests. A lint is fixed, or silenced on the smallest item with `#[expect(..., reason = "...")]`, never with a crate-wide `allow`.
 - American spelling in everything written from here on; cspell flags British spellings.
 - No product name in any name, path or file name; no machine, personal computer or the application's repository named in anything committed.
 - Sources releases are tagged `sources-YYYY-MM-DD-N`, N counting from 1 within the day and never reused, and are pre-releases (SRC-3).
@@ -27,6 +27,7 @@ Plan 1 of 7 stacked pull requests (decided by the owner): 1 sources, 2 shapes, 3
 ## Decisions
 
 - The formatting, lint, pinning and Dependabot settings copy the organization's other Rust project (`rustfmt.toml`, `[lints]` in `Cargo.toml`, `=` pins with a comment on each dependency, SHA-pinned actions, `.gitattributes`, CONTRIBUTING's gates and lint rules), with a test pinning the settings. Owner's call.
+- Where the project's Rust rules ask more than the other project does, the rules win: the lints table also denies `unsafe_code` and warns on `unwrap_used` and `undocumented_unsafe_blocks`, `clippy.toml` lets tests unwrap, test files are `tests/<name>.rs` with no `[[test]]` tables, and the modules are grouped by area under `src/sources/`. Session's call, from the plan-time read.
 - `clippy.toml` lists LDraw and LDCad as names for the pedantic `doc_markdown` lint, rather than putting every mention in backticks. Owner's call.
 - cspell checks spelling with a project word list, `.cspell/brick-part-data.txt`, and the organization's list of British spellings to flag. Owner's call.
 - cspell is pinned to 10.3.3 in a private `package.json` with `package-lock.json`, the only Node in the project, so CI, Dependabot and the plan check all find it. Session's call.
@@ -56,7 +57,7 @@ Plan 1 of 7 stacked pull requests (decided by the owner): 1 sources, 2 shapes, 3
 
 **Test:** `cargo test --locked --test settings`
 
-**Files:** `tests/settings.test.rs`, `Cargo.toml`, `rust-toolchain.toml`, `rustfmt.toml`, `clippy.toml`, `.gitignore`, `.gitattributes`, `LICENSE`, `CONTRIBUTING.md`, `package.json`, `cspell.json`, `.cspell/brick-part-data.txt`, `.github/dependabot.yml`, `src/lib.rs`, `README.md`, `Cargo.lock` and `package-lock.json` (generated)
+**Files:** `tests/settings.rs`, `Cargo.toml`, `rust-toolchain.toml`, `rustfmt.toml`, `clippy.toml`, `.gitignore`, `.gitattributes`, `LICENSE`, `CONTRIBUTING.md`, `package.json`, `cspell.json`, `.cspell/brick-part-data.txt`, `.github/dependabot.yml`, `src/lib.rs`, `README.md`, `Cargo.lock` and `package-lock.json` (generated)
 
 **Interfaces:**
 - Consumes: nothing.
@@ -64,10 +65,10 @@ Plan 1 of 7 stacked pull requests (decided by the owner): 1 sources, 2 shapes, 3
 
 - [ ] **Step 1: Write the failing test**
 
-```rust path=tests/settings.test.rs
-//! The formatting and lint settings CONTRIBUTING.md describes: rustfmt's width, clippy's pedantic group and the
-//! compiler's `missing_docs`, every dependency pinned to one exact version, the spell checker's word list, and
-//! Dependabot moving each pin.
+```rust path=tests/settings.rs
+//! The formatting and lint settings CONTRIBUTING.md describes: rustfmt's width, clippy's pedantic group, the
+//! compiler's `missing_docs`, the panic and unsafe lints, every dependency pinned to one exact version, the spell
+//! checker's word list, and Dependabot moving each pin.
 
 use std::fs;
 use std::path::Path;
@@ -84,10 +85,12 @@ fn rustfmt_reads_the_edition_and_a_120_column_width() {
 }
 
 #[test]
-fn cargo_toml_turns_on_pedantic_and_missing_docs() {
-    assert!(read("Cargo.toml").contains(
-        "\n[lints.rust]\nmissing_docs = \"warn\"\n\n[lints.clippy]\npedantic = { level = \"warn\", priority = -1 }\n"
-    ));
+fn cargo_toml_turns_on_pedantic_missing_docs_and_the_panic_and_unsafe_lints() {
+    assert!(read("Cargo.toml").contains(concat!(
+        "\n[lints.rust]\nmissing_docs = \"warn\"\nunsafe_code = \"deny\"\n\n",
+        "[lints.clippy]\npedantic = { level = \"warn\", priority = -1 }\n",
+        "undocumented_unsafe_blocks = \"warn\"\nunwrap_used = \"warn\"\n",
+    )));
 }
 
 #[test]
@@ -152,11 +155,6 @@ description = "Converts openly licensed brick part libraries into files a web pa
 license = "MIT"
 repository = "https://github.com/dabay6/brick-part-data"
 publish = false
-autotests = false
-
-[[test]]
-name = "settings"
-path = "tests/settings.test.rs"
 
 [dependencies]
 # Carries each error up with what was being done when it happened, for the message the program prints.
@@ -179,9 +177,12 @@ yaml-rust2 = { version = "=0.13.2", default-features = false }
 
 [lints.rust]
 missing_docs = "warn"
+unsafe_code = "deny"
 
 [lints.clippy]
 pedantic = { level = "warn", priority = -1 }
+undocumented_unsafe_blocks = "warn"
+unwrap_used = "warn"
 ```
 
 ```toml path=rust-toolchain.toml
@@ -198,6 +199,8 @@ max_width = 120
 ```toml path=clippy.toml
 # Names clippy should read as words in doc comments, not as code to put in backticks. `..` keeps clippy's own list.
 doc-valid-idents = ["LDraw", "LDCad", ".."]
+# Test code may unwrap; the crate's own code may not (Cargo.toml's `unwrap_used`).
+allow-unwrap-in-tests = true
 ```
 
 ```gitignore path=.gitignore
@@ -264,14 +267,15 @@ npm run spell
 
 ### Lints
 
-`Cargo.toml` turns on clippy's pedantic group and the compiler's `missing_docs`, both at `warn`, and the lint
-gate's `-D warnings` fails on every warning. A warning is fixed. Where the fix would read worse than the code
+`Cargo.toml` turns on clippy's pedantic group and the compiler's `missing_docs`, both at `warn`, denies
+`unsafe_code`, and warns on `unwrap_used` and `undocumented_unsafe_blocks`; the lint gate's `-D warnings` fails
+on every warning. A warning is fixed. Where the fix would read worse than the code
 it replaces, the lint is silenced on the smallest item that covers it, with
 `#[expect(clippy::<lint>, reason = "<why>")]`, never with an `allow` for the whole crate. An expectation that
 stops firing is a warning of its own, so none is left behind.
 
 `clippy.toml` lists the names clippy's `doc_markdown` lint should read as words, such as LDraw, rather than as
-code to put in backticks.
+code to put in backticks, and lets test code unwrap.
 
 A Rust update that brings new pedantic lints, such as Dependabot's `rust-toolchain` pull request, fails the
 lint gate until it fixes them in that same pull request.
@@ -472,7 +476,7 @@ Expected: 5 passed, no formatting change, no clippy warning, and `Issues found: 
 - [ ] **Step 6: Commit**
 
 ```sh
-git add tests/settings.test.rs Cargo.toml Cargo.lock rust-toolchain.toml rustfmt.toml clippy.toml .gitignore .gitattributes LICENSE CONTRIBUTING.md package.json package-lock.json cspell.json .cspell .github/dependabot.yml src/lib.rs README.md
+git add tests/settings.rs Cargo.toml Cargo.lock rust-toolchain.toml rustfmt.toml clippy.toml .gitignore .gitattributes LICENSE CONTRIBUTING.md package.json package-lock.json cspell.json .cspell .github/dependabot.yml src/lib.rs README.md
 git commit -m "build: start the Rust project with its gates"
 ```
 
@@ -484,22 +488,22 @@ Expected: one commit.
 
 **Test:** `cargo test --locked --test archive`
 
-**Files:** `tests/archive.test.rs`, `src/archive.rs`, `src/lib.rs`, `Cargo.toml`
+**Files:** `tests/archive.rs`, `src/sources/archive.rs`, `src/sources.rs`, `src/lib.rs`
 
 **Interfaces:**
 - Consumes: the crate from Task 1.
-- Produces: `archive::Limits` (with `Limits::SOURCES`), `archive::check_zip(&Path, Limits) -> Result<Vec<PathBuf>>`, `archive::unpack_zip(&Path, &Path, Limits) -> Result<Vec<PathBuf>>`, `archive::safe_path(&str) -> Result<PathBuf>`.
+- Produces: the module `sources`, and in it `sources::archive::Limits` (with `Limits::SOURCES`), `archive::check_zip(&Path, Limits) -> Result<Vec<PathBuf>>`, `archive::unpack_zip(&Path, &Path, Limits) -> Result<Vec<PathBuf>>`, `archive::safe_path(&str) -> Result<PathBuf>`.
 
 - [ ] **Step 1: Write the failing test**
 
-```rust path=tests/archive.test.rs
+```rust path=tests/archive.rs
 //! SRC-6: unpacking refuses unsafe entries and oversized archives, and writes nothing when it does.
 
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use brick_part_data::archive::{self, Limits};
+use brick_part_data::sources::archive::{self, Limits};
 use zip::write::SimpleFileOptions;
 
 const ROOMY: Limits = Limits {
@@ -627,11 +631,11 @@ fn refuses_a_folder_that_is_not_empty() {
 cargo test --locked --test archive
 ```
 
-Expected: fails, no test target named `archive`.
+Expected: fails to build: `brick_part_data` has no module `sources`.
 
 - [ ] **Step 3: Write the code**
 
-```rust path=src/archive.rs
+```rust path=src/sources/archive.rs
 //! Reading and unpacking source archives safely (SRC-6).
 
 use std::fs;
@@ -742,7 +746,7 @@ fn walk(archive: &Path, limits: Limits, dest: Option<&Path>) -> Result<Vec<PathB
         }
         // Read one byte past what is left, so an entry whose header understates its size is still
         // caught.
-        let mut capped = (&mut entry).take(limits.max_bytes - total + 1);
+        let mut capped = (&mut entry).take((limits.max_bytes - total).saturating_add(1));
         let written = match dest {
             Some(dest) => {
                 let target = dest.join(&relative);
@@ -764,29 +768,20 @@ fn walk(archive: &Path, limits: Limits, dest: Option<&Path>) -> Result<Vec<PathB
 }
 ```
 
+```rust path=src/sources.rs
+//! The sources the converter reads: checking and unpacking their archives, and pinning each kept copy
+//! (SRC-1 to SRC-7).
+
+pub mod archive;
+```
+
 ```rust edit path=src/lib.rs
 <<<<<<< find
 //! Converts openly licensed brick part libraries into files a web page can draw and fit together.
 =======
 //! Converts openly licensed brick part libraries into files a web page can draw and fit together.
 
-pub mod archive;
->>>>>>> replace
-```
-
-```toml edit path=Cargo.toml
-<<<<<<< find
-[[test]]
-name = "settings"
-path = "tests/settings.test.rs"
-=======
-[[test]]
-name = "settings"
-path = "tests/settings.test.rs"
-
-[[test]]
-name = "archive"
-path = "tests/archive.test.rs"
+pub mod sources;
 >>>>>>> replace
 ```
 
@@ -801,7 +796,7 @@ Expected: 7 passed.
 - [ ] **Step 5: Commit**
 
 ```sh
-git add tests/archive.test.rs src/archive.rs src/lib.rs Cargo.toml
+git add tests/archive.rs src/sources/archive.rs src/sources.rs src/lib.rs
 git commit -m "feat(sources): check and unpack source archives safely"
 ```
 
@@ -813,22 +808,22 @@ Expected: one commit.
 
 **Test:** `cargo test --locked --test pins`
 
-**Files:** `tests/pins.test.rs`, `src/pins.rs`, `src/lib.rs`, `Cargo.toml`
+**Files:** `tests/pins.rs`, `src/sources/pins.rs`, `src/sources.rs`
 
 **Interfaces:**
 - Consumes: `archive::check_zip`, `archive::Limits::SOURCES` from Task 2.
-- Produces: `pins::Pins` (with `files`, `verify`, `release_readme`), `pins::Source`, `pins::ShadowSource`, `pins::PinnedFile`, `pins::PinInputs`, `pins::Pinned`, `pins::pin`, `pins::sha256sums`, `pins::sha256_file`, `pins::ldraw_version`, `pins::update_of`, `pins::parse_update_name`, `pins::model_license_ok`, `pins::next_sources_tag`, the `check_*` input checks, and the constants `LDRAW_FILE`, `SHADOW_FILE`, `REBRICKABLE_FILES`. Plans 2 on read `Pins` from `sources/pins.json` and call `verify` before a build.
+- Produces: `sources::pins::Pins` (with `files`, `verify`, `release_readme`), `pins::Source`, `pins::ShadowSource`, `pins::PinnedFile`, `pins::PinInputs`, `pins::Pinned`, `pins::pin`, `pins::sha256sums`, `pins::sha256_file`, `pins::ldraw_version`, `pins::update_of`, `pins::parse_update_name`, `pins::model_license_ok`, `pins::next_sources_tag`, the `check_*` input checks, and the constants `LDRAW_FILE`, `SHADOW_FILE`, `REBRICKABLE_FILES`. Plans 2 on read `Pins` from `sources/pins.json` and call `verify` before a build.
 
 - [ ] **Step 1: Write the failing test**
 
-```rust path=tests/pins.test.rs
+```rust path=tests/pins.rs
 //! SRC-2, SRC-3 and SRC-5: pinning a download, checking it later, and naming its release.
 
 use std::fs;
 use std::io::Write;
 use std::path::Path;
 
-use brick_part_data::pins::{self, PinInputs, Pins};
+use brick_part_data::sources::pins::{self, PinInputs, Pins};
 use zip::write::SimpleFileOptions;
 
 const COMMIT: &str = "0123456789abcdef0123456789abcdef01234567";
@@ -1039,6 +1034,12 @@ fn numbers_sources_tags_past_every_existing_one() {
 }
 
 #[test]
+fn refuses_a_tag_number_past_the_highest_there_is() {
+    let existing = vec![format!("sources-2026-12-15-{}", u32::MAX)];
+    assert!(pins::next_sources_tag("2026-12-15", &existing).is_err());
+}
+
+#[test]
 fn checks_the_shape_of_release_tags() {
     assert!(pins::check_release_tag("sources-2026-12-15-12").is_ok());
     assert!(pins::check_release_tag("sources-2026-12-15").is_err());
@@ -1053,11 +1054,11 @@ fn checks_the_shape_of_release_tags() {
 cargo test --locked --test pins
 ```
 
-Expected: fails, no test target named `pins`.
+Expected: fails to build: `sources` has no module `pins`.
 
 - [ ] **Step 3: Write the code**
 
-```rust path=src/pins.rs
+```rust path=src/sources/pins.rs
 //! The pins file: which kept copy of each source a build reads, and its checksums (SRC-1 to SRC-5).
 
 use std::fmt::Write as _;
@@ -1069,7 +1070,7 @@ use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use crate::archive::{self, Limits};
+use crate::sources::archive::{self, Limits};
 
 /// The file name the LDraw library is kept under in a sources release.
 pub const LDRAW_FILE: &str = "complete.zip";
@@ -1351,6 +1352,7 @@ pub fn ldraw_version(archive: &Path) -> Result<String> {
 }
 
 /// The update an LDraw file's `!LDRAW_ORG` line names, such as `UPDATE 2026-03`, as (year, number).
+#[must_use]
 pub fn update_of(text: &str) -> Option<(u16, u16)> {
     let line = text
         .lines()
@@ -1376,6 +1378,7 @@ pub fn parse_update_name(name: &str) -> Option<(u16, u16)> {
 
 /// Whether a set model's header names a CC BY license. LDraw writes CC BY 2.0 as "CCAL version
 /// 2.0".
+#[must_use]
 pub fn model_license_ok(text: &str) -> bool {
     text.lines()
         .map(str::trim)
@@ -1388,7 +1391,7 @@ pub fn model_license_ok(text: &str) -> bool {
 ///
 /// # Errors
 ///
-/// Fails when `date` is not written `YYYY-MM-DD`.
+/// Fails when `date` is not written `YYYY-MM-DD`, or when an existing tag holds the highest number there is.
 pub fn next_sources_tag(date: &str, existing: &[String]) -> Result<String> {
     check_date(date)?;
     let prefix = format!("sources-{date}-");
@@ -1397,7 +1400,10 @@ pub fn next_sources_tag(date: &str, existing: &[String]) -> Result<String> {
         .filter_map(|tag| tag.trim().strip_prefix(&prefix)?.parse::<u32>().ok())
         .max()
         .unwrap_or(0);
-    Ok(format!("{prefix}{}", highest + 1))
+    let Some(next) = highest.checked_add(1) else {
+        bail!("{prefix}{highest} is the highest number a sources release can have")
+    };
+    Ok(format!("{prefix}{next}"))
 }
 
 /// Refuses anything but a date written `YYYY-MM-DD`.
@@ -1485,28 +1491,12 @@ fn hex(bytes: &[u8]) -> String {
 }
 ```
 
-```rust edit path=src/lib.rs
+```rust edit path=src/sources.rs
 <<<<<<< find
 pub mod archive;
 =======
 pub mod archive;
 pub mod pins;
->>>>>>> replace
-```
-
-```toml edit path=Cargo.toml
-<<<<<<< find
-[[test]]
-name = "archive"
-path = "tests/archive.test.rs"
-=======
-[[test]]
-name = "archive"
-path = "tests/archive.test.rs"
-
-[[test]]
-name = "pins"
-path = "tests/pins.test.rs"
 >>>>>>> replace
 ```
 
@@ -1516,12 +1506,12 @@ path = "tests/pins.test.rs"
 cargo test --locked --test pins
 ```
 
-Expected: 11 passed.
+Expected: 12 passed.
 
 - [ ] **Step 5: Commit**
 
 ```sh
-git add tests/pins.test.rs src/pins.rs src/lib.rs Cargo.toml
+git add tests/pins.rs src/sources/pins.rs src/sources.rs
 git commit -m "feat(sources): pin each source with its version and checksum"
 ```
 
@@ -1533,7 +1523,7 @@ Expected: one commit.
 
 **Test:** `cargo test --locked --test cli`
 
-**Files:** `tests/cli.test.rs`, `src/main.rs`, `Cargo.toml`
+**Files:** `tests/cli.rs`, `src/main.rs`
 
 **Interfaces:**
 - Consumes: `archive::unpack_zip` from Task 2; `pins::pin`, `pins::next_sources_tag`, `pins::sha256sums`, `Pins::verify`, `Pins::release_readme` from Task 3.
@@ -1541,7 +1531,7 @@ Expected: one commit.
 
 - [ ] **Step 1: Write the failing test**
 
-```rust path=tests/cli.test.rs
+```rust path=tests/cli.rs
 //! RUN-1: the sources commands, run as the workflows run them.
 
 use std::fs;
@@ -1681,7 +1671,7 @@ fn unpack_refuses_an_unsafe_archive() {
 cargo test --locked --test cli
 ```
 
-Expected: fails, no test target named `cli`.
+Expected: fails to build: `CARGO_BIN_EXE_brick-part-data` is not set, as there is no program yet.
 
 - [ ] **Step 3: Write the code**
 
@@ -1690,12 +1680,12 @@ Expected: fails, no test target named `cli`.
 //! workflows (RUN-1).
 
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use anyhow::{Context, Result};
-use brick_part_data::archive::{self, Limits};
-use brick_part_data::pins::{self, PinInputs, Pins};
+use brick_part_data::sources::archive::{self, Limits};
+use brick_part_data::sources::pins::{self, PinInputs, Pins};
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
@@ -1840,40 +1830,13 @@ fn sources(command: SourcesCommand) -> Result<()> {
     Ok(())
 }
 
-fn read(path: &PathBuf) -> Result<String> {
+fn read(path: &Path) -> Result<String> {
     fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))
 }
 
-fn write(path: &PathBuf, text: &str) -> Result<()> {
+fn write(path: &Path, text: &str) -> Result<()> {
     fs::write(path, text).with_context(|| format!("writing {}", path.display()))
 }
-```
-
-```toml edit path=Cargo.toml
-<<<<<<< find
-autotests = false
-
-=======
-autotests = false
-
-[[bin]]
-name = "brick-part-data"
-path = "src/main.rs"
-
->>>>>>> replace
-<<<<<<< find
-[[test]]
-name = "pins"
-path = "tests/pins.test.rs"
-=======
-[[test]]
-name = "pins"
-path = "tests/pins.test.rs"
-
-[[test]]
-name = "cli"
-path = "tests/cli.test.rs"
->>>>>>> replace
 ```
 
 - [ ] **Step 4: Run it to see it pass**
@@ -1887,7 +1850,7 @@ Expected: 3 passed.
 - [ ] **Step 5: Commit**
 
 ```sh
-git add tests/cli.test.rs src/main.rs Cargo.toml
+git add tests/cli.rs src/main.rs
 git commit -m "feat(sources): add the sources commands"
 ```
 
@@ -1899,7 +1862,7 @@ Expected: one commit.
 
 **Test:** `cargo test --locked --test workflows`
 
-**Files:** `tests/workflows.test.rs`, `.github/workflows/sources.yml`, `.github/workflows/sources-closed.yml`, `.github/workflows/ci.yml`, `sources/models.txt`, `Cargo.toml`
+**Files:** `tests/workflows.rs`, `.github/workflows/sources.yml`, `.github/workflows/sources-closed.yml`, `.github/workflows/ci.yml`, `sources/models.txt`
 
 **Interfaces:**
 - Consumes: the `sources` commands from Task 4; the gates from Task 1.
@@ -1907,7 +1870,7 @@ Expected: one commit.
 
 - [ ] **Step 1: Write the failing test**
 
-```rust path=tests/workflows.test.rs
+```rust path=tests/workflows.rs
 //! RUN-6 and SRC-7: every workflow grants nothing by default, each job names its permissions, only
 //! the jobs that make a release or open the pins pull request may write, and no command has a
 //! workflow value pasted into it. Every action is pinned to a full commit, its version in a comment beside it.
@@ -2022,7 +1985,7 @@ fn every_action_is_pinned_to_a_full_commit() {
 cargo test --locked --test workflows
 ```
 
-Expected: fails, no test target named `workflows`.
+Expected: fails: `.github/workflows` does not exist.
 
 - [ ] **Step 3: Write the workflows and the model list**
 
@@ -2281,22 +2244,6 @@ jobs:
 42100-1.mpd
 ```
 
-```toml edit path=Cargo.toml
-<<<<<<< find
-[[test]]
-name = "cli"
-path = "tests/cli.test.rs"
-=======
-[[test]]
-name = "cli"
-path = "tests/cli.test.rs"
-
-[[test]]
-name = "workflows"
-path = "tests/workflows.test.rs"
->>>>>>> replace
-```
-
 - [ ] **Step 4: Run it to see it pass**
 
 ```sh
@@ -2311,12 +2258,12 @@ Expected: 5 passed.
 cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings && cargo test --locked && npm run spell
 ```
 
-Expected: no formatting change, no clippy warning, 31 tests passed, and `Issues found: 0`.
+Expected: no formatting change, no clippy warning, 32 tests passed, and `Issues found: 0`.
 
 - [ ] **Step 6: Commit**
 
 ```sh
-git add tests/workflows.test.rs .github/workflows sources/models.txt Cargo.toml
+git add tests/workflows.rs .github/workflows sources/models.txt
 git commit -m "ci(sources): add the sources and CI workflows"
 ```
 
