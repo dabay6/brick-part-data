@@ -1,8 +1,8 @@
 # Part-data converter, plan 1 of 7: the Rust project and pinned sources: implementation plan
 
-**Goal:** Start the Rust project, and keep an exact, checksummed copy of every source the converter will read in a sources release of this repository, made by a hand-started workflow that opens a pull request pinning it.
+**Goal:** Start the Rust project with its gates (formatting, lints, tests, spelling), and keep an exact, checksummed copy of every source the converter will read in a sources release of this repository, made by a hand-started workflow that opens a pull request pinning it.
 
-**Architecture:** One Rust crate, `brick-part-data`, with a library (`src/lib.rs`) holding the logic and a command-line program (`src/main.rs`) that every workflow calls, so the same commands run locally (RUN-1). The sources workflow downloads with `curl` in a job that cannot write, and the program checks the archives, reads the versions and writes the pins, readme and `SHA256SUMS`; separate jobs make the release and open the pull request. Later plans read sources only through `sources verify` and `sources unpack`.
+**Architecture:** One Rust crate, `brick-part-data`, with a library (`src/lib.rs`) holding the logic and a command-line program (`src/main.rs`) that every workflow calls, so the same commands run locally (RUN-1). The project's gates follow the organization's other Rust project: rustfmt at 120 columns, clippy's pedantic group and `missing_docs` with `-D warnings`, every dependency pinned with `=`, actions pinned to full commits, Dependabot moving each pin, and cspell with a project word list. The sources workflow downloads with `curl` in a job that cannot write, and the program checks the archives, reads the versions and writes the pins, readme and `SHA256SUMS`; separate jobs make the release and open the pull request. Later plans read sources only through `sources verify` and `sources unpack`.
 
 **Spec:** docs/specs/2026-12-14-part-data-converter-design.md
 
@@ -12,29 +12,35 @@ Plan 1 of 7 stacked pull requests (decided by the owner): 1 sources, 2 shapes, 3
 
 ## Global constraints
 
-- Rust, pinned to toolchain 1.100.1 in `rust-toolchain.toml`, with `Cargo.lock` committed (REP-1).
+- Rust, pinned to toolchain 1.100.1 in `rust-toolchain.toml`, with `Cargo.lock` committed (REP-1). Every dependency is pinned to one exact version with `=`.
 - The converter's code is MIT-licensed, with `LICENSE` at the root (LIC-1).
+- The gates, all passing on every commit: `cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings` with clippy's pedantic group and `missing_docs` at `warn`, `cargo test --locked`, and `npm run spell`. A lint is fixed, or silenced on the smallest item with `#[expect(..., reason = "...")]`, never with a crate-wide `allow`.
+- American spelling in everything written from here on; cspell flags British spellings.
 - No product name in any name, path or file name; no machine, personal computer or the application's repository named in anything committed.
 - Sources releases are tagged `sources-YYYY-MM-DD-N`, N counting from 1 within the day and never reused, and are pre-releases (SRC-3).
 - Rebrickable's files are `parts.csv.gz`, `colors.csv.gz`, `part_mappings.csv.gz`, `color_mappings.csv.gz` and `part_relationships.csv.gz`, fetched only from `https://cdn.rebrickable.com/media/downloads/`, never its web pages or API (SRC-5).
-- Set models are kept only when their header names a CC BY licence (SRC-3).
+- Set models are kept only when their header names a CC BY license (SRC-3).
 - Unpacking refuses absolute paths, `..` parts and link entries, and caps unpacked size and entry count (SRC-6).
-- Every workflow grants nothing by default; only the jobs that make a release, delete an unmerged sources release, or open the pins pull request may write (RUN-6), and downloads are fetched and checked in a job that cannot (SRC-7).
+- Every workflow grants nothing by default; only the jobs that make a release, delete an unmerged sources release, or open the pins pull request may write (RUN-6), and downloads are fetched and checked in a job that cannot (SRC-7). Every action is pinned to a full commit, its version in a comment.
 - Workflow inputs reach commands only through environment variables, and are checked against a pattern (RUN-4's rule, applied to the sources workflow).
 
 ## Decisions
 
+- The formatting, lint, pinning and Dependabot settings copy the organization's other Rust project (`rustfmt.toml`, `[lints]` in `Cargo.toml`, `=` pins with a comment on each dependency, SHA-pinned actions, `.gitattributes`, CONTRIBUTING's gates and lint rules), with a test pinning the settings. Owner's call.
+- `clippy.toml` lists LDraw and LDCad as names for the pedantic `doc_markdown` lint, rather than putting every mention in backticks. Owner's call.
+- cspell checks spelling with a project word list, `.cspell/brick-part-data.txt`, and the organization's list of British spellings to flag. Owner's call.
+- cspell is pinned to 10.3.3 in a private `package.json` with `package-lock.json`, the only Node in the project, so CI, Dependabot and the plan check all find it. Session's call.
+- The approved design spec is written in British spelling and cannot be rewritten, so `cspell.json` skips that one file. Session's call.
 - The crate and program are named `brick-part-data`, after the repository. Session's call.
 - The program downloads nothing: the workflow downloads with `curl` (three retries, ten seconds apart), and the program checks what is on disk. This keeps every test offline. Session's call.
 - The pins file is `sources/pins.json`, and the set-model list is `sources/models.txt`, starting from the 13 models the overlap spike used. Session's call.
 - A sources release's assets are flat: `complete.zip`, `shadow-library.zip`, the five Rebrickable files, the set models, `README.md` and `SHA256SUMS`. Session's call.
 - The LDraw library's version is the newest `UPDATE YYYY-RR` tag any `.dat` file in it names. Session's call.
 - The Shadow Library's ref is resolved to its full commit and date through GitHub's public API, and its archive is GitHub's zip of that commit. Session's call.
-- LDraw writes CC BY 2.0 as "CCAL version 2.0"; the licence check accepts it, and the 13 models all carry it. Session's call.
+- LDraw writes CC BY 2.0 as "CCAL version 2.0"; the license check accepts it, and the 13 models all carry it. Session's call.
 - Unpack limits: 200,000 entries and 4 GiB, well above the real sources. Session's call.
-- A set model without a CC BY licence is left out of the pins and the release, and named in the run's log. Session's call.
-- A CI workflow formats, lints and tests every pull request; the spec asks for none, but each later plan's tests need it. Session's call.
-- The licence names `dabay6`, the organization that owns the repository, as copyright holder. Session's call.
+- A set model without a CC BY license is left out of the pins and the release, and named in the run's log. Session's call.
+- The license names `dabay6`, the organization that owns the repository, as copyright holder. Session's call.
 
 ## Review focus
 
@@ -42,28 +48,99 @@ Plan 1 of 7 stacked pull requests (decided by the owner): 1 sources, 2 shapes, 3
 - **GitHub Actions creating pull requests.** The `pull-request` job needs the repository setting "Allow GitHub Actions to create and approve pull requests". A pull request opened by the workflow's token does not start CI; closing and reopening it does. Not testable here; the owner's first run shows it.
 - **Upstream addresses.** `https://library.ldraw.org/library/updates/complete.zip`, `https://library.ldraw.org/library/omr/<model>` and the Rebrickable addresses were checked to answer on 2026-12-14; a change breaks only the sources workflow, loudly.
 - **An archive whose headers understate its size.** `walk` reads one byte past the limit, so it is caught; `refuses_an_archive_over_the_size_limit` covers the honest case only.
+- **The action commits.** Each pinned commit was checked against its tag on 2026-12-15; `every_action_is_pinned_to_a_full_commit` checks the shape only.
 
-### Task 1: Start the Rust project
+### Task 1: Start the Rust project and its gates
 
 **Implements:** LIC-1, REP-1
 
-**Test:** `cargo build --locked`
+**Test:** `cargo test --locked --test settings`
 
-**Files:** `Cargo.toml`, `rust-toolchain.toml`, `.gitignore`, `LICENSE`, `src/lib.rs`, `Cargo.lock` (generated)
+**Files:** `tests/settings.test.rs`, `Cargo.toml`, `rust-toolchain.toml`, `rustfmt.toml`, `clippy.toml`, `.gitignore`, `.gitattributes`, `LICENSE`, `CONTRIBUTING.md`, `package.json`, `cspell.json`, `.cspell/brick-part-data.txt`, `.github/dependabot.yml`, `src/lib.rs`, `README.md`, `Cargo.lock` and `package-lock.json` (generated)
 
 **Interfaces:**
 - Consumes: nothing.
-- Produces: the crate `brick-part-data`, its dependencies, and the pinned toolchain every later task builds with.
+- Produces: the crate `brick-part-data`, its pinned dependencies and toolchain, and the four gates every later task passes.
 
-- [ ] **Step 1: Run the test to see it fail**
+- [ ] **Step 1: Write the failing test**
+
+```rust path=tests/settings.test.rs
+//! The formatting and lint settings CONTRIBUTING.md describes: rustfmt's width, clippy's pedantic group and the
+//! compiler's `missing_docs`, every dependency pinned to one exact version, the spell checker's word list, and
+//! Dependabot moving each pin.
+
+use std::fs;
+use std::path::Path;
+
+fn read(path: &str) -> String {
+    fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(path))
+        .unwrap()
+        .replace("\r\n", "\n")
+}
+
+#[test]
+fn rustfmt_reads_the_edition_and_a_120_column_width() {
+    assert_eq!(read("rustfmt.toml"), "edition = \"2024\"\nmax_width = 120\n");
+}
+
+#[test]
+fn cargo_toml_turns_on_pedantic_and_missing_docs() {
+    assert!(read("Cargo.toml").contains(
+        "\n[lints.rust]\nmissing_docs = \"warn\"\n\n[lints.clippy]\npedantic = { level = \"warn\", priority = -1 }\n"
+    ));
+}
+
+#[test]
+fn every_dependency_is_pinned_to_one_exact_version() {
+    let manifest = read("Cargo.toml");
+    let mut table = "";
+    for line in manifest.lines() {
+        if line.starts_with('[') {
+            table = line;
+            continue;
+        }
+        if !matches!(table, "[dependencies]" | "[dev-dependencies]") || line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let version = line
+            .split_once("version = \"")
+            .or_else(|| line.split_once("= \""))
+            .map(|(_, rest)| rest);
+        assert!(
+            version.is_some_and(|v| v.starts_with('=')),
+            "not pinned with `=`: {line}"
+        );
+    }
+}
+
+#[test]
+fn dependabot_moves_the_crates_the_spell_checker_the_actions_and_the_toolchain() {
+    let config = read(".github/dependabot.yml");
+    for ecosystem in ["cargo", "npm", "github-actions", "rust-toolchain"] {
+        assert!(
+            config.contains(&format!("- package-ecosystem: {ecosystem}\n")),
+            "dependabot does not move {ecosystem}"
+        );
+    }
+}
+
+#[test]
+fn cspell_reads_the_project_word_list_and_pins_its_own_version() {
+    let config = read("cspell.json");
+    assert!(config.contains("\"path\": \"./.cspell/brick-part-data.txt\""));
+    assert!(read("package.json").contains("\"cspell\": \"10.3.3\""));
+}
+```
+
+- [ ] **Step 2: Run it to see it fail**
 
 ```sh
-cargo build --locked
+cargo test --locked --test settings
 ```
 
 Expected: fails, `could not find Cargo.toml`.
 
-- [ ] **Step 2: Write the project files**
+- [ ] **Step 3: Write the project files**
 
 ```toml path=Cargo.toml
 [package]
@@ -75,29 +152,67 @@ description = "Converts openly licensed brick part libraries into files a web pa
 license = "MIT"
 repository = "https://github.com/dabay6/brick-part-data"
 publish = false
+autotests = false
+
+[[test]]
+name = "settings"
+path = "tests/settings.test.rs"
 
 [dependencies]
-anyhow = "1.0.105"
-clap = { version = "4.6.10", features = ["derive"] }
-serde = { version = "1.0.230", features = ["derive"] }
-serde_json = "1.0.157"
-sha2 = "0.11.3"
-zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
+# Carries each error up with what was being done when it happened, for the message the program prints.
+anyhow = "=1.0.105"
+# Reads the program's commands and their flags.
+clap = { version = "=4.6.10", features = ["derive"] }
+# Reads and writes the pins file.
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
+# The SHA-256 checksum of each pinned file (spec SRC-2).
+sha2 = "=0.11.3"
+# Reads the LDraw library and the Shadow Library, which come as zip files (spec SRC-6).
+zip = { version = "=9.9.0", default-features = false, features = ["deflate"] }
 
 [dev-dependencies]
-tempfile = "3.27.0"
-yaml-rust2 = "0.13.2"
+# A new, empty folder for each test that writes files. Never part of the binary.
+tempfile = "=3.27.0"
+# Reads the workflows, to check what each job may do (spec RUN-6). Never part of the binary.
+yaml-rust2 = { version = "=0.13.2", default-features = false }
+
+[lints.rust]
+missing_docs = "warn"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
 ```
 
 ```toml path=rust-toolchain.toml
 [toolchain]
 channel = "1.100.1"
-components = ["clippy", "rustfmt"]
-profile = "minimal"
+components = ["rustfmt", "clippy"]
+```
+
+```toml path=rustfmt.toml
+edition = "2024"
+max_width = 120
+```
+
+```toml path=clippy.toml
+# Names clippy should read as words in doc comments, not as code to put in backticks. `..` keeps clippy's own list.
+doc-valid-idents = ["LDraw", "LDCad", ".."]
 ```
 
 ```gitignore path=.gitignore
 /target
+node_modules/
+```
+
+```gitattributes path=.gitattributes
+# Normalize line endings to LF on checkout for all text files, so LF-strict tools don't trip on Windows.
+* text=auto eol=lf
+
+# Explicit overrides for known binary types.
+*.zip binary
+*.gz binary
+*.glb binary
 ```
 
 ```text path=LICENSE
@@ -124,31 +239,241 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+````markdown path=CONTRIBUTING.md
+# Contributing
+
+## What you need
+
+- Rust, at the one exact version `rust-toolchain.toml` names. With `rustup` installed, `cargo` fetches that
+  version by itself the first time it runs here.
+- Node 22.18 or later, for the spelling check only. Run `npm ci` once to install it.
+
+Every dependency in `Cargo.toml` is pinned to one exact version, written with `=`, and `Cargo.lock` is
+committed. cspell is pinned the same way in `package.json`, with `package-lock.json` committed.
+
+## The gates
+
+Four commands. All four pass before a change is reviewable, and CI runs them on every pull request.
+
+```bash
+cargo fmt --check
+cargo clippy --all-targets --locked -- -D warnings
+cargo test --locked
+npm run spell
+```
+
+### Lints
+
+`Cargo.toml` turns on clippy's pedantic group and the compiler's `missing_docs`, both at `warn`, and the lint
+gate's `-D warnings` fails on every warning. A warning is fixed. Where the fix would read worse than the code
+it replaces, the lint is silenced on the smallest item that covers it, with
+`#[expect(clippy::<lint>, reason = "<why>")]`, never with an `allow` for the whole crate. An expectation that
+stops firing is a warning of its own, so none is left behind.
+
+`clippy.toml` lists the names clippy's `doc_markdown` lint should read as words, such as LDraw, rather than as
+code to put in backticks.
+
+A Rust update that brings new pedantic lints, such as Dependabot's `rust-toolchain` pull request, fails the
+lint gate until it fixes them in that same pull request.
+
+### Formatting
+
+`rustfmt.toml` sets the edition and a width of 120 columns.
+
+### Spelling
+
+cspell checks every file Git does not ignore, in American English. `cspell.json` flags British spellings and
+gives the American one. A word cspell does not know is corrected, or, when it is a real name or term, added to
+`.cspell/brick-part-data.txt`, one word a line in alphabetical order. The converter's approved design spec,
+which an approval keeps as it was written, is the one file skipped.
+````
+
+```json path=package.json
+{
+  "name": "brick-part-data-checks",
+  "private": true,
+  "description": "The spelling check, the only tool here not written in Rust (CONTRIBUTING.md).",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "spell": "cspell --no-progress --gitignore --dot \"**\""
+  },
+  "devDependencies": {
+    "cspell": "10.3.3"
+  }
+}
+```
+
+<!-- cspell:disable: this block lists the British spellings cspell rejects -->
+
+```json path=cspell.json
+{
+  "version": "0.2",
+  "language": "en",
+  "dictionaries": [
+    "brick-part-data"
+  ],
+  "dictionaryDefinitions": [
+    {
+      "name": "brick-part-data",
+      "path": "./.cspell/brick-part-data.txt",
+      "addWords": true
+    }
+  ],
+  "ignorePaths": [
+    ".git",
+    ".git/**",
+    ".claude/**",
+    ".worktrees/**",
+    "**/node_modules/**",
+    "/target/**",
+    "package-lock.json",
+    "Cargo.lock",
+    ".cspell/**",
+    "cspell.json",
+    "docs/specs/2026-12-14-part-data-converter-design.md"
+  ],
+  "flagWords": [
+    "acknowledgement->acknowledgment",
+    "amongst->among",
+    "artefact->artifact",
+    "artefacts->artifacts",
+    "calibre->caliber",
+    "cancelled->canceled",
+    "cancelling->canceling",
+    "catalogue->catalog",
+    "centre->center",
+    "centred->centered",
+    "centres->centers",
+    "dreamt->dreamed",
+    "endeavour->endeavor",
+    "enrol->enroll",
+    "favour->favor",
+    "favoured->favored",
+    "favourite->favorite",
+    "favours->favors",
+    "fibre->fiber",
+    "flavour->flavor",
+    "fulfil->fulfill",
+    "grey->gray",
+    "harbour->harbor",
+    "honour->honor",
+    "honoured->honored",
+    "honours->honors",
+    "instal->install",
+    "judgement->judgment",
+    "labelled->labeled",
+    "labelling->labeling",
+    "labour->labor",
+    "learnt->learned",
+    "litre->liter",
+    "metre->meter",
+    "metres->meters",
+    "modelled->modeled",
+    "modelling->modeling",
+    "plough->plow",
+    "programme->program",
+    "rumour->rumor",
+    "signalled->signaled",
+    "signalling->signaling",
+    "spelt->spelled",
+    "storey->story",
+    "synthesise->synthesize",
+    "synthesised->synthesized",
+    "theatre->theater",
+    "totalling->totaling",
+    "tyre->tire",
+    "whilst->while"
+  ]
+}
+```
+
+
+<!-- cspell:enable -->
+
+```text path=.cspell/brick-part-data.txt
+autotests
+ccal
+checksummed
+clippy
+dabay
+eprintln
+hexdigit
+idents
+ldcad
+ldraw
+mapfile
+melkert
+println
+rebrickable
+rustup
+serde
+usize
+writeln
+```
+
+```yaml path=.github/dependabot.yml
+# Pull requests that move each pin, opened without anyone asking. CI decides whether one can merge; none
+# merges by itself. A Rust update that brings new lints fixes them in its own pull request (CONTRIBUTING.md).
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: rust-toolchain
+    directory: /
+    schedule:
+      interval: weekly
+```
+
 ```rust path=src/lib.rs
 //! Converts openly licensed brick part libraries into files a web page can draw and fit together.
 ```
 
-- [ ] **Step 3: Generate the lock file**
 
-```sh
-cargo generate-lockfile
+<!-- cspell:disable: the find text below holds the British spelling it replaces -->
+
+```markdown edit path=README.md
+<<<<<<< find
+The converted data will be published as versioned downloads, each with the licences and credits
+=======
+The converted data will be published as versioned downloads, each with the licenses and credits
+>>>>>>> replace
 ```
 
-Expected: writes `Cargo.lock`.
-
-- [ ] **Step 4: Run the test to see it pass**
+<!-- cspell:enable -->
+- [ ] **Step 4: Generate the lock files**
 
 ```sh
-cargo build --locked
+cargo generate-lockfile && npm install --no-audit --no-fund
 ```
 
-Expected: builds with no warning.
+Expected: writes `Cargo.lock` and `package-lock.json`, and installs cspell 10.3.3 under `node_modules/`.
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 5: Run the test and the gates to see them pass**
 
 ```sh
-git add Cargo.toml Cargo.lock rust-toolchain.toml .gitignore LICENSE src/lib.rs
-git commit -m "build: start the Rust project with a pinned toolchain"
+cargo test --locked --test settings && cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings && npm run spell
+```
+
+Expected: 5 passed, no formatting change, no clippy warning, and `Issues found: 0`.
+
+- [ ] **Step 6: Commit**
+
+```sh
+git add tests/settings.test.rs Cargo.toml Cargo.lock rust-toolchain.toml rustfmt.toml clippy.toml .gitignore .gitattributes LICENSE CONTRIBUTING.md package.json package-lock.json cspell.json .cspell .github/dependabot.yml src/lib.rs README.md
+git commit -m "build: start the Rust project with its gates"
 ```
 
 Expected: one commit.
@@ -214,7 +539,7 @@ fn unpacks_files_and_folders_into_an_empty_folder() {
         &[
             Entry::Folder("ldraw/"),
             Entry::File("ldraw/parts/3001.dat", b"0 Brick  2 x  4\n"),
-            Entry::File("ldraw/LDConfig.ldr", b"0 colours\n"),
+            Entry::File("ldraw/LDConfig.ldr", b"0 colors\n"),
         ],
     );
     let dest = dir.path().join("out");
@@ -231,10 +556,7 @@ fn refuses_a_parent_folder_part_and_writes_nothing() {
     let dir = tempfile::tempdir().unwrap();
     let zip = make_zip(
         dir.path(),
-        &[
-            Entry::File("ok.dat", b"1"),
-            Entry::File("parts/../../evil.dat", b"2"),
-        ],
+        &[Entry::File("ok.dat", b"1"), Entry::File("parts/../../evil.dat", b"2")],
     );
     let dest = dir.path().join("out");
     let error = archive::unpack_zip(&zip, &dest, ROOMY).unwrap_err();
@@ -265,10 +587,7 @@ fn refuses_a_link_entry() {
 #[test]
 fn refuses_an_archive_over_the_entry_limit() {
     let dir = tempfile::tempdir().unwrap();
-    let zip = make_zip(
-        dir.path(),
-        &[Entry::File("a.dat", b"1"), Entry::File("b.dat", b"2")],
-    );
+    let zip = make_zip(dir.path(), &[Entry::File("a.dat", b"1"), Entry::File("b.dat", b"2")]);
     let limits = Limits {
         max_entries: 1,
         max_bytes: 1024,
@@ -281,10 +600,7 @@ fn refuses_an_archive_over_the_size_limit() {
     let dir = tempfile::tempdir().unwrap();
     let zip = make_zip(
         dir.path(),
-        &[
-            Entry::File("a.dat", &[b'x'; 6]),
-            Entry::File("b.dat", &[b'y'; 6]),
-        ],
+        &[Entry::File("a.dat", &[b'x'; 6]), Entry::File("b.dat", &[b'y'; 6])],
     );
     let limits = Limits {
         max_entries: 10,
@@ -343,18 +659,27 @@ impl Limits {
 }
 
 /// Reads every entry of a zip archive without writing anything, and returns each file's path inside
-/// it. Refuses the archive when any entry is unsafe or it is over a limit.
+/// it.
+///
+/// # Errors
+///
+/// Fails when the archive cannot be read as a zip file, when an entry's path is absolute or has a `..`
+/// part, when an entry is a link, or when the archive is over a limit.
 pub fn check_zip(archive: &Path, limits: Limits) -> Result<Vec<PathBuf>> {
     walk(archive, limits, None)
 }
 
 /// Unpacks a zip archive into `dest`, which must be missing or empty, after checking the whole
 /// archive first, so a refused archive writes nothing.
+///
+/// # Errors
+///
+/// Fails when `check_zip` refuses the archive, when `dest` holds anything, or when a file cannot be
+/// written.
 pub fn unpack_zip(archive: &Path, dest: &Path, limits: Limits) -> Result<Vec<PathBuf>> {
     check_zip(archive, limits)?;
     if dest.exists() {
-        let mut entries =
-            fs::read_dir(dest).with_context(|| format!("reading {}", dest.display()))?;
+        let mut entries = fs::read_dir(dest).with_context(|| format!("reading {}", dest.display()))?;
         if entries.next().is_some() {
             bail!("{} is not empty", dest.display());
         }
@@ -365,13 +690,17 @@ pub fn unpack_zip(archive: &Path, dest: &Path, limits: Limits) -> Result<Vec<Pat
 
 /// The path an archive entry unpacks to, relative to the destination. Refuses an absolute path, a
 /// drive letter and any `..` part; `\` counts as a separator, as in LDraw's own archives.
+///
+/// # Errors
+///
+/// Fails on an absolute path, a drive letter, a `..` part, or a name with no part left.
 pub fn safe_path(name: &str) -> Result<PathBuf> {
-    let normalised = name.replace('\\', "/");
-    if normalised.starts_with('/') || normalised.as_bytes().get(1) == Some(&b':') {
+    let normalized = name.replace('\\', "/");
+    if normalized.starts_with('/') || normalized.as_bytes().get(1) == Some(&b':') {
         bail!("{name}: an absolute path is refused");
     }
     let mut path = PathBuf::new();
-    for part in normalised.split('/') {
+    for part in normalized.split('/') {
         match part {
             "" | "." => {}
             ".." => bail!("{name}: a `..` part is refused"),
@@ -386,8 +715,8 @@ pub fn safe_path(name: &str) -> Result<PathBuf> {
 
 fn walk(archive: &Path, limits: Limits, dest: Option<&Path>) -> Result<Vec<PathBuf>> {
     let file = fs::File::open(archive).with_context(|| format!("opening {}", archive.display()))?;
-    let mut zip = zip::ZipArchive::new(file)
-        .with_context(|| format!("reading {} as a zip archive", archive.display()))?;
+    let mut zip =
+        zip::ZipArchive::new(file).with_context(|| format!("reading {} as a zip archive", archive.display()))?;
     if zip.len() > limits.max_entries {
         bail!(
             "{} holds {} entries, over the limit of {}",
@@ -420,19 +749,14 @@ fn walk(archive: &Path, limits: Limits, dest: Option<&Path>) -> Result<Vec<PathB
                 if let Some(parent) = target.parent() {
                     fs::create_dir_all(parent)?;
                 }
-                let mut out = fs::File::create(&target)
-                    .with_context(|| format!("creating {}", target.display()))?;
+                let mut out = fs::File::create(&target).with_context(|| format!("creating {}", target.display()))?;
                 io::copy(&mut capped, &mut out)?
             }
             None => io::copy(&mut capped, &mut io::sink())?,
         };
         total += written;
         if total > limits.max_bytes {
-            bail!(
-                "{} unpacks to more than {} bytes",
-                archive.display(),
-                limits.max_bytes
-            );
+            bail!("{} unpacks to more than {} bytes", archive.display(), limits.max_bytes);
         }
         paths.push(relative);
     }
@@ -452,9 +776,13 @@ pub mod archive;
 
 ```toml edit path=Cargo.toml
 <<<<<<< find
-yaml-rust2 = "0.13.2"
+[[test]]
+name = "settings"
+path = "tests/settings.test.rs"
 =======
-yaml-rust2 = "0.13.2"
+[[test]]
+name = "settings"
+path = "tests/settings.test.rs"
 
 [[test]]
 name = "archive"
@@ -489,7 +817,7 @@ Expected: one commit.
 
 **Interfaces:**
 - Consumes: `archive::check_zip`, `archive::Limits::SOURCES` from Task 2.
-- Produces: `pins::Pins` (with `files`, `verify`, `release_readme`), `pins::Source`, `pins::ShadowSource`, `pins::PinnedFile`, `pins::PinInputs`, `pins::Pinned`, `pins::pin`, `pins::sha256sums`, `pins::sha256_file`, `pins::ldraw_version`, `pins::update_of`, `pins::parse_update_name`, `pins::model_licence_ok`, `pins::next_sources_tag`, the `check_*` input checks, and the constants `LDRAW_FILE`, `SHADOW_FILE`, `REBRICKABLE_FILES`. Plans 2 on read `Pins` from `sources/pins.json` and call `verify` before a build.
+- Produces: `pins::Pins` (with `files`, `verify`, `release_readme`), `pins::Source`, `pins::ShadowSource`, `pins::PinnedFile`, `pins::PinInputs`, `pins::Pinned`, `pins::pin`, `pins::sha256sums`, `pins::sha256_file`, `pins::ldraw_version`, `pins::update_of`, `pins::parse_update_name`, `pins::model_license_ok`, `pins::next_sources_tag`, the `check_*` input checks, and the constants `LDRAW_FILE`, `SHADOW_FILE`, `REBRICKABLE_FILES`. Plans 2 on read `Pins` from `sources/pins.json` and call `verify` before a build.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -508,9 +836,7 @@ const COMMIT: &str = "0123456789abcdef0123456789abcdef01234567";
 fn write_zip(path: &Path, files: &[(&str, &str)]) {
     let mut writer = zip::ZipWriter::new(fs::File::create(path).unwrap());
     for (name, text) in files {
-        writer
-            .start_file(*name, SimpleFileOptions::default())
-            .unwrap();
+        writer.start_file(*name, SimpleFileOptions::default()).unwrap();
         writer.write_all(text.as_bytes()).unwrap();
     }
     writer.finish().unwrap();
@@ -529,11 +855,8 @@ fn download(dir: &Path) -> PinInputs {
                 "ldraw/parts/3003.dat",
                 "0 Brick  2 x  2\n0 !LDRAW_ORG Part UPDATE 2026-03\n",
             ),
-            (
-                "ldraw/p/stud.dat",
-                "0 Stud\n0 !LDRAW_ORG Primitive UPDATE 2025-11\n",
-            ),
-            ("ldraw/CAreadme.txt", "licence\n"),
+            ("ldraw/p/stud.dat", "0 Stud\n0 !LDRAW_ORG Primitive UPDATE 2025-11\n"),
+            ("ldraw/CAreadme.txt", "license\n"),
         ],
     );
     write_zip(
@@ -664,10 +987,7 @@ fn the_sha256sums_file_lists_every_kept_file() {
 fn the_release_readme_names_each_source_and_the_rebrickable_statement() {
     let dir = tempfile::tempdir().unwrap();
     let inputs = download(dir.path());
-    let readme = pins::pin(dir.path(), &inputs)
-        .unwrap()
-        .pins
-        .release_readme();
+    let readme = pins::pin(dir.path(), &inputs).unwrap().pins.release_readme();
     assert!(readme.contains("https://library.ldraw.org"));
     assert!(readme.contains("CC BY-SA 4.0"));
     assert!(readme.contains(COMMIT));
@@ -687,15 +1007,15 @@ fn reads_the_update_an_ldraw_header_names() {
 }
 
 #[test]
-fn accepts_only_cc_by_model_licences() {
-    assert!(pins::model_licence_ok(
+fn accepts_only_cc_by_model_licenses() {
+    assert!(pins::model_license_ok(
         "0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt\n"
     ));
-    assert!(pins::model_licence_ok(
+    assert!(pins::model_license_ok(
         "0 !LICENSE Redistributable under CCAL version 2.0 : see CAreadme.txt\n"
     ));
-    assert!(!pins::model_licence_ok("0 !LICENSE Not redistributable\n"));
-    assert!(!pins::model_licence_ok("0 Name: model.ldr\n"));
+    assert!(!pins::model_license_ok("0 !LICENSE Not redistributable\n"));
+    assert!(!pins::model_license_ok("0 Name: model.ldr\n"));
 }
 
 #[test]
@@ -782,41 +1102,57 @@ pub struct Pins {
 /// One source: its version and its files.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Source {
+    /// The source's version: an LDraw update, or the day it was downloaded.
     pub version: String,
+    /// The source's kept files.
     pub files: Vec<PinnedFile>,
 }
 
 /// The Shadow Library: the commit it is, that commit's date, and the last LDraw update it covers.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ShadowSource {
+    /// The full commit, 40 lower-case hexadecimal digits.
     pub commit: String,
+    /// The commit's date, `YYYY-MM-DD`.
     pub date: String,
+    /// The last LDraw update it covers, `YYYY-RR`.
     pub covers: String,
+    /// The kept archive of that commit.
     pub files: Vec<PinnedFile>,
 }
 
 /// One kept file and its SHA-256, in lower-case hexadecimal.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PinnedFile {
+    /// The file's name in the sources release.
     pub name: String,
+    /// The file's SHA-256.
     pub sha256: String,
 }
 
 /// What the sources workflow knows when it pins a download.
 #[derive(Clone, Debug)]
 pub struct PinInputs {
+    /// The sources release's tag, `sources-YYYY-MM-DD-N`.
     pub release: String,
+    /// The day of the download, `YYYY-MM-DD`.
     pub date: String,
+    /// The Shadow Library's full commit.
     pub shadow_commit: String,
+    /// That commit's date, `YYYY-MM-DD`.
     pub shadow_date: String,
+    /// The last LDraw update the Shadow Library covers, `YYYY-RR`.
     pub shadow_covers: String,
+    /// The set models' file names, as `sources/models.txt` lists them.
     pub models: Vec<String>,
 }
 
-/// What pinning a download gives: the pins, and the set models left out for their licence.
+/// What pinning a download gives: the pins, and the set models left out for their license.
 #[derive(Clone, Debug)]
 pub struct Pinned {
+    /// The pins of every kept file.
     pub pins: Pins,
+    /// The set models left out because their header names no CC BY license.
     pub dropped_models: Vec<String>,
 }
 
@@ -833,6 +1169,10 @@ impl Pins {
 
     /// Checks that `dir` holds every kept file with its pinned checksum, and names every one that
     /// is missing or differs.
+    ///
+    /// # Errors
+    ///
+    /// Fails when any kept file is missing, cannot be read, or has another checksum.
     pub fn verify(&self, dir: &Path) -> Result<()> {
         let mut problems = Vec::new();
         for file in self.files() {
@@ -843,24 +1183,19 @@ impl Pins {
             }
             let actual = sha256_file(&path)?;
             if actual != file.sha256 {
-                problems.push(format!(
-                    "{}: checksum {actual}, pinned {}",
-                    file.name, file.sha256
-                ));
+                problems.push(format!("{}: checksum {actual}, pinned {}", file.name, file.sha256));
             }
         }
         if problems.is_empty() {
             Ok(())
         } else {
-            bail!(
-                "the sources do not match their pins:\n{}",
-                problems.join("\n")
-            )
+            bail!("the sources do not match their pins:\n{}", problems.join("\n"))
         }
     }
 
-    /// The readme of the sources release: each source with its link, version and licence, and the
+    /// The readme of the sources release: each source with its link, version and license, and the
     /// statement Rebrickable's terms ask for.
+    #[must_use]
     pub fn release_readme(&self) -> String {
         let mut text = String::new();
         let _ = writeln!(text, "# Sources {}\n", self.release);
@@ -892,7 +1227,7 @@ impl Pins {
         let _ = writeln!(
             text,
             "- `{}`: official set models from LDraw's Official Model Repository, \
-             https://library.ldraw.org/omr, downloaded on {}. Each under the CC BY licence its \
+             https://library.ldraw.org/omr, downloaded on {}. Each under the CC BY license its \
              header names; used only to check the converter, never published with its data.",
             models.join("`, `"),
             self.models.version
@@ -902,7 +1237,12 @@ impl Pins {
 }
 
 /// Pins a fresh download in `dir`: checks the archives (SRC-6), reads the LDraw library's version,
-/// keeps only the set models whose header names a CC BY licence (SRC-3), and checksums each file.
+/// keeps only the set models whose header names a CC BY license (SRC-3), and checksums each file.
+///
+/// # Errors
+///
+/// Fails when an input is not in its shape, when an archive is refused, when the LDraw library names
+/// no update, or when a file is missing or cannot be read.
 pub fn pin(dir: &Path, inputs: &PinInputs) -> Result<Pinned> {
     check_release_tag(&inputs.release)?;
     check_date(&inputs.date)?;
@@ -920,7 +1260,7 @@ pub fn pin(dir: &Path, inputs: &PinInputs) -> Result<Pinned> {
     for name in &inputs.models {
         let path = dir.join(name);
         let text = fs::read(&path).with_context(|| format!("reading {}", path.display()))?;
-        if model_licence_ok(&String::from_utf8_lossy(&text)) {
+        if model_license_ok(&String::from_utf8_lossy(&text)) {
             model_files.push(pinned(dir, name)?);
         } else {
             dropped_models.push(name.clone());
@@ -951,13 +1291,11 @@ pub fn pin(dir: &Path, inputs: &PinInputs) -> Result<Pinned> {
             files: model_files,
         },
     };
-    Ok(Pinned {
-        pins,
-        dropped_models,
-    })
+    Ok(Pinned { pins, dropped_models })
 }
 
 /// The lines of a `SHA256SUMS` file for every kept file, as `sha256sum --check` reads them.
+#[must_use]
 pub fn sha256sums(pins: &Pins) -> String {
     pins.files().fold(String::new(), |mut text, file| {
         let _ = writeln!(text, "{}  {}", file.sha256, file.name);
@@ -966,6 +1304,10 @@ pub fn sha256sums(pins: &Pins) -> String {
 }
 
 /// The SHA-256 of a file, in lower-case hexadecimal.
+///
+/// # Errors
+///
+/// Fails when the file cannot be opened or read.
 pub fn sha256_file(path: &Path) -> Result<String> {
     let mut file = fs::File::open(path).with_context(|| format!("opening {}", path.display()))?;
     let mut hasher = Sha256::new();
@@ -982,6 +1324,10 @@ pub fn sha256_file(path: &Path) -> Result<String> {
 
 /// The newest LDraw update any part or primitive file in the library names on its `!LDRAW_ORG`
 /// line, as `YYYY-RR`.
+///
+/// # Errors
+///
+/// Fails when the archive cannot be read as a zip file, or when no `.dat` file in it names an update.
 pub fn ldraw_version(archive: &Path) -> Result<String> {
     let file = fs::File::open(archive).with_context(|| format!("opening {}", archive.display()))?;
     let mut zip = zip::ZipArchive::new(file)?;
@@ -1016,24 +1362,21 @@ pub fn update_of(text: &str) -> Option<(u16, u16)> {
 }
 
 /// Parses an update name, `YYYY-RR`, as (year, number).
+#[must_use]
 pub fn parse_update_name(name: &str) -> Option<(u16, u16)> {
     let (year, release) = name.split_once('-')?;
     if year.len() != 4 || release.len() != 2 {
         return None;
     }
-    if !year
-        .bytes()
-        .chain(release.bytes())
-        .all(|b| b.is_ascii_digit())
-    {
+    if !year.bytes().chain(release.bytes()).all(|b| b.is_ascii_digit()) {
         return None;
     }
     Some((year.parse().ok()?, release.parse().ok()?))
 }
 
-/// Whether a set model's header names a CC BY licence. LDraw writes CC BY 2.0 as "CCAL version
+/// Whether a set model's header names a CC BY license. LDraw writes CC BY 2.0 as "CCAL version
 /// 2.0".
-pub fn model_licence_ok(text: &str) -> bool {
+pub fn model_license_ok(text: &str) -> bool {
     text.lines()
         .map(str::trim)
         .filter(|line| line.starts_with("0 !LICENSE"))
@@ -1042,6 +1385,10 @@ pub fn model_licence_ok(text: &str) -> bool {
 
 /// The next free sources release tag for `date`: `sources-<date>-<n>`, one past the highest number
 /// any existing tag of that date has, so a number is never used twice.
+///
+/// # Errors
+///
+/// Fails when `date` is not written `YYYY-MM-DD`.
 pub fn next_sources_tag(date: &str, existing: &[String]) -> Result<String> {
     check_date(date)?;
     let prefix = format!("sources-{date}-");
@@ -1054,6 +1401,10 @@ pub fn next_sources_tag(date: &str, existing: &[String]) -> Result<String> {
 }
 
 /// Refuses anything but a date written `YYYY-MM-DD`.
+///
+/// # Errors
+///
+/// Fails on any other text.
 pub fn check_date(date: &str) -> Result<()> {
     let bytes = date.as_bytes();
     let shape = bytes.len() == 10
@@ -1069,11 +1420,12 @@ pub fn check_date(date: &str) -> Result<()> {
 }
 
 /// Refuses anything but a full git commit, 40 lower-case hexadecimal digits.
+///
+/// # Errors
+///
+/// Fails on any other text.
 pub fn check_commit(commit: &str) -> Result<()> {
-    let shape = commit.len() == 40
-        && commit
-            .bytes()
-            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b));
+    let shape = commit.len() == 40 && commit.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b));
     if shape {
         Ok(())
     } else {
@@ -1082,6 +1434,10 @@ pub fn check_commit(commit: &str) -> Result<()> {
 }
 
 /// Refuses anything but an LDraw update name, `YYYY-RR`.
+///
+/// # Errors
+///
+/// Fails on any other text.
 pub fn check_update_name(name: &str) -> Result<()> {
     match parse_update_name(name) {
         Some(_) => Ok(()),
@@ -1090,6 +1446,10 @@ pub fn check_update_name(name: &str) -> Result<()> {
 }
 
 /// Refuses anything but a sources release tag, `sources-YYYY-MM-DD-N`.
+///
+/// # Errors
+///
+/// Fails on any other text.
 pub fn check_release_tag(tag: &str) -> Result<()> {
     let valid = tag
         .strip_prefix("sources-")
@@ -1204,9 +1564,7 @@ fn text(output: &Output) -> String {
 
 fn write_zip(path: &Path, name: &str, contents: &str) {
     let mut writer = zip::ZipWriter::new(fs::File::create(path).unwrap());
-    writer
-        .start_file(name, SimpleFileOptions::default())
-        .unwrap();
+    writer.start_file(name, SimpleFileOptions::default()).unwrap();
     writer.write_all(contents.as_bytes()).unwrap();
     writer.finish().unwrap();
 }
@@ -1277,19 +1635,9 @@ fn pin_then_verify_a_download() {
         "--out-pins",
         pins.to_str().unwrap(),
     ]);
-    assert!(
-        output.status.success(),
-        "{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
     assert!(dl.join("README.md").is_file());
-    assert_eq!(
-        fs::read_to_string(dl.join("SHA256SUMS"))
-            .unwrap()
-            .lines()
-            .count(),
-        8
-    );
+    assert_eq!(fs::read_to_string(dl.join("SHA256SUMS")).unwrap().lines().count(), 8);
 
     let verify = |dir: &Path| {
         run(&[
@@ -1471,7 +1819,7 @@ fn sources(command: SourcesCommand) -> Result<()> {
             };
             let pinned = pins::pin(&dir, &inputs)?;
             for name in &pinned.dropped_models {
-                eprintln!("left out {name}: its header names no CC BY licence");
+                eprintln!("left out {name}: its header names no CC BY license");
             }
             let json = serde_json::to_string_pretty(&pinned.pins)? + "\n";
             write(&out_pins, &json)?;
@@ -1502,6 +1850,17 @@ fn write(path: &PathBuf, text: &str) -> Result<()> {
 ```
 
 ```toml edit path=Cargo.toml
+<<<<<<< find
+autotests = false
+
+=======
+autotests = false
+
+[[bin]]
+name = "brick-part-data"
+path = "src/main.rs"
+
+>>>>>>> replace
 <<<<<<< find
 [[test]]
 name = "pins"
@@ -1543,15 +1902,15 @@ Expected: one commit.
 **Files:** `tests/workflows.test.rs`, `.github/workflows/sources.yml`, `.github/workflows/sources-closed.yml`, `.github/workflows/ci.yml`, `sources/models.txt`, `Cargo.toml`
 
 **Interfaces:**
-- Consumes: the `sources` commands from Task 4.
-- Produces: the hand-started "Update sources" workflow (inputs `shadow_ref`, `shadow_covers`), which makes a `sources-YYYY-MM-DD-N` pre-release and opens a pull request on the branch `sources/<tag>` that adds or changes `sources/pins.json`; the workflow that deletes that release when its pull request is closed unmerged; and CI.
+- Consumes: the `sources` commands from Task 4; the gates from Task 1.
+- Produces: the hand-started "Update sources" workflow (inputs `shadow_ref`, `shadow_covers`), which makes a `sources-YYYY-MM-DD-N` pre-release and opens a pull request on the branch `sources/<tag>` that adds or changes `sources/pins.json`; the workflow that deletes that release when its pull request is closed unmerged; and CI, which runs the four gates.
 
 - [ ] **Step 1: Write the failing test**
 
 ```rust path=tests/workflows.test.rs
 //! RUN-6 and SRC-7: every workflow grants nothing by default, each job names its permissions, only
 //! the jobs that make a release or open the pins pull request may write, and no command has a
-//! workflow value pasted into it.
+//! workflow value pasted into it. Every action is pinned to a full commit, its version in a comment beside it.
 
 use std::fs;
 use std::path::Path;
@@ -1602,7 +1961,7 @@ fn every_workflow_grants_nothing_by_default() {
     for (name, workflow) in workflows() {
         let permissions = workflow["permissions"].as_hash();
         assert!(
-            permissions.is_some_and(|p| p.is_empty()),
+            permissions.is_some_and(yaml_rust2::yaml::Hash::is_empty),
             "{name}: top-level permissions must be {{}}"
         );
     }
@@ -1615,9 +1974,7 @@ fn only_the_named_jobs_may_write() {
             let permissions = job["permissions"]
                 .as_hash()
                 .unwrap_or_else(|| panic!("{name}: job {job_name} names no permissions"));
-            let writes = permissions
-                .values()
-                .any(|level| level.as_str() == Some("write"));
+            let writes = permissions.values().any(|level| level.as_str() == Some("write"));
             let allowed = WRITERS.contains(&(name.as_str(), job_name.as_str()));
             assert!(!writes || allowed, "{name}: job {job_name} may not write");
         }
@@ -1636,6 +1993,24 @@ fn no_command_has_a_workflow_value_pasted_into_it() {
                     );
                 }
             }
+        }
+    }
+}
+
+#[test]
+fn every_action_is_pinned_to_a_full_commit() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join(".github/workflows");
+    for (name, _) in workflows() {
+        let text = fs::read_to_string(dir.join(&name)).unwrap();
+        for line in text.lines().filter(|line| line.trim_start().starts_with("- uses: ")) {
+            let (_, reference) = line
+                .split_once('@')
+                .unwrap_or_else(|| panic!("{name}: no version: {line}"));
+            let (commit, version) = reference.split_once(" # v").unwrap_or((reference, ""));
+            assert!(
+                commit.len() == 40 && commit.bytes().all(|b| b.is_ascii_hexdigit()) && !version.is_empty(),
+                "{name}: not pinned to a full commit with its version beside it: {line}"
+            );
         }
     }
 }
@@ -1678,13 +2053,13 @@ concurrency:
 jobs:
   fetch:
     name: Fetch and check the sources
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     outputs:
       release: ${{ steps.tag.outputs.release }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -1745,7 +2120,7 @@ jobs:
             --shadow-commit "$SHADOW_COMMIT" --shadow-date "$SHADOW_DATE" --shadow-covers "$SHADOW_COVERS" \
             --models sources/models.txt --out-pins pins.json
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sources
           path: |
@@ -1757,11 +2132,11 @@ jobs:
   release:
     name: Make the sources release
     needs: fetch
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: sources
           path: out
@@ -1784,14 +2159,14 @@ jobs:
   pull-request:
     name: Open the pins pull request
     needs: [fetch, release]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: sources
           path: out
@@ -1831,7 +2206,7 @@ jobs:
       github.event.pull_request.merged == false
       && startsWith(github.event.pull_request.head.ref, 'sources/sources-')
       && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
@@ -1847,7 +2222,7 @@ jobs:
 ```
 
 ```yaml path=.github/workflows/ci.yml
-# Formats, lints and tests every pull request and every push to main.
+# The gates, on every pull request and every push to main: formatting, lints, tests and spelling (CONTRIBUTING.md).
 name: CI
 
 on:
@@ -1857,19 +2232,35 @@ on:
 
 permissions: {}
 
+# A pull request's newer run replaces its older one; runs on main are never canceled.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  test:
-    name: Format, lint and test
-    runs-on: ubuntu-latest
+  gates:
+    name: Format, lint, test and spell
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: cargo fmt --check
-      - run: cargo clippy --locked --all-targets -- -D warnings
-      - run: cargo test --locked
+      - name: Formatting
+        run: cargo fmt --check
+      - name: Lint
+        run: cargo clippy --all-targets --locked -- -D warnings
+      - name: Tests
+        run: cargo test --locked
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.18.0
+          package-manager-cache: false
+      - name: Spelling
+        run: |
+          npm ci --no-audit --no-fund
+          npm run spell
 ```
 
 ```text path=sources/models.txt
@@ -1912,15 +2303,15 @@ path = "tests/workflows.test.rs"
 cargo test --locked --test workflows
 ```
 
-Expected: 4 passed.
+Expected: 5 passed.
 
-- [ ] **Step 5: Check the whole crate**
+- [ ] **Step 5: Run every gate**
 
 ```sh
-cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings && cargo test --locked
+cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings && cargo test --locked && npm run spell
 ```
 
-Expected: no formatting change, no clippy warning, 25 tests passed.
+Expected: no formatting change, no clippy warning, 31 tests passed, and `Issues found: 0`.
 
 - [ ] **Step 6: Commit**
 
