@@ -106,10 +106,11 @@ spec turns those spikes into a tool that can be kept.
 
 ### Sources
 
-- **SRC-1** The build reads three sources, each from a pinned copy: the official LDraw parts
-  library (shapes, colours, part headers), the LDCad Shadow Library (connection points), and
+- **SRC-1** The build reads four sources, each from a pinned copy: the official LDraw parts
+  library (shapes, colours, part headers), the LDCad Shadow Library (connection points),
   Rebrickable's downloadable files that map its part and colour numbers to LDraw's, together with
-  its part-relationships file (for printed parts, TBL-2).
+  its part-relationships file (for printed parts, TBL-2), and a fixed list of official set models
+  from LDraw's Official Model Repository, used only by CHK-7 and never published.
 - **SRC-2** A pins file committed to the repository names, for each source, where its copy is kept,
   the version it is (LDraw's library update name, the Shadow Library's release or commit,
   Rebrickable's download date), and the SHA-256 of each file. A build checks every checksum before
@@ -138,7 +139,7 @@ spec turns those spikes into a tool that can be kept.
 - **CNV-2** A file in the library's `parts/` folder is converted when its `!LDRAW_ORG` type is
   `Part` or `Shortcut` and its description does not start with `~` (helper files and redirects) and
   does not contain "Sticker" or "Pattern", case ignored. `Part Alias` and `Physical_Colour` files are
-  not converted. Shortcuts are the plain assemblies. This is the rule the spikes used. A test holds a
+  not converted; they reach the part they stand for through TBL-4. Shortcuts are the plain assemblies. This is the rule the spikes used. A test holds a
   list of known files of each kind (plain, assembly, printed, sticker, helper, redirect, alias) and
   checks each is classed as expected.
 - **CNV-3** File names are matched without regard to case, and `\` and `/` are the same, as LDraw
@@ -153,11 +154,15 @@ spec turns those spikes into a tool that can be kept.
 - **OUT-1** Each build writes an index with a format version, a whole number. The format version
   changes only when a reader written for the old one would read the new files wrongly; a reader
   refuses an index whose format version it does not know.
+- **OUT-1a** The index records where the build came from: the converter's commit, and each source's
+  version and checksums as the pins file gives them (SRC-2). A reader with only the archive can tell
+  what built it, and RUN-4 reads the previous release's sources from here.
 - **OUT-2** The index lists every converted part by LDraw file name without the extension, lower
   case (`3001`, `3062b`), and for each part: its LDraw description and category, whether it is a
   plain part or an assembly, which of the three outputs it has (shape, connection points, solid
-  grid), the reason for any it lacks, its LDraw authors and licence, and the SHA-256 of each of its
-  files.
+  grid), the reason for any it lacks, its LDraw authors and licence, the SHA-256 of each of its
+  files, and for each output a checksum of its decoded content (the triangles and lines, the points,
+  the grid bits), which does not change when only the encoding does.
 - **OUT-3** A part's shape is one GLB file with meshopt compression, at full detail, with studs in
   the mesh. Positions are stored in 16 bits on a grid of 1/64 LDU; a part too big for 16 bits at
   that step uses the smallest power-of-two step that fits, and the GLB records it. Triangles are
@@ -193,10 +198,11 @@ spec turns those spikes into a tool that can be kept.
   part's own mapping. The table marks such entries, so a reader knows the shape is the plain part.
 - **TBL-3** A Rebrickable part that reaches no published shape is listed in the table with no file,
   so a reader can tell "not mapped" from "not looked up".
-- **TBL-4** The build writes a renames table from every redirect in the library: the old name, the
-  current name it leads to (following chains of redirects to the end), and the redirect's position
-  and rotation, so a saved design that names the old file can open on the new one in the same
-  place. Session's call.
+- **TBL-4** The build writes a renames table from every redirect, `Part Alias` and `Physical_Colour`
+  file in the library: the old name, which of the three kinds it is, the current name it leads to
+  (following chains to the end), its position and rotation, and for `Physical_Colour` files the
+  colour, so a saved design or a Rebrickable mapping that names such a file opens on the part it
+  stands for, in the same place. TBL-1 resolves its entries through this table. Session's call.
 
 ### Release package
 
@@ -214,7 +220,8 @@ spec turns those spikes into a tool that can be kept.
   the change list, which a reader moving to a new version reads.
 - **PKG-4** Each release has a change list against the release before it: parts added, removed,
   renamed (with any turn), and parts whose shape, connection points or solid grid changed, found by
-  comparing the per-file checksums in the two indexes. The first release lists nothing.
+  comparing the content checksums (OUT-2) in the two indexes, so a change to the encoding alone
+  marks nothing as changed. The first release lists nothing.
 
 ### Checks before release
 
@@ -235,7 +242,9 @@ spec turns those spikes into a tool that can be kept.
   added to the review sample (CHK-9). After the owner has looked at it, the reference is remade from
   the converter's own output and committed with its new checksums, in a commit that names the
   parts. Session's call: the Python converter is not kept, so a remade reference is checked by
-  the owner's eye, not by a second converter.
+  the owner's eye, not by a second converter, and CHK-2 is fully independent only for references
+  whose files have not changed since they were made. The run report gives the share of CHK-2's
+  references still made by the Python converter, so the owner sees the check weakening.
 - **CHK-3** Every mesh is non-empty, has finite coordinates, and has every index in range.
 - **CHK-4** Connection points lie on their parts: each point is inside the part's bounding box grown
   by 1 LDU, and within 8 LDU of the part's surface (a point at a Technic hole's centre is about 6 LDU
@@ -254,10 +263,13 @@ spec turns those spikes into a tool that can be kept.
 - **CHK-6** Solid grids: placed as in the demo (a 2x2 brick square on another; a pin seated in a
   Technic brick's hole), the reference parts' grids share no cube. Placed half a stud off
   sideways, or one plate down into each other, two 2x2 bricks share cubes.
-- **CHK-7** Solid grids on real models: the build checks a fixed list of official set models from
-  LDraw's Official Model Repository, pinned like the sources, using the solid grids. It reports the
-  share of neighbouring part pairs that overlap. The overlap spike measured 0.85% on 13 models of 12
-  sets. A share above a limit committed in the repository fails the build, and the report lists the
+- **CHK-7** Solid grids on real models: the build checks the set models of SRC-1 with the solid
+  grids. It checks only pairs of parts whose bounding boxes meet, whose rotations differ by quarter
+  turns, and whose positions differ by whole LDU, so the two grids line up cube for cube and
+  "share a cube" needs no further rule. Other pairs are skipped and counted. It reports the share of
+  checked pairs that overlap. The overlap spike measured 0.85% on 13 models of 12
+  sets, including pairs at odd angles, so its figure for aligned pairs is measured afresh on the
+  first build. A share above a limit committed in the repository fails the build, and the report lists the
   parts in overlaps that the previous release did not have. The limit starts at 1.10% (the spike's
   0.85% plus a margin of 0.25 points), and changes only by a commit that gives the reason. Session's
   call on the margin.
@@ -300,8 +312,7 @@ spec turns those spikes into a tool that can be kept.
   16-thread laptop processor with 38 GB of memory, against about 11.5 minutes for the same work in
   parallel Python. The build must fit the runner's memory with a margin; the peak is measured on the
   runner early in the build-out. The spike peaked at 12 GB because each thread kept its own cache of
-  resolved files; sharing one cache across threads is the session's expected fix, and capping the
-  thread count is the fallback. Speed is not an absolute target, and is never bought with
+  resolved files. Speed is not an absolute target, and is never bought with
   worse output.
 
 ### Licences and credits
@@ -344,7 +355,9 @@ spec turns those spikes into a tool that can be kept.
   would stop a build.
 - **Snap-testing parts with the converter's own matching code.** It would be a second copy of the
   application's matching, which could drift from it. Reference connection points (CHK-5) check the
-  data instead.
+  data instead. Overlap is treated differently because, for grids that line up cube for cube, it is
+  a property of the data itself (two grids share a cube or not) with no rules to copy; CHK-6 and
+  CHK-7 test only such placements, and leave odd angles and what to warn about to the application.
 - **Failing the whole build when any part fails.** Two parts are already too big for a grid, and
   third-party files will have errors; one bad file would block every release.
 - **Rebuilding when a library updates.** A library update can rename or turn a part, which a reader
@@ -355,7 +368,7 @@ spec turns those spikes into a tool that can be kept.
 ## Risks
 
 - **Memory on the hosted runner.** The spike peaked at 12 GB with a cache per thread. Handled by the
-  measuring on the runner early, a shared cache, and capping threads as the fallback (RUN-7).
+  measuring on the runner early (RUN-7); how memory is brought down is the builder's.
 - **Rebrickable's terms grant no formal licence.** Section 5.1 allows the data "for any purpose,
   including commercial, no licensing/payments required", and asks for a source statement. This is
   the session's reading, not legal advice. If the terms change, the table can be dropped from a
@@ -386,6 +399,8 @@ spec turns those spikes into a tool that can be kept.
 
 ## Left to the builder
 
+- How memory is kept within the runner's (RUN-7): the session expects one cache of resolved files
+  shared by all threads, with fewer threads as the fallback.
 - The program's name, its commands and options, and the Rust crates used, apart from what CNV-1
   names.
 - The pins file's name and layout, and the tag names of sources releases.
