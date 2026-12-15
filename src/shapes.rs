@@ -2,5 +2,6 @@
 //! (OUT-3, OUT-2a, CHK-1, CHK-3).
 
 pub mod check;
+pub mod convert;
 pub mod glb;
 pub mod mesh;

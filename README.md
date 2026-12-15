@@ -3,7 +3,17 @@
 Converts openly licensed brick part libraries into files a web page can draw and fit together:
 each part's shape, its connection points, and its solid form.
 
-Nothing is built yet. The work is being specified.
+The converter is being built. So far it keeps an exact copy of every source it reads, and converts
+LDraw's plain parts and plain assemblies into GLB shapes, each checked against the LDraw files it
+came from. From an unpacked LDraw library, all parts, or one:
+
+```sh
+cargo run --release -- shapes --ldraw <library>/ldraw --out <folder>
+cargo run --release -- shapes --ldraw <library>/ldraw --out <folder> --part 3001
+```
+
+The shapes go in `<folder>/shapes/`, and `<folder>/shapes.json` lists every part converted, with
+its shape's checksums and credits, or why it has none.
 
 The converted data will be published as versioned downloads, each with the licenses and credits
 of the libraries it was built from.

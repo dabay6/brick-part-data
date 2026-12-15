@@ -6,6 +6,8 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use anyhow::{Context, Result};
+use brick_part_data::ldraw::library::Library;
+use brick_part_data::shapes::convert;
 use brick_part_data::sources::archive::{self, Limits};
 use brick_part_data::sources::pins::{self, PinInputs};
 use clap::{Parser, Subcommand};
@@ -22,6 +24,19 @@ enum Command {
     /// Keep and check the sources a build reads.
     #[command(subcommand)]
     Sources(SourcesCommand),
+    /// Convert plain parts and plain assemblies into checked GLB shapes, and list them.
+    Shapes {
+        /// The unpacked LDraw library: the folder holding `parts` and `p`.
+        #[arg(long)]
+        ldraw: PathBuf,
+        /// The folder to write the shapes and their list into.
+        #[arg(long)]
+        out: PathBuf,
+        /// A part to convert, by name, such as 3001; repeat for more. Every plain part and assembly
+        /// when none is given.
+        #[arg(long = "part")]
+        parts: Vec<String>,
+    },
 }
 
 #[derive(Subcommand)]
@@ -95,7 +110,27 @@ fn main() -> ExitCode {
 fn run(cli: Cli) -> Result<()> {
     match cli.command {
         Command::Sources(command) => sources(command),
+        Command::Shapes { ldraw, out, parts } => shapes(&ldraw, &out, &parts),
     }
+}
+
+fn shapes(ldraw: &Path, out: &Path, names: &[String]) -> Result<()> {
+    let library = Library::open(ldraw)?;
+    let keys = convert::keys_for(&library, names)?;
+    let parts = convert::convert(&library, &keys, out)?;
+    convert::write_list(&parts, out)?;
+    let mut missing = 0;
+    for part in &parts {
+        if let Some(reason) = &part.missing {
+            missing += 1;
+            eprintln!("{}: no shape: {reason}", part.name);
+        }
+    }
+    println!(
+        "{} shapes written, {missing} parts without a shape",
+        parts.len() - missing
+    );
+    Ok(())
 }
 
 fn sources(command: SourcesCommand) -> Result<()> {
