@@ -1,11 +1,12 @@
 //! RUN-1: the sources commands, run as the workflows run them.
 
 use std::fs;
-use std::io::Write;
 use std::path::Path;
 use std::process::{Command, Output};
 
-use zip::write::SimpleFileOptions;
+#[expect(dead_code, reason = "these tests write only file entries, never a folder or a link")]
+mod common;
+use common::{Entry, write_zip};
 
 fn run(args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_brick-part-data"))
@@ -16,13 +17,6 @@ fn run(args: &[&str]) -> Output {
 
 fn text(output: &Output) -> String {
     String::from_utf8_lossy(&output.stdout).into_owned()
-}
-
-fn write_zip(path: &Path, name: &str, contents: &str) {
-    let mut writer = zip::ZipWriter::new(fs::File::create(path).unwrap());
-    writer.start_file(name, SimpleFileOptions::default()).unwrap();
-    writer.write_all(contents.as_bytes()).unwrap();
-    writer.finish().unwrap();
 }
 
 #[test]
@@ -49,10 +43,15 @@ fn pin_then_verify_a_download() {
     fs::create_dir(&dl).unwrap();
     write_zip(
         &dl.join("complete.zip"),
-        "ldraw/parts/3001.dat",
-        "0 Brick  2 x  4\n0 !LDRAW_ORG Part UPDATE 2026-03\n",
+        &[Entry::File(
+            "ldraw/parts/3001.dat",
+            b"0 Brick  2 x  4\n0 !LDRAW_ORG Part UPDATE 2026-03\n",
+        )],
     );
-    write_zip(&dl.join("shadow-library.zip"), "lib/3001.dat", "0 shadow\n");
+    write_zip(
+        &dl.join("shadow-library.zip"),
+        &[Entry::File("lib/3001.dat", b"0 shadow\n")],
+    );
     for name in [
         "parts.csv.gz",
         "colors.csv.gz",
@@ -116,7 +115,7 @@ fn pin_then_verify_a_download() {
 fn unpack_refuses_an_unsafe_archive() {
     let dir = tempfile::tempdir().unwrap();
     let archive = dir.path().join("bad.zip");
-    write_zip(&archive, "../evil.dat", "x");
+    write_zip(&archive, &[Entry::File("../evil.dat", b"x")]);
     let dest = dir.path().join("out");
     let output = run(&[
         "sources",
