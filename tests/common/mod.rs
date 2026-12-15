@@ -41,3 +41,12 @@ pub fn write_files(root: &Path, files: &[(&str, &str)]) {
         fs::write(path, text).unwrap();
     }
 }
+
+/// Writes `text`, gzip-compressed, at `path`, making the folders it needs.
+pub fn write_gz(path: &Path, text: &str) {
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    let file = fs::File::create(path).unwrap();
+    let mut encoder = flate2::write::GzEncoder::new(file, flate2::Compression::default());
+    encoder.write_all(text.as_bytes()).unwrap();
+    encoder.finish().unwrap();
+}

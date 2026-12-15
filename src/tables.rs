@@ -2,4 +2,5 @@
 //! it stands for, and the catalog table, from the catalog's part and color numbers to LDraw's (TBL-1
 //! to TBL-5).
 
+pub mod catalog;
 pub mod renames;

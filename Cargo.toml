@@ -18,6 +18,11 @@ clap = { version = "=4.6.10", features = ["derive"] }
 meshopt = "=0.7.0"
 # Converts parts on every core, with one resolver cache all threads share (spec CNV-1, RUN-7).
 rayon = "=1.12.0"
+# Reads Rebrickable's part and color files, which are CSV (spec TBL-1).
+csv = "=1.4.0"
+# Decompresses Rebrickable's files, which come gzip-compressed (spec TBL-1). The backend is the one the
+# zip crate already builds flate2 with.
+flate2 = { version = "=1.1.11", default-features = false, features = ["zlib-rs"] }
 # Describes the pins file's fields, so they can be read and written.
 serde = { version = "=1.0.230", features = ["derive"] }
 # Reads and writes the pins file, which is JSON.
