@@ -14,6 +14,8 @@ ldcad
 ldraw
 mapfile
 melkert
+meshopt
+meshoptimizer
 powi
 println
 rebrickable
