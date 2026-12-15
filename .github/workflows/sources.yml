@@ -1,0 +1,159 @@
+# Keeps an exact copy of every source in a sources release and opens a pull request that pins it
+# (SRC-3, SRC-4). Downloads are fetched and checked in a job that cannot write (SRC-7); only the
+# jobs that make the release and open the pull request can (RUN-6).
+name: Update sources
+
+on:
+  workflow_dispatch:
+    inputs:
+      shadow_ref:
+        description: LDCad Shadow Library release tag or commit
+        required: true
+        type: string
+      shadow_covers:
+        description: The last LDraw update the Shadow Library covers, YYYY-RR
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: sources
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    name: Fetch and check the sources
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      release: ${{ steps.tag.outputs.release }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the inputs
+        env:
+          SHADOW_REF: ${{ inputs.shadow_ref }}
+          SHADOW_COVERS: ${{ inputs.shadow_covers }}
+        run: |
+          [[ "$SHADOW_REF" =~ ^[A-Za-z0-9._-]{1,100}$ ]] || { echo "shadow_ref may hold only letters, digits, dots, dashes and underscores"; exit 1; }
+          [[ "$SHADOW_COVERS" =~ ^[0-9]{4}-[0-9]{2}$ ]] || { echo "shadow_covers must be written like 2026-03"; exit 1; }
+
+      - name: Build the converter
+        run: cargo build --release --locked
+
+      - name: Find the Shadow Library commit
+        id: shadow
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHADOW_REF: ${{ inputs.shadow_ref }}
+        run: |
+          read -r commit date < <(gh api "repos/RolandMelkert/LDCadShadowLibrary/commits/$SHADOW_REF" --jq '.sha + " " + .commit.committer.date[0:10]')
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          echo "date=$date" >> "$GITHUB_OUTPUT"
+
+      - name: Download the sources
+        env:
+          SHADOW_COMMIT: ${{ steps.shadow.outputs.commit }}
+        run: |
+          mkdir dl
+          get() { curl --fail --location --silent --show-error --retry 3 --retry-delay 10 --max-time 1200 --output "dl/$1" "$2"; }
+          get complete.zip https://library.ldraw.org/library/updates/complete.zip
+          get shadow-library.zip "https://github.com/RolandMelkert/LDCadShadowLibrary/archive/$SHADOW_COMMIT.zip"
+          for name in parts colors part_mappings color_mappings part_relationships; do
+            get "$name.csv.gz" "https://cdn.rebrickable.com/media/downloads/$name.csv.gz"
+          done
+          grep -v -e '^#' -e '^$' sources/models.txt | while read -r model; do
+            get "$model" "https://library.ldraw.org/library/omr/$model"
+            sleep 2
+          done
+
+      - name: Name the release
+        id: tag
+        run: |
+          date="$(date -u +%F)"
+          git ls-remote --tags origin 'refs/tags/sources-*' | sed 's|.*refs/tags/||' > tags.txt
+          echo "date=$date" >> "$GITHUB_OUTPUT"
+          echo "release=$(./target/release/brick-part-data sources next-tag --date "$date" --tags tags.txt)" >> "$GITHUB_OUTPUT"
+
+      - name: Pin and check the sources
+        env:
+          RELEASE: ${{ steps.tag.outputs.release }}
+          DATE: ${{ steps.tag.outputs.date }}
+          SHADOW_COMMIT: ${{ steps.shadow.outputs.commit }}
+          SHADOW_DATE: ${{ steps.shadow.outputs.date }}
+          SHADOW_COVERS: ${{ inputs.shadow_covers }}
+        run: |
+          ./target/release/brick-part-data sources pin --dir dl --release "$RELEASE" --date "$DATE" \
+            --shadow-commit "$SHADOW_COMMIT" --shadow-date "$SHADOW_DATE" --shadow-covers "$SHADOW_COVERS" \
+            --models sources/models.txt --out-pins pins.json
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sources
+          path: |
+            dl/
+            pins.json
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    name: Make the sources release
+    needs: fetch
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: sources
+          path: out
+
+      - name: Check the files the first job pinned
+        working-directory: out/dl
+        run: sha256sum --check --strict SHA256SUMS
+
+      - name: Make the release
+        working-directory: out/dl
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE: ${{ needs.fetch.outputs.release }}
+        run: |
+          mapfile -t files < <(awk '{ print $2 }' SHA256SUMS)
+          gh release create "$RELEASE" --prerelease --target "$GITHUB_SHA" --title "Sources $RELEASE" \
+            --notes-file README.md README.md SHA256SUMS "${files[@]}"
+
+  pull-request:
+    name: Open the pins pull request
+    needs: [fetch, release]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: sources
+          path: out
+
+      - name: Open the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE: ${{ needs.fetch.outputs.release }}
+          BASE: ${{ github.event.repository.default_branch }}
+        run: |
+          git switch --create "sources/$RELEASE"
+          cp out/pins.json sources/pins.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sources/pins.json
+          git commit --message "build(sources): pin $RELEASE"
+          git push origin "sources/$RELEASE"
+          gh pr create --base "$BASE" --head "sources/$RELEASE" --title "build(sources): pin $RELEASE" \
+            --body "Pins the sources kept in the $RELEASE release. Closing this without merging deletes that release; its tag stays, so its number is never used again."
