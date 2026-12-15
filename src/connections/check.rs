@@ -1,6 +1,6 @@
 //! CHK-4: connection points lie on their parts. A point that fails is reported, never withheld.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use serde::Serialize;
 
@@ -35,7 +35,7 @@ pub fn off_part(triangles: &[Triangle], positions: &[Point]) -> Vec<OffPart> {
             .map(|point| off(point, "the part has no triangles"))
             .collect();
     };
-    let cells = Cells::new(triangles);
+    let cells = Cells::new(triangles, positions);
     let mut found = Vec::new();
     for (index, p) in positions.iter().enumerate() {
         if (0..3).any(|axis| p[axis] < low[axis] - BOX_MARGIN || p[axis] > high[axis] + BOX_MARGIN) {
@@ -59,16 +59,29 @@ fn bounds(triangles: &[Triangle]) -> Option<(Point, Point)> {
 }
 
 /// The triangles by the cubes of side `SURFACE_DISTANCE` they come within `SURFACE_DISTANCE` of, so a
-/// point is tested only against the triangles of its own cube.
+/// point is tested only against the triangles of its own cube. A triangle whose cubes outnumber the
+/// points' cubes is entered only in those, so one large triangle costs no more than the points do.
 struct Cells(HashMap<[i64; 3], Vec<usize>>);
 
 impl Cells {
-    fn new(triangles: &[Triangle]) -> Self {
+    fn new(triangles: &[Triangle], positions: &[Point]) -> Self {
+        let wanted: HashSet<[i64; 3]> = positions.iter().map(|point| point.map(cell)).collect();
+        let limit = i128::try_from(wanted.len()).unwrap_or(i128::MAX);
         let mut cells: HashMap<[i64; 3], Vec<usize>> = HashMap::new();
         for (index, triangle) in triangles.iter().enumerate() {
             let (low, high) = bounds(std::slice::from_ref(triangle)).expect("a triangle has corners");
             let from = low.map(|value| cell(value - SURFACE_DISTANCE));
             let to = high.map(|value| cell(value + SURFACE_DISTANCE));
+            let size = (0..3)
+                .map(|axis| i128::from(to[axis]) - i128::from(from[axis]) + 1)
+                .fold(1, i128::saturating_mul);
+            if size > limit {
+                let within = |key: &&[i64; 3]| (0..3).all(|axis| from[axis] <= key[axis] && key[axis] <= to[axis]);
+                for key in wanted.iter().filter(within) {
+                    cells.entry(*key).or_default().push(index);
+                }
+                continue;
+            }
             for x in from[0]..=to[0] {
                 for y in from[1]..=to[1] {
                     for z in from[2]..=to[2] {

@@ -61,6 +61,27 @@ fn passes_a_point_8_ldu_from_the_surface_and_reports_one_further() {
 }
 
 #[test]
+fn checks_a_part_with_one_huge_triangle_quickly() {
+    // A box of about 12,500 cubes a side: indexing every cube would never finish.
+    let triangles = [Triangle {
+        color: 16,
+        corners: [
+            [0.0, 0.0, 0.0],
+            [100_000.0, 100_000.0, 100_000.0],
+            [0.0, 100_000.0, 0.0],
+        ],
+    }];
+    let points = [[0.0, 0.0, 0.0], [50_000.0, 50_000.0, 0.0]];
+    assert_eq!(
+        off_part(&triangles, &points),
+        [OffPart {
+            point: 1,
+            reason: "more than 8 LDU from the part's surface".to_owned()
+        }]
+    );
+}
+
+#[test]
 fn reports_every_point_of_a_part_with_no_triangles() {
     assert_eq!(
         off_part(&[], &[[0.0; 3]]),
