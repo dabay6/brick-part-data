@@ -176,6 +176,9 @@ spec turns those spikes into a tool that can be kept.
 - **CNV-1** The converter is written in Rust, using existing crates where they exist (meshopt
   compression through bindings to the official meshoptimizer, parallel work, JSON). The LDraw
   resolver and the solid-grid fill are written in this repository.
+- **CNV-1a** The converter is written fresh. The Rust spike is a reference for its approach and its
+  measured numbers only, and none of its code is carried over: the owner's decision, since a spike's
+  code may leave optimizations untried. Its baseline (RUN-7) is a figure to meet or beat.
 - **CNV-2** A file in the library's `parts/` folder is converted when its whole `!LDRAW_ORG` type
   (the words before any update tag) is exactly `Part` or `Shortcut`, and its description does not
   start with `~` (helper files and redirects) and does not contain "Sticker" or "Pattern", case
