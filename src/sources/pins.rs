@@ -333,7 +333,7 @@ fn update_of(text: &str) -> Option<(u16, u16)> {
 
 /// Parses an update name, `YYYY-RR`, as (year, number).
 #[must_use]
-fn parse_update_name(name: &str) -> Option<(u16, u16)> {
+pub fn parse_update_name(name: &str) -> Option<(u16, u16)> {
     let (year, release) = name.split_once('-')?;
     if year.len() != 4 || release.len() != 2 {
         return None;

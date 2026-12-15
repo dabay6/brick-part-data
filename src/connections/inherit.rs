@@ -1,0 +1,223 @@
+//! Inheritance: a file's connection points are those of every file it references, each placed by its
+//! reference, followed by its own Shadow Library file's lines in order (OUT-4). A snap's `mirror` and
+//! `scale` values say whether it passes through a mirrored or scaled reference, as LDCad's meta
+//! documentation gives them.
+
+use std::collections::{BTreeMap, HashMap};
+use std::sync::{Arc, PoisonError, RwLock};
+
+use anyhow::{Context, Result, bail};
+
+use crate::connections::meta::{self, IDENTITY, Matrix, Meta, multiply, turn};
+use crate::ldraw::file::{Line, Point};
+use crate::ldraw::library::Library;
+
+/// How far a length may be from another and still count as the same, relative to it.
+const SAME_LENGTH: f64 = 1e-6;
+
+/// One connection point, in a file's own coordinates.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Connection {
+    /// Its kind, such as `cyl` for `SNAP_CYL`.
+    pub kind: String,
+    /// Its position, in LDU.
+    pub position: Point,
+    /// Its orientation, row by row, with any scale its references gave it.
+    pub orientation: Matrix,
+    /// Every other value its line gives, by name in lower case, as written.
+    pub values: BTreeMap<String, String>,
+}
+
+/// Gathers the connection points of the parts of one LDraw library from one Shadow Library. Every
+/// file's points are kept once gathered, in one cache all threads share.
+#[derive(Debug)]
+pub struct Inheritance<'a> {
+    library: &'a Library,
+    shadow: &'a Library,
+    cache: RwLock<HashMap<String, Arc<Vec<Connection>>>>,
+}
+
+impl<'a> Inheritance<'a> {
+    /// Gathers points from `library`'s files and `shadow`'s, its cache empty.
+    #[must_use]
+    pub fn new(library: &'a Library, shadow: &'a Library) -> Self {
+        Self {
+            library,
+            shadow,
+            cache: RwLock::new(HashMap::new()),
+        }
+    }
+
+    /// The points of the LDraw file under `key`, in its own coordinates, in the order they were
+    /// gathered.
+    ///
+    /// # Errors
+    ///
+    /// Fails when an LDraw file it reaches is missing or does not parse, the references loop back on
+    /// themselves (CNV-4), or a Shadow Library file it reads does not parse or includes a file the
+    /// Shadow Library lacks.
+    pub fn points(&self, key: &str) -> Result<Arc<Vec<Connection>>> {
+        self.points_in(key, &mut Vec::new())
+    }
+
+    fn points_in(&self, key: &str, chain: &mut Vec<String>) -> Result<Arc<Vec<Connection>>> {
+        if let Some(hit) = self.cache.read().unwrap_or_else(PoisonError::into_inner).get(key) {
+            return Ok(Arc::clone(hit));
+        }
+        if let Some(start) = chain.iter().position(|seen| seen == key) {
+            bail!("a reference loop: {} -> {key}", chain[start..].join(" -> "));
+        }
+        if !self.library.contains(key) {
+            if chain.is_empty() {
+                bail!("{key} is not in the library");
+            }
+            bail!("{key} is not in the library, reached through {}", chain.join(" -> "));
+        }
+        let file = self.library.read(key)?;
+        let mut out = Vec::new();
+        chain.push(key.to_owned());
+        for line in &file.lines {
+            if let Line::Reference {
+                position,
+                rotation,
+                file,
+                ..
+            } = line
+            {
+                let child = self.points_in(&Library::key(file), chain)?;
+                out.extend(child.iter().filter_map(|point| through(point, rotation, position)));
+            }
+        }
+        chain.pop();
+        if self.shadow.contains(key) {
+            let lines = self.shadow_file(key)?;
+            self.apply(&lines, &mut out, &IDENTITY, &[0.0; 3], true)?;
+        }
+        let out = Arc::new(out);
+        self.cache
+            .write()
+            .unwrap_or_else(PoisonError::into_inner)
+            .insert(key.to_owned(), Arc::clone(&out));
+        Ok(out)
+    }
+
+    fn shadow_file(&self, key: &str) -> Result<Vec<Meta>> {
+        meta::parse(&self.shadow.text(key)?).with_context(|| format!("reading the Shadow Library's {key}"))
+    }
+
+    /// Applies a Shadow Library file's lines to the points gathered so far, each line's points placed
+    /// by `frame` and `origin`. An included file's own includes are not followed.
+    fn apply(
+        &self,
+        lines: &[Meta],
+        out: &mut Vec<Connection>,
+        frame: &Matrix,
+        origin: &Point,
+        follow: bool,
+    ) -> Result<()> {
+        for line in lines {
+            match line {
+                Meta::Snap {
+                    kind,
+                    values,
+                    placements,
+                } => out.extend(placements.iter().map(|placement| Connection {
+                    kind: kind.clone(),
+                    position: add(&turn(frame, &placement.position), origin),
+                    orientation: multiply(frame, &placement.orientation),
+                    values: values.clone(),
+                })),
+                Meta::Clear { id } => out.retain(|point| match id {
+                    None => false,
+                    Some(id) => !point.values.get("id").is_some_and(|own| own.eq_ignore_ascii_case(id)),
+                }),
+                Meta::Include { key, scale, placements } if follow => {
+                    if !self.shadow.contains(key) {
+                        bail!("SNAP_INCL names {key}, which is not in the Shadow Library");
+                    }
+                    let included = self.shadow_file(key)?;
+                    let scaled = [scale[0], 0.0, 0.0, 0.0, scale[1], 0.0, 0.0, 0.0, scale[2]];
+                    for placement in placements {
+                        let inner = multiply(&multiply(frame, &placement.orientation), &scaled);
+                        let at = add(&turn(frame, &placement.position), origin);
+                        self.apply(&included, out, &inner, &at, false)?;
+                    }
+                }
+                Meta::Include { .. } => {}
+            }
+        }
+        Ok(())
+    }
+}
+
+/// A child's point placed in its parent by a reference, or `None` when the point does not pass
+/// through it. Through a mirrored reference, a point whose `mirror` is `none` is dropped, and any
+/// other has one axis flipped back: z for `corZ`, y for `corY`, x otherwise. `mirror` is `cor` for a
+/// `cyl` point that gives none, and `none` for any other. Through a reference that scales the point's
+/// axes, it is kept only as its `scale` allows: `YOnly` when only its y axis is scaled, `ROnly` when
+/// its x and z axes are scaled alike and y is not, `YandR` when x and z are scaled alike, and never
+/// for `none`, the default, or any other value.
+fn through(point: &Connection, rotation: &Matrix, position: &Point) -> Option<Connection> {
+    let mut orientation = multiply(rotation, &point.orientation);
+    let before = lengths(&point.orientation);
+    let after = lengths(&orientation);
+    let scaled = [0, 1, 2].map(|axis| (after[axis] - before[axis]).abs() > SAME_LENGTH * before[axis].max(1.0));
+    if scaled.contains(&true) {
+        let alike = (after[0] - after[2]).abs() <= SAME_LENGTH * after[0].max(1.0);
+        let allowed = match point
+            .values
+            .get("scale")
+            .map(|scale| scale.to_ascii_lowercase())
+            .as_deref()
+        {
+            Some("yonly") => !scaled[0] && !scaled[2],
+            Some("ronly") => !scaled[1] && alike,
+            Some("yandr") => alike,
+            _ => false,
+        };
+        if !allowed {
+            return None;
+        }
+    }
+    if determinant(rotation) < 0.0 {
+        let default = if point.kind == "cyl" { "cor" } else { "none" };
+        let mirror = point
+            .values
+            .get("mirror")
+            .map_or(default, String::as_str)
+            .to_ascii_lowercase();
+        let axis = match mirror.as_str() {
+            "none" => return None,
+            "corz" => 2,
+            "cory" => 1,
+            _ => 0,
+        };
+        for row in 0..3 {
+            orientation[3 * row + axis] = -orientation[3 * row + axis];
+        }
+    }
+    Some(Connection {
+        kind: point.kind.clone(),
+        position: add(&turn(rotation, &point.position), position),
+        orientation,
+        values: point.values.clone(),
+    })
+}
+
+/// The lengths of a matrix's columns: how long it makes each axis.
+fn lengths(matrix: &Matrix) -> [f64; 3] {
+    [0, 1, 2].map(|c| {
+        (0..3)
+            .map(|r| matrix[3 * r + c] * matrix[3 * r + c])
+            .sum::<f64>()
+            .sqrt()
+    })
+}
+
+fn determinant(r: &Matrix) -> f64 {
+    r[0] * (r[4] * r[8] - r[5] * r[7]) - r[1] * (r[3] * r[8] - r[5] * r[6]) + r[2] * (r[3] * r[7] - r[4] * r[6])
+}
+
+fn add(a: &Point, b: &Point) -> Point {
+    [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
+}

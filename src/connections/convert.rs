@@ -1,0 +1,212 @@
+//! Writing connection points: for every part, its points after inheritance, each identical point
+//! once, in one file in a folder of their own, checked against the part's shape, and a list of every
+//! part with its file or why it has none (OUT-4, OUT-7, OUT-2a, CHK-4, CHK-4a, RUN-2).
+
+use std::collections::{BTreeMap, HashSet};
+use std::fs;
+use std::path::Path;
+
+use anyhow::{Context, Result};
+use rayon::prelude::*;
+use serde::Serialize;
+
+use crate::connections::check::{OffPart, off_part};
+use crate::connections::inherit::{Connection, Inheritance};
+use crate::ldraw::file::Header;
+use crate::ldraw::library::{Library, part_name};
+use crate::ldraw::resolve::Resolver;
+use crate::sources::pins::sha256_bytes;
+
+/// The folder, inside the output folder, that holds the connection-point files. It holds nothing
+/// else, so the Shadow Library's share-alike license covers only it (OUT-7).
+pub const CONNECTIONS_FOLDER: &str = "connections";
+/// The list of parts and their connection points, inside the output folder.
+pub const LIST_FILE: &str = "connections.json";
+/// Why a part that the Shadow Library gives nothing has no connection-point file.
+pub const NO_POINTS: &str = "the Shadow Library gives it no connection points";
+
+/// One part, and its connection points or why it has none.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct PartConnections {
+    /// The part's name: its LDraw file name without `.dat`, in lower case.
+    pub name: String,
+    /// Its connection-point file, when it has one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub connections: Option<Connections>,
+    /// Why it has none, when it has none.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub missing: Option<String>,
+}
+
+/// A part's connection-point file.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Connections {
+    /// Its path inside the output folder.
+    pub file: String,
+    /// The SHA-256 of the file.
+    pub sha256: String,
+    /// The content checksum (OUT-2a).
+    pub content_sha256: String,
+    /// How many points it holds.
+    pub points: usize,
+    /// The points that are not on the part's shape (CHK-4).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub off_part: Vec<OffPart>,
+    /// The LDraw update the part's own file was changed in, `YYYY-RR`, when that is later than the
+    /// update the Shadow Library covers (CHK-4a).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub updated_after_shadow: Option<String>,
+}
+
+/// One point as its file holds it: positions to the nearest 1/64 LDU, orientations to six decimals.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Written {
+    /// Its kind, such as `cyl`.
+    #[serde(rename = "type")]
+    pub kind: String,
+    /// Its position, in LDU, in the part's coordinates.
+    pub position: [f64; 3],
+    /// Its orientation, row by row.
+    pub orientation: [f64; 9],
+    /// Every other value the Shadow Library gives it, by name.
+    pub values: BTreeMap<String, String>,
+}
+
+impl Written {
+    /// The point, rounded.
+    #[must_use]
+    pub fn new(point: &Connection) -> Self {
+        Self {
+            kind: point.kind.clone(),
+            position: point.position.map(|value| round(value, 64.0)),
+            orientation: point.orientation.map(|value| round(value, 1e6)),
+            values: point.values.clone(),
+        }
+    }
+
+    /// The point as one line of JSON, its fields in a fixed order: its canonical form (OUT-2a).
+    ///
+    /// # Panics
+    ///
+    /// Never: JSON can hold any point, since its fields are numbers, strings and a map by string.
+    #[must_use]
+    pub fn canonical(&self) -> String {
+        serde_json::to_string(self).expect("a point's fields are numbers and strings, which always write")
+    }
+}
+
+/// A value to the nearest `1 / per`, with no negative zero.
+fn round(value: f64, per: f64) -> f64 {
+    (value * per).round() / per + 0.0
+}
+
+/// The points rounded, each identical point once, in the order they were gathered.
+#[must_use]
+pub fn unique(points: &[Connection]) -> Vec<Written> {
+    let mut seen = HashSet::new();
+    points
+        .iter()
+        .map(Written::new)
+        .filter(|point| seen.insert(point.canonical()))
+        .collect()
+}
+
+/// The content checksum of a part's points: the SHA-256 of their canonical forms, sorted, one a line
+/// (OUT-2a).
+#[must_use]
+pub fn content_checksum(points: &[Written]) -> String {
+    let mut lines: Vec<String> = points.iter().map(Written::canonical).collect();
+    lines.sort();
+    let mut text = String::new();
+    for line in lines {
+        text.push_str(&line);
+        text.push('\n');
+    }
+    sha256_bytes(text.as_bytes())
+}
+
+/// Gathers the connection points of each part under `keys`, in parallel, writing each part's file to
+/// the connections folder in `out`. `covers` is the last LDraw update the Shadow Library covers, as
+/// (year, number). A part with no points is kept with the reason (RUN-2).
+///
+/// # Errors
+///
+/// Fails when a part's file cannot be read or a file cannot be written.
+pub fn convert(
+    library: &Library,
+    shadow: &Library,
+    keys: &[String],
+    covers: (u16, u16),
+    out: &Path,
+) -> Result<Vec<PartConnections>> {
+    let folder = out.join(CONNECTIONS_FOLDER);
+    fs::create_dir_all(&folder).with_context(|| format!("creating {}", folder.display()))?;
+    let inheritance = Inheritance::new(library, shadow);
+    let resolver = Resolver::new(library);
+    keys.par_iter()
+        .map(|key| convert_part(library, &inheritance, &resolver, key, covers, out))
+        .collect()
+}
+
+/// Writes the list of parts and their connection points as JSON.
+///
+/// # Errors
+///
+/// Fails when the file cannot be written.
+pub fn write_list(parts: &[PartConnections], out: &Path) -> Result<()> {
+    let path = out.join(LIST_FILE);
+    let mut text = serde_json::to_string_pretty(&serde_json::json!({ "parts": parts }))?;
+    text.push('\n');
+    fs::write(&path, text).with_context(|| format!("writing {}", path.display()))
+}
+
+fn convert_part(
+    library: &Library,
+    inheritance: &Inheritance,
+    resolver: &Resolver,
+    key: &str,
+    covers: (u16, u16),
+    out: &Path,
+) -> Result<PartConnections> {
+    let header = Header::read(&library.text(key)?);
+    let mut part = PartConnections {
+        name: part_name(key).to_owned(),
+        connections: None,
+        missing: None,
+    };
+    let made = (|| -> Result<Option<(String, Connections)>> {
+        let gathered = inheritance.points(key)?;
+        let points = unique(&gathered);
+        if points.is_empty() {
+            return Ok(None);
+        }
+        let triangles = resolver.resolve(key)?;
+        let mut text = serde_json::to_string_pretty(&serde_json::json!({ "points": points }))?;
+        text.push('\n');
+        let connections = Connections {
+            file: format!("{CONNECTIONS_FOLDER}/{}.json", part.name),
+            sha256: sha256_bytes(text.as_bytes()),
+            content_sha256: content_checksum(&points),
+            points: points.len(),
+            off_part: off_part(
+                &triangles.triangles,
+                &points.iter().map(|point| point.position).collect::<Vec<_>>(),
+            ),
+            updated_after_shadow: header
+                .update
+                .filter(|update| *update > covers)
+                .map(|(year, number)| format!("{year}-{number:02}")),
+        };
+        Ok(Some((text, connections)))
+    })();
+    match made {
+        Ok(Some((text, connections))) => {
+            let path = out.join(&connections.file);
+            fs::write(&path, text).with_context(|| format!("writing {}", path.display()))?;
+            part.connections = Some(connections);
+        }
+        Ok(None) => part.missing = Some(NO_POINTS.to_owned()),
+        Err(error) => part.missing = Some(format!("{error:#}")),
+    }
+    Ok(part)
+}
