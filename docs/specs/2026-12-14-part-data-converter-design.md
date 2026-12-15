@@ -50,9 +50,11 @@ spec turns those spikes into a tool that can be kept.
   the file holds one reference to its new name, sometimes with a rotation, which is what "the part
   was **turned**" means here.
 - The **LDCad Shadow Library** (the Shadow Library) adds connection data to LDraw parts. A
-  connection point (LDCad calls it a "snap") is a position and orientation with a type: a stud or its
+  connection point (LDCad calls it a "snap") is a position and orientation with a type: a stud or
+  its
   socket, a pin or its hole, a clip, a bar. A part gets the points of its own Shadow Library file,
-  of any file that one includes, and of every LDraw file the part references (a stud primitive brings
+  of any file that one includes, and of every LDraw file the part references (a stud primitive
+  brings
   its stud), each moved by that reference's position and rotation, unless the Shadow Library clears
   them: a Shadow Library file can hold a "clear" instruction that removes points the part would
   otherwise get from the files it references, all of them or those with a given name. A snap or
@@ -147,7 +149,10 @@ spec turns those spikes into a tool that can be kept.
   files (or, for the Shadow Library, a release or commit given when it is started), makes the
   sources release, and opens a pull request that changes the pins file. Nothing changes the pins
   without that pull request being merged. When the pull request is closed without merging, its
-  sources release is deleted; nothing has used it. This workflow is built first, before the
+  sources release is deleted, by hand or by a workflow job (RUN-6); nothing has used it, and its
+  tag number is never used again. The sources release carries a readme naming each source with its
+  link, version and licence, and the statement that the Rebrickable files are sourced from
+  Rebrickable. This workflow is built first, before the
   converter: the first sources release it makes is what the reference files of CHK-2 and CHK-5 are
   made from.
 - **SRC-5** Rebrickable's files are `part_mappings.csv.gz`, `color_mappings.csv.gz` and
@@ -196,7 +201,7 @@ spec turns those spikes into a tool that can be kept.
 - **OUT-1b** The index also records the build's check results that a later build compares against:
   the overlapping pairs and share of CHK-7, and the coverage share of CHK-8.
 - **OUT-1c** The fields a later build reads from an earlier index (the format version, OUT-1a,
-  OUT-1b, part names, and the content checksums of OUT-2) keep their names and meaning in every
+  OUT-1b, part names, and the content checksums of OUT-2a) keep their names and meaning in every
   format version, so a build after a format change can still read the release before it. When the
   format change alters what a content checksum covers, the change list says so instead of listing
   every part as changed.
@@ -204,8 +209,14 @@ spec turns those spikes into a tool that can be kept.
   case (`3001`, `3062b`), and for each part: its LDraw description and category, whether it is a
   plain part or an assembly, which of the three outputs it has (shape, connection points, solid
   grid), the reason for any it lacks, its authors and licences (LIC-2a), the SHA-256 of each of its
-  files, and for each output a checksum of its decoded content (the triangles and lines, the points,
-  the grid bits), which does not change when only the encoding does.
+  files, and for each output a content checksum (OUT-2a).
+- **OUT-2a** A content checksum is the SHA-256 of a canonical form that does not change with the
+  encoding, the order of work or the thread count. For a shape: each triangle as its three corners
+  in whole 1/64 LDU after quantisation (rotated so the smallest corner comes first, keeping the
+  winding) with its LDraw colour number, and each line as its two ends (smaller first) with its
+  colour, each list sorted. For connection points: each point as its fields in a fixed order, the
+  list sorted. For a grid: the positions, in the part's coordinates, of its solid cubes, sorted, so
+  the grid's corner and size do not matter.
 - **OUT-3** A part's shape is one GLB file using the `EXT_meshopt_compression` and
   `KHR_mesh_quantization` extensions, which a reader must support, at full detail, with studs in
   the mesh. Positions are stored as signed 16-bit numbers on a grid of 1/64 LDU around an offset at
@@ -213,7 +224,8 @@ spec turns those spikes into a tool that can be kept.
   power-of-two step that fits. The offset and step are the mesh node's translation and scale, so a
   reader with both extensions gets positions in LDU without knowing about them. Triangles are
   grouped by colour. Triangles in LDraw's "main colour" (16) form their own group so a reader can
-  colour the part. LDraw's edge lines are kept as lines. Shading follows LDraw's BFC rules, and
+  colour the part. LDraw's edge lines are kept as lines; its conditional lines (drawn only at a
+  silhouette) are dropped and play no part in shading. Shading follows LDraw's BFC rules, and
   smooth shading is computed across faces that meet at a shallow angle and share no LDraw edge
   line. The GLB's copyright field names the part's authors and licences (LIC-2a).
 - **OUT-4** A part's connection points are one file holding a flat list: every point the part has
@@ -243,8 +255,11 @@ spec turns those spikes into a tool that can be kept.
 
 - **TBL-1** The build writes a table from each Rebrickable part number to the LDraw file it is drawn
   with, and from each Rebrickable colour number to an LDraw colour number, from the rows of
-  `part_mappings.csv.gz` and `color_mappings.csv.gz` whose `ext_system` is `LD`. Where a number has
-  more than one such row, the one marked `is_export_id` is used. A part is never matched by an equal
+  `part_mappings.csv.gz` and `color_mappings.csv.gz` whose `ext_system` is `LD` (both files have an
+  `is_export_id` column, checked on 2026-12-14). Where a number has more than one such row, the one
+  marked `is_export_id` is used; with none or several marked, the first of them in the file. A
+  Rebrickable colour with no `LD` row is listed with no LDraw colour. A part is never matched by
+  an equal
   number when Rebrickable maps it: equal numbers name a different file for about 1.5% of pieces in
   real sets. A part with no `LD` row is matched to the LDraw file of the same name if one is
   published, and the table marks the entry as matched by number. Session's call.
@@ -258,7 +273,8 @@ spec turns those spikes into a tool that can be kept.
   (CNV-2) in the library: the old name, which kind it is, the current name it leads to (following
   chains to the end), its position and rotation, and for physical-colour files the colour, so a
   saved design or a Rebrickable mapping that names such a file opens on the part it stands for, in
-  the same place. TBL-1 resolves its entries through this table. Session's call.
+  the same place. A chain that comes back on itself is cut, its names are left out of the table and
+  listed in the run report. TBL-1 resolves its entries through this table. Session's call.
 - **TBL-5** The renames table also carries forward every entry of the previous release's renames
   table whose old name is no longer in the library, following it on through this library's renames,
   so a rename survives LDraw deleting its redirect file. An entry is dropped only when the part it
@@ -287,13 +303,13 @@ spec turns those spikes into a tool that can be kept.
   renamed (with any turn), and parts whose shape, connection points or solid grid changed. A name in
   the previous index that is now in the renames table (TBL-4, TBL-5) is a rename to the part it
   leads to, not a removal; any other name no longer in the index is a removal. Changes are found by
-  comparing the content checksums (OUT-2) in the two indexes, so a change to the encoding alone
+  comparing the content checksums (OUT-2a) in the two indexes, so a change to the encoding alone
   marks nothing as changed. The first release lists nothing.
 
 ### Repeatability
 
 - **REP-1** A build is repeatable: the same converter commit, toolchain and sources give the same
-  content checksums (OUT-2) for every part, whatever the thread count or machine. Byte-identical
+  content checksums (OUT-2a) for every part, whatever the thread count or machine. Byte-identical
   files are not required. The repository pins its Rust toolchain in a toolchain file and commits
   `Cargo.lock`.
 - **REP-2** A test converts a sample of parts twice, with different thread counts, and fails when
@@ -303,12 +319,13 @@ spec turns those spikes into a tool that can be kept.
 
 - **CHK-1** Shapes: for every part, the GLB is decoded and its triangles compared with the
   triangles resolving the LDraw files gives. Every triangle the converter keeps is present, each
-  corner within half the GLB's position step of the resolved corner. Triangles of zero area and
+  corner within half the GLB's position step, plus 0.001 LDU for rounding in the arithmetic, of the
+  resolved corner. Triangles of zero area and
   exact duplicates are dropped by design; the check counts those dropped and reports them, and
   nothing else may be missing.
 - **CHK-2** Shapes have an independent reference: for a fixed list of at least 50 parts, covering
   bricks, plates, slopes, curved and Technic parts, and assemblies, the decoded triangles are
-  compared with stored reference meshes, each corner within half the GLB's position step. Without
+  compared with stored reference meshes, each corner within the same tolerance as CHK-1. Without
   this, CHK-1 would only check that encoding lost nothing, since the same resolver makes both
   sides. The reference meshes are made once, after the first sources release (SRC-4) and before
   the converter is written, by running the separate Python converter written during the spikes on
@@ -318,20 +335,28 @@ spec turns those spikes into a tool that can be kept.
   this repository stores; it is not brought into the repository or kept up. The reference meshes
   are committed with the SHA-256 of every LDraw file each was made from.
 - **CHK-2a** When a sources update changes a file a reference (CHK-2 or CHK-5) was made from, the
-  reference is reported as stale in the run report instead of failing the build, and the part is
+  reference is reported as stale in the run report instead of failing the build (it is still
+  compared, and the differences are reported), and the part is
   added to the review sample (CHK-9). After the owner has looked at it, the reference is remade from
   the converter's own output and committed with its new checksums, in a commit that names the
-  parts. Session's call: the Python converter is not kept up after the first references are made,
+  parts. A change to a primitive many parts use can make most references stale at once; they are
+  remade together, after the owner looks at a few. Session's call: the Python converter is not kept
+  up after the first references are made,
   so a remade reference is checked by the owner's eye, not by a second converter, and CHK-2 is
   fully independent only for references whose files have not changed since they were made. The run
   report gives the share of CHK-2's references still made by the Python converter, so the owner sees
   the check weakening.
 - **CHK-3** Every mesh is non-empty, has finite coordinates, and has every index in range.
 - **CHK-4** Connection points lie on their parts: each point is inside the part's bounding box grown
-  by 1 LDU, and within 8 LDU of the part's surface (a point at a Technic hole's centre is about 6 LDU
-  from the hole's wall). Session's call on the numbers; the builder may tune them, reporting why.
-- **CHK-4a** Connection points out of step with their shapes: a part whose LDraw file, or a file it
-  references, was updated in an LDraw release dated after the pinned Shadow Library's date, and which
+  by 1 LDU, and within 8 LDU of the part's surface (a point at a Technic hole's centre is about 6
+  LDU
+  from the hole's wall). A point that fails is reported, not withheld, since a correct point can sit
+  further from the surface (on a wheel's axis); the run report lists every failing point, and up to
+  20 parts with one join the review sample (CHK-9). Session's call on the numbers; the builder may
+  tune them, reporting why.
+- **CHK-4a** Connection points out of step with their shapes: a part whose own LDraw file was
+  updated (the `UPDATE YYYY-RR` tag on its `!LDRAW_ORG` line) in an LDraw release later than the
+  month of the pinned Shadow Library's date, and which
   has connection points, is listed in the run report, and up to 20 such parts join the review sample
   (CHK-9). Session's call.
 - **CHK-5** Reference connection points: for a fixed list of parts, starting with the
@@ -387,11 +412,12 @@ spec turns those spikes into a tool that can be kept.
   from a folder of sources and in the build workflow, so a contributor can run any build, or any
   single part, without GitHub.
 - **RUN-2** A part that fails one output (it cannot be resolved, it has a reference loop, its grid
-  is too big or empty, a check fails for it) is still published with the outputs it does have. The
+  is too big or empty, a check withholds it) is still published with the outputs it does have. The
   index records which output it lacks and why, and the run report lists it. A failed check
   withholds that part's failing output. The build as a whole fails only when a source checksum is
   wrong, a part on a reference list (CHK-2, CHK-5, CHK-6) fails against a reference that is not
-  stale (CHK-2a), REP-2 fails, or CHK-7 fails.
+  stale (CHK-2a), REP-2 fails, or CHK-7 fails, besides the refusals before any work starts (SRC-6,
+  RUN-4) and a crash of the converter or the runner.
 - **RUN-3** Each build writes a run report: the source versions, counts of parts with each output,
   every failed part with its reason, the suspect grids (OUT-5a), the parts of CHK-4a, the change
   list in short, the coverage of CHK-8, the overlap share and skipped pairs of CHK-7, the ten
@@ -402,7 +428,10 @@ spec turns those spikes into a tool that can be kept.
   release, and a version that breaks PKG-3's rules when compared with the index of the latest
   published data release (tagged `v…`; sources releases are never compared): a MAJOR that is not
   the format version, a MINOR that did not go up when the pins changed, or a PATCH bump with
-  changed pins. With no data release yet, the version must be `<format version>.0.0`. At most one
+  changed pins. It also refuses while a draft data release exists: the owner publishes or deletes it
+  first, so every release's change list and carried-forward renames are against the release
+  published just before it. With no data release yet, the version must be `<format version>.0.0`.
+  At most one
   build runs at a time; one more may wait, and starting a third replaces the waiting one, as
   GitHub's concurrency groups do. The sources workflow follows the same rules for its input.
 - **RUN-5** The build workflow makes the draft release only once every asset is built and checked,
@@ -412,10 +441,12 @@ spec turns those spikes into a tool that can be kept.
   assets are not replaced and tags are not moved. Where GitHub offers immutable releases, the
   repository turns them on.
 - **RUN-6** Only the jobs that make a release (the data release of RUN-5, the sources release of
-  SRC-4) or open the pins pull request have permission to write to the repository; every other job
+  SRC-4), delete an unmerged sources release, or open the pins pull request have permission to
+  write to the repository; every other job
   only reads.
 - **RUN-7** The build runs on a standard GitHub-hosted Linux runner for public repositories. The
-  spike's figures are the speed baseline: 43 seconds for every plain part and assembly, on an 8-core,
+  spike's figures are the speed baseline: 43 seconds for every plain part and assembly, on an
+  8-core,
   16-thread laptop processor with 38 GB of memory, against about 11.5 minutes for the same work in
   parallel Python. The build must fit the runner's memory with a margin; the peak is measured on the
   runner early in the build-out. The spike peaked at 12 GB because each thread kept its own cache of
@@ -437,8 +468,9 @@ spec turns those spikes into a tool that can be kept.
   this definition.
 - **LIC-3** The credits file names each source with its version, link and licence, says which
   folder each licence covers, and lists every author of every LDraw file used, read from the files'
-  headers. Rebrickable's name appears only in that source statement, never in a name, path or file
-  name, since it is a trademark (its terms, section 6.1).
+  headers. Rebrickable's name is never used as a name of this repository, a release, or a file or
+  folder in a release, since it is a trademark (its terms, section 6.1); its download addresses and
+  the source statements name it only to say where data came from.
 - **LIC-4** The credits file says that LEGO is a trademark of the LEGO Group, which does not
   sponsor, authorise or endorse this data. Session's call.
 
@@ -462,7 +494,7 @@ spec turns those spikes into a tool that can be kept.
   studs, holes or hollow undersides, so it either misses real overlaps or flags parts that fit.
 - **Testing the meshes against each other in the application.** Exact, but it costs a triangle test
   per pair of nearby triangles, and parts that touch or press together need a tolerance rule the
-  grid's half-cube shrink already gives. The grid is whole-number arithmetic that unit tests can
+  grid's one-layer shrink already gives. The grid is whole-number arithmetic that unit tests can
   check without a graphics card.
 - **A coarser or adaptive grid (such as an octree), or splitting parts into convex pieces.** Smaller,
   but the 1 LDU grid already costs about 1 KB a part with brotli (0.6 KB median), and a coarser cube
@@ -519,14 +551,16 @@ spec turns those spikes into a tool that can be kept.
   review page shows them.
 - **False overlaps in the solid grids.** The overlap spike found 0.85% of neighbouring pairs overlap
   in real models, many of them real mistakes in the models, odd angles, or soft parts. CHK-6 and
-  CHK-7 stop a build that makes it worse. Deciding which overlaps to warn about is the application's.
+  CHK-7 stop a build that makes it worse. Deciding which overlaps to warn about is the
+  application's.
 - **The Python reference converter is lost or no longer runs** before the first references are made.
   Then CHK-2's and CHK-5's first references are made by the converter itself and checked by the
   owner's eye, as CHK-2a remakes stale ones, and CHK-2 checks encoding only until then. The run
   report's share (CHK-2a) shows it.
 - **Malformed or hostile source files.** A part that fails is published with what it has (RUN-2); a
   loop is stopped (CNV-4); archive entries cannot escape their folder or expand without limit
-  (SRC-6); downloads are checked before any job that can write (SRC-7); header text is escaped on the
+  (SRC-6); downloads are checked before any job that can write (SRC-7); header text is escaped on
+  the
   review page (CHK-9); workflow inputs are never pasted into commands (RUN-4).
 - **A release changing after publishing, or published half made.** The draft is made only when
   every asset is ready, stays a draft until the owner publishes, is never edited after, uses
