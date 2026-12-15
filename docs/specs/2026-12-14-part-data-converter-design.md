@@ -4,6 +4,10 @@
 
 **Work item:** `2026-12-15-part-data-converter`. No issue.
 
+**Whose decisions these are:** the owner is the person who owns this repository; they approve this
+spec, look over each build and publish its release. A choice marked **session's call** was made by
+the assistant session that wrote this spec, not by the owner, who can change it while reviewing.
+
 ## Intent
 
 A web application lets people design models from real brick parts in the browser: pick a part,
@@ -50,11 +54,19 @@ spec turns those spikes into a tool that can be kept.
   socket, a pin or its hole, a clip, a bar. A part gets the points of its own Shadow Library file,
   of any file that one includes, and of every LDraw file the part references (a stud primitive brings
   its stud), each moved by that reference's position and rotation, unless the Shadow Library clears
-  them. Collecting them all into the part's own coordinates is **inheritance**.
+  them: a Shadow Library file can hold a "clear" instruction that removes points the part would
+  otherwise get from the files it references, all of them or those with a given name. Collecting
+  every point that is left into the part's own coordinates is **inheritance**.
+- Every LDraw file starts with a header. Its `!LDRAW_ORG` line gives the file's type: `Part`,
+  `Shortcut` (an assembly), `Part Alias` (the same part under a second number), `Physical_Colour`
+  (a part fixed in one colour), and others for subparts and primitives. Its `!CATEGORY` line, or
+  the description's first word when there is none, gives the part's **category**, such as Brick or
+  Technic.
 - The **solid grid** of a part is its shape filled in as a grid of 1 LDU cubes. The surface's cubes
   are marked, the empty space is flooded from outside, and what the flood cannot reach is solid. One
   layer is then taken off every side, so parts that only touch, or press together as real parts do,
-  share no cube. Two placed parts overlap when their grids share a cube.
+  share no cube. A surface cube is one that a triangle of the shape passes through. A shape with a
+  gap in its surface lets the flood in, so the space behind the gap comes out empty, not solid. Two placed parts overlap when their grids share a cube.
 - **meshopt** is a compression for meshes inside a GLB, the binary form of the standard glTF 3D
   file. Browsers decode it with a 29 KB decoder.
 - **Rebrickable** is a public catalogue of parts, sets and colours. Its downloadable data maps its
@@ -113,10 +125,13 @@ spec turns those spikes into a tool that can be kept.
   from LDraw's Official Model Repository, used only by CHK-7 and never published.
 - **SRC-2** A pins file committed to the repository names, for each source, where its copy is kept,
   the version it is (LDraw's library update name, the Shadow Library's release or commit,
-  Rebrickable's download date), and the SHA-256 of each file. A build checks every checksum before
+  Rebrickable's download date, each set model's name), and the SHA-256 of each file kept in the
+  sources release (SRC-3), such as LDraw's library archive or one Rebrickable file. A build checks every checksum before
   it starts and stops if one differs.
 - **SRC-3** The source copies are kept as assets of a release of this repository made for them,
-  separate from the data releases, and never changed once made. A build fetches sources only from
+  separate from the data releases, and never changed once made. A sources release is tagged
+  `sources-YYYY-MM-DD` and marked as a pre-release, so it is never the repository's "latest"
+  release; data releases are tagged `vMAJOR.MINOR.PATCH`. A build fetches sources only from
   there, so it does not depend on the upstream sites being up or unchanged, and an old build can be
   repeated. Session's call: LDraw's complete library and Rebrickable's download are replaced in
   place upstream, so keeping a copy is the only way to pin them; all three licences allow
@@ -125,7 +140,9 @@ spec turns those spikes into a tool that can be kept.
   files (or, for the Shadow Library, a release or commit given when it is started), makes the
   sources release, and opens a pull request that changes the pins file. Nothing changes the pins
   without that pull request being merged.
-- **SRC-5** Rebrickable's files are fetched only from its Downloads files, which its terms
+- **SRC-5** Rebrickable's files (`part_mappings.csv.gz`, its colour mapping, and
+  `part_relationships.csv.gz`, listed at https://rebrickable.com/downloads/) are fetched only from
+  its Downloads files, which its terms
   (section 5.3) allow to be fetched automatically, once per sources update. Its web pages are never
   read by a program.
 - **SRC-6** Unpacking a source archive refuses any entry with an absolute path or a `..` part, and
@@ -168,7 +185,8 @@ spec turns those spikes into a tool that can be kept.
   that step uses the smallest power-of-two step that fits, and the GLB records it. Triangles are
   grouped by colour. Triangles in LDraw's "main colour" (16) form their own group so a reader can
   colour the part. LDraw's edge lines are kept as lines. Shading follows LDraw's BFC rules, and
-  smooth shading is computed across faces that meet at a shallow angle. The GLB's copyright field
+  smooth shading is computed across faces that meet at a shallow angle and share no LDraw edge
+  line. The GLB's copyright field
   names the part file's authors and its licence.
 - **OUT-4** A part's connection points are one file holding a flat list: every point the part has
   after inheritance, as the Terms define it (its own file, included files, and the files its LDraw
@@ -177,7 +195,9 @@ spec turns those spikes into a tool that can be kept.
   part's own origin). Nothing the Shadow Library gives is matched or dropped; matching points is the
   reader's job.
 - **OUT-5** A part's solid grid is one file: the grid's position in the part's coordinates, its size
-  in cubes, and one bit per cube. The cube is 1 LDU. A part whose grid would exceed 120 million cubes
+  in cubes, and one bit per cube. The cube is 1 LDU, the grid's axes are the part's axes, and its
+  corner sits at whole LDU in the part's coordinates, so two parts whose positions differ by whole
+  LDU and whose rotations differ by quarter turns have grids that line up cube for cube. A part whose grid would exceed 120 million cubes
   gets no grid, and the index says why. In the library the spikes used, two assemblies did
   (34993c01 and 35011c01).
 - **OUT-6** The build writes LDraw's colour table (from the library's `LDConfig.ldr`): for each
@@ -219,9 +239,11 @@ spec turns those spikes into a tool that can be kept.
   sources. Session's call. A rename or turn does not change MAJOR: it is in the renames table and
   the change list, which a reader moving to a new version reads.
 - **PKG-4** Each release has a change list against the release before it: parts added, removed,
-  renamed (with any turn), and parts whose shape, connection points or solid grid changed, found by
-  comparing the content checksums (OUT-2) in the two indexes, so a change to the encoding alone
-  marks nothing as changed. The first release lists nothing.
+  renamed (with any turn), and parts whose shape, connection points or solid grid changed. A name in
+  the previous index that is now in the renames table (TBL-4) is a rename to the part it leads to,
+  not a removal; any other name no longer in the index is a removal. Changes are found by comparing
+  the content checksums (OUT-2) in the two indexes, so a change to the encoding alone marks nothing
+  as changed. The first release lists nothing.
 
 ### Checks before release
 
@@ -233,8 +255,9 @@ spec turns those spikes into a tool that can be kept.
 - **CHK-2** Shapes have an independent reference: for a fixed list of at least 50 parts, covering
   bricks, plates, slopes, curved and Technic parts, and assemblies, the decoded triangles are
   compared with stored reference meshes, each corner within half the GLB's position step. The
-  reference meshes are made once, before the converter is written, by the separate Python converter
-  written during the spikes, which matched the Rust spike exactly on every part, and are committed
+  reference meshes are made once, before the converter is written, by whoever builds it, running
+  the separate Python converter written during the spikes (a throwaway kept outside this
+  repository) on the LDraw copy in the first sources release. That converter which matched the Rust spike exactly on every part, and are committed
   with the SHA-256 of every LDraw file each was made from. Without this, CHK-1 would only check that
   encoding lost nothing, since the same resolver makes both sides.
 - **CHK-2a** When a sources update changes a file a reference (CHK-2 or CHK-5) was made from, the
@@ -255,6 +278,9 @@ spec turns those spikes into a tool that can be kept.
   committed in the repository. The demo showed that with these points a 2x2 brick goes onto another
   in exactly nine places (by four, two or one studs), a pin seats in any of the brick's three holes
   from either side, and a second Technic brick goes on the pin's free end by any of its three holes.
+  The reference files are made once, like CHK-2's, by the spikes' Python converter on the first
+  sources release, checked against the facts below, and committed with the SHA-256 of every Shadow
+  Library and LDraw file they came from, so CHK-2a can tell when one is stale.
   The tests check the facts those placements depend on: the 2x2 brick has four studs on top and four
   sockets underneath, 20 LDU apart and lined up with each other; the Technic brick's three holes are
   20 LDU apart with parallel axes; the pin has a connection at each end, along one axis. The
@@ -267,12 +293,12 @@ spec turns those spikes into a tool that can be kept.
   grids. It checks only pairs of parts whose bounding boxes meet, whose rotations differ by quarter
   turns, and whose positions differ by whole LDU, so the two grids line up cube for cube and
   "share a cube" needs no further rule. Other pairs are skipped and counted. It reports the share of
-  checked pairs that overlap. The overlap spike measured 0.85% on 13 models of 12
-  sets, including pairs at odd angles, so its figure for aligned pairs is measured afresh on the
-  first build. A share above a limit committed in the repository fails the build, and the report lists the
-  parts in overlaps that the previous release did not have. The limit starts at 1.10% (the spike's
-  0.85% plus a margin of 0.25 points), and changes only by a commit that gives the reason. Session's
-  call on the margin.
+  checked pairs that overlap, and lists the parts in overlaps that the previous release did not
+  have. The overlap spike measured 0.85% on 13 models of 12 sets, including pairs at odd angles,
+  so it is no limit for aligned pairs. Until a limit is committed, CHK-7 reports and does not fail
+  the build. After the first build, the limit is set to its measured share plus 0.25 percentage
+  points, in a pull request the owner merges; from then on a share above the limit fails the build,
+  and the limit changes only by a pull request that gives the reason. Session's call on the margin.
 - **CHK-8** The run report gives the share of Rebrickable part numbers in the table that reach a
   published shape, and how it compares with the previous release. It is reported, not a gate.
 - **CHK-9** The owner's review: each build makes a review page, one self-contained HTML file attached
@@ -298,9 +324,11 @@ spec turns those spikes into a tool that can be kept.
   share of CHK-7, the wall time, the processor and thread count, and the peak memory.
 - **RUN-4** A build is started by hand on a GitHub Actions workflow, with the release version as
   its only input. It refuses a version that already has a release, and a version that breaks PKG-3's
-  rules when compared with the latest published release's index: a MAJOR that is not the format
+  rules when compared with the index of the latest published data release (tagged `v…`; sources
+  releases are never compared): a MAJOR that is not the format
   version, a MINOR that did not go up when the pins changed, or a PATCH bump with changed pins. Two
-  builds never run at the same time.
+  builds never run at the same time. With no data release yet, the version must be
+  `<format version>.0.0`.
 - **RUN-5** The build workflow makes a draft release with the archive, `SHA256SUMS`, the run report
   and the review page. Only the owner publishes it, by hand, after looking over the review page; a
   draft can be deleted instead. A published release is never edited: assets are not replaced and
@@ -322,7 +350,8 @@ spec turns those spikes into a tool that can be kept.
   under the licence of the LDraw files they come from (CC BY 4.0, or CC BY 2.0 where a file says
   so); connection-point files are under CC BY-SA 4.0, as the Shadow Library is; the Rebrickable
   table carries a statement that its data is sourced from Rebrickable, as Rebrickable's terms
-  (section 5.1) ask.
+  (section 5.1) ask. Rebrickable's terms are at https://rebrickable.com/terms/, as read on
+  2026-12-15; the section numbers in this spec are from that reading.
 - **LIC-3** The credits file names each source with its version, link and licence, says which
   folder each licence covers, and lists every author of every LDraw file used, read from the files'
   headers. Rebrickable's name appears only in that source statement, never in a name, path or file
@@ -399,6 +428,9 @@ spec turns those spikes into a tool that can be kept.
 
 ## Left to the builder
 
+- The angle below which faces are shaded smoothly (OUT-3).
+- The exact name of Rebrickable's colour mapping file (SRC-5), confirmed when the sources workflow
+  is written.
 - How memory is kept within the runner's (RUN-7): the session expects one cache of resolved files
   shared by all threads, with fewer threads as the fallback.
 - The program's name, its commands and options, and the Rust crates used, apart from what CNV-1
