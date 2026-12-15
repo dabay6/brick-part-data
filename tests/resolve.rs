@@ -4,7 +4,7 @@
 use std::path::Path;
 
 use brick_part_data::ldraw::library::Library;
-use brick_part_data::ldraw::resolve::{Resolver, Triangle, license_name};
+use brick_part_data::ldraw::resolve::{Resolver, Triangle, license_names};
 
 #[expect(dead_code, reason = "these tests write folders of files, never a zip archive")]
 mod common;
@@ -195,12 +195,31 @@ fn credits_the_authors_of_every_file_under_each_license() {
 
 #[test]
 fn names_each_license_as_it_is_credited() {
-    assert_eq!(license_name("Licensed under CC BY 4.0 : see CAreadme.txt"), "CC BY 4.0");
     assert_eq!(
-        license_name("Redistributable under CCAL version 2.0 : see CAreadme.txt"),
-        "CC BY 2.0"
+        license_names("Licensed under CC BY 4.0 : see CAreadme.txt"),
+        ["CC BY 4.0"]
     );
-    assert_eq!(license_name("Licensed under CC BY 2.0 : see CAreadme.txt"), "CC BY 2.0");
-    assert_eq!(license_name(""), "no license stated");
-    assert_eq!(license_name("Not redistributable"), "Not redistributable");
+    assert_eq!(
+        license_names("Redistributable under CCAL version 2.0 : see CAreadme.txt"),
+        ["CC BY 2.0"]
+    );
+    assert_eq!(
+        license_names("Licensed under CC BY 2.0 : see CAreadme.txt"),
+        ["CC BY 2.0"]
+    );
+    assert_eq!(license_names(""), ["no license stated"]);
+    assert_eq!(license_names("Not redistributable"), ["Not redistributable"]);
+}
+
+#[test]
+fn credits_a_file_under_both_licenses_its_line_names() {
+    let dual = "Licensed under CC BY 2.0 and CC BY 4.0 : see CAreadme.txt";
+    assert_eq!(license_names(dual), ["CC BY 2.0", "CC BY 4.0"]);
+    let dir = tempfile::tempdir().unwrap();
+    let library = library(dir.path(), &[("parts/part.dat", &header("Carol", dual))]);
+    let credits = Resolver::new(&library).resolve("part.dat").unwrap().credits.clone();
+    let names = |license: &str| credits[license].iter().cloned().collect::<Vec<_>>();
+    assert_eq!(credits.len(), 2);
+    assert_eq!(names("CC BY 2.0"), ["Carol"]);
+    assert_eq!(names("CC BY 4.0"), ["Carol"]);
 }

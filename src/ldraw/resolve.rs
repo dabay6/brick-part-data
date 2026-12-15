@@ -86,10 +86,12 @@ impl<'a> Resolver<'a> {
         }
         let file = self.library.read(key)?;
         let mut out = Resolved::default();
-        out.credits
-            .entry(license_name(&file.header.license))
-            .or_default()
-            .extend((!file.header.author.is_empty()).then(|| file.header.author.clone()));
+        for license in license_names(&file.header.license) {
+            out.credits
+                .entry(license)
+                .or_default()
+                .extend((!file.header.author.is_empty()).then(|| file.header.author.clone()));
+        }
         chain.push(key.to_owned());
         let mut clockwise = false;
         let mut invert_next = false;
@@ -165,19 +167,22 @@ impl<'a> Resolver<'a> {
     }
 }
 
-/// The name a `!LICENSE` line's license is credited under. LDraw writes CC BY 2.0 as "CCAL version
-/// 2.0".
+/// The names of the licenses a `!LICENSE` line's file is credited under: one for each license the line
+/// names, so a file under both CC BY 2.0 and CC BY 4.0 is credited under each. LDraw writes CC BY 2.0
+/// as "CCAL version 2.0".
 #[must_use]
-pub fn license_name(text: &str) -> String {
-    if text.contains("CC BY 4.0") {
-        "CC BY 4.0".to_owned()
-    } else if text.contains("CC BY 2.0") || text.contains("CCAL version 2.0") {
-        "CC BY 2.0".to_owned()
-    } else if text.is_empty() {
-        "no license stated".to_owned()
-    } else {
-        text.to_owned()
+pub fn license_names(text: &str) -> Vec<String> {
+    let mut names = Vec::new();
+    if text.contains("CC BY 2.0") || text.contains("CCAL version 2.0") {
+        names.push("CC BY 2.0".to_owned());
     }
+    if text.contains("CC BY 4.0") {
+        names.push("CC BY 4.0".to_owned());
+    }
+    if names.is_empty() {
+        names.push(if text.is_empty() { "no license stated" } else { text }.to_owned());
+    }
+    names
 }
 
 /// A child's color in its parent: the main color takes the reference's color.
