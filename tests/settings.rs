@@ -69,7 +69,13 @@ fn cspell_reads_the_project_word_list_and_pins_its_own_version() {
         .and_then(|(_, rest)| rest.split_once('"'))
         .map(|(version, _)| version);
     assert!(
-        version.is_some_and(|v| !v.is_empty() && v.chars().all(|c| c.is_ascii_digit() || c == '.')),
+        version.is_some_and(|v| {
+            let parts: Vec<&str> = v.split('.').collect();
+            parts.len() == 3
+                && parts
+                    .iter()
+                    .all(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_digit()))
+        }),
         "cspell is not pinned to one exact version: {version:?}"
     );
 }
