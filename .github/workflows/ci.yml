@@ -3,6 +3,8 @@ name: CI
 
 on:
   pull_request:
+  # Started by the sources workflow on its pins pull request's branch, which pull_request misses.
+  workflow_dispatch:
   push:
     branches: [main]
 

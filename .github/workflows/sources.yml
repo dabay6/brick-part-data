@@ -132,6 +132,7 @@ jobs:
     needs: [fetch, release]
     runs-on: ubuntu-24.04
     permissions:
+      actions: write
       contents: write
       pull-requests: write
     steps:
@@ -157,3 +158,6 @@ jobs:
           git push origin "sources/$RELEASE"
           gh pr create --base "$BASE" --head "sources/$RELEASE" --title "build(sources): pin $RELEASE" \
             --body "Pins the sources kept in the $RELEASE release. Closing this without merging deletes that release; its tag stays, so its number is never used again."
+          # GitHub starts no pull_request run for a push or pull request made with this job's token, so
+          # this starts the gates on the branch, and their checks show on the pull request.
+          gh workflow run ci.yml --ref "sources/$RELEASE"
