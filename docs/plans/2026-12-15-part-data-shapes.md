@@ -2974,7 +2974,7 @@ Expected: one commit.
 
 **Interfaces:**
 - Consumes: everything from Tasks 1 to 4.
-- Produces: `shapes::convert::{SHAPES_FOLDER, LIST_FILE, PartShape, Shape, converted_parts, convert, write_list}`, and the command `brick-part-data shapes --ldraw <dir> --out <dir> [--part <name>]...`, which writes `<out>/shapes/<name>.glb` and `<out>/shapes.json`, prints `<n> shapes written, <m> parts without a shape`, and names each part without a shape on standard error. The `rayon` dependency.
+- Produces: `shapes::convert::{SHAPES_FOLDER, LIST_FILE, PartShape, Shape, converted_parts, keys_for, convert, write_list}`, and the command `brick-part-data shapes --ldraw <dir> --out <dir> [--part <name>]...`, which writes `<out>/shapes/<name>.glb` and `<out>/shapes.json`, prints `<n> shapes written, <m> parts without a shape`, and names each part without a shape on standard error. The `rayon` dependency.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -3181,7 +3181,7 @@ pub mod convert;
 use std::fs;
 use std::path::Path;
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 use rayon::prelude::*;
 use serde::Serialize;
 
@@ -3255,6 +3255,32 @@ pub fn converted_parts(library: &Library) -> Result<Vec<String>> {
         .filter(|(_, kind)| kind.is_converted())
         .map(|(key, _)| key)
         .collect())
+}
+
+/// The keys of the parts to convert: the parts named, such as `3001`, or every plain part and plain
+/// assembly when none is named.
+///
+/// # Errors
+///
+/// Fails when a name is not a file in `parts/`, or names a file that is not converted, or a file
+/// cannot be read.
+pub fn keys_for(library: &Library, names: &[String]) -> Result<Vec<String>> {
+    if names.is_empty() {
+        return converted_parts(library);
+    }
+    let mut keys = Vec::with_capacity(names.len());
+    for name in names {
+        let key = format!("{}.dat", Library::key(name));
+        if !library.parts().contains(&key) {
+            bail!("{name} is not a file in the library's parts folder");
+        }
+        let kind = Kind::of(&Header::read(&library.text(&key)?));
+        if !kind.is_converted() {
+            bail!("{name} is not a plain part or assembly ({kind:?}), so it is not converted");
+        }
+        keys.push(key);
+    }
+    Ok(keys)
 }
 
 /// Converts each part under `keys`, in parallel, writing each shape that passes its checks to the
@@ -3334,9 +3360,7 @@ fn convert_part(library: &Library, resolver: &Resolver, key: &str, out: &Path) -
 use anyhow::{Context, Result};
 use brick_part_data::sources::archive::{self, Limits};
 =======
-use anyhow::{Context, Result, bail};
-use brick_part_data::ldraw::classify::Kind;
-use brick_part_data::ldraw::file::Header;
+use anyhow::{Context, Result};
 use brick_part_data::ldraw::library::Library;
 use brick_part_data::shapes::convert;
 use brick_part_data::sources::archive::{self, Limits};
@@ -3375,23 +3399,7 @@ use brick_part_data::sources::archive::{self, Limits};
 
 fn shapes(ldraw: &Path, out: &Path, names: &[String]) -> Result<()> {
     let library = Library::open(ldraw)?;
-    let keys = if names.is_empty() {
-        convert::converted_parts(&library)?
-    } else {
-        let mut keys = Vec::new();
-        for name in names {
-            let key = format!("{}.dat", Library::key(name));
-            if !library.parts().contains(&key) {
-                bail!("{name} is not a file in the library's parts folder");
-            }
-            let kind = Kind::of(&Header::read(&library.text(&key)?));
-            if !kind.is_converted() {
-                bail!("{name} is not a plain part or assembly ({kind:?}), so it is not converted");
-            }
-            keys.push(key);
-        }
-        keys
-    };
+    let keys = convert::keys_for(&library, names)?;
     let parts = convert::convert(&library, &keys, out)?;
     convert::write_list(&parts, out)?;
     let mut missing = 0;
