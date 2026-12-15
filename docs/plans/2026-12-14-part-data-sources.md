@@ -489,7 +489,7 @@ Expected: one commit.
 
 **Test:** `cargo test --locked --lib --test archive`
 
-**Files:** `tests/archive.rs`, `src/sources/archive/tests.rs`, `src/sources/archive.rs`, `src/sources.rs`, `src/lib.rs`
+**Files:** `tests/common/mod.rs`, `tests/archive.rs`, `src/sources/archive/tests.rs`, `src/sources/archive.rs`, `src/sources.rs`, `src/lib.rs`
 
 **Interfaces:**
 - Consumes: the crate from Task 1.
@@ -497,30 +497,28 @@ Expected: one commit.
 
 - [ ] **Step 1: Write the failing test**
 
-```rust path=tests/archive.rs
-//! SRC-6: unpacking refuses unsafe entries and oversized archives, and writes nothing when it does.
+```rust path=tests/common/mod.rs
+//! What the integration tests share: writing a zip archive to test against.
 
 use std::fs;
 use std::io::Write;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
-use brick_part_data::sources::archive::{self, Limits};
 use zip::write::SimpleFileOptions;
 
-const ROOMY: Limits = Limits {
-    max_entries: 100,
-    max_bytes: 1024,
-};
-
-enum Entry<'a> {
+/// One entry of a test archive.
+pub enum Entry<'a> {
+    /// A file and its bytes.
     File(&'a str, &'a [u8]),
+    /// A folder.
     Folder(&'a str),
+    /// A link and the path it points to.
     Link(&'a str, &'a str),
 }
 
-fn make_zip(dir: &Path, entries: &[Entry]) -> PathBuf {
-    let path = dir.join("test.zip");
-    let mut writer = zip::ZipWriter::new(fs::File::create(&path).unwrap());
+/// Writes a zip archive holding `entries`, in order, at `path`.
+pub fn write_zip(path: &Path, entries: &[Entry]) {
+    let mut writer = zip::ZipWriter::new(fs::File::create(path).unwrap());
     let options = SimpleFileOptions::default();
     for entry in entries {
         match entry {
@@ -533,6 +531,28 @@ fn make_zip(dir: &Path, entries: &[Entry]) -> PathBuf {
         }
     }
     writer.finish().unwrap();
+}
+```
+
+```rust path=tests/archive.rs
+//! SRC-6: unpacking refuses unsafe entries and oversized archives, and writes nothing when it does.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use brick_part_data::sources::archive::{self, Limits};
+
+mod common;
+use common::{Entry, write_zip};
+
+const ROOMY: Limits = Limits {
+    max_entries: 100,
+    max_bytes: 1024,
+};
+
+fn make_zip(dir: &Path, entries: &[Entry]) -> PathBuf {
+    let path = dir.join("test.zip");
+    write_zip(&path, entries);
     path
 }
 
@@ -806,7 +826,7 @@ Expected: 1 passed in the library, 6 passed in `archive`.
 - [ ] **Step 5: Commit**
 
 ```sh
-git add tests/archive.rs src/sources/archive/tests.rs src/sources/archive.rs src/sources.rs src/lib.rs
+git add tests/common/mod.rs tests/archive.rs src/sources/archive/tests.rs src/sources/archive.rs src/sources.rs src/lib.rs
 git commit -m "feat(sources): check and unpack source archives safely"
 ```
 
@@ -821,7 +841,7 @@ Expected: one commit.
 **Files:** `tests/pins.rs`, `src/sources/pins/tests.rs`, `src/sources/pins.rs`, `src/sources.rs`
 
 **Interfaces:**
-- Consumes: `archive::check_zip`, `archive::Limits::SOURCES` from Task 2.
+- Consumes: `archive::check_zip`, `archive::Limits::SOURCES` from Task 2, and the tests' shared `common::write_zip`.
 - Produces: `sources::pins::Pins` (with `files`, `verify`, `release_readme`), `pins::Source`, `pins::ShadowSource`, `pins::PinnedFile`, `pins::PinInputs`, `pins::Pinned`, `pins::pin`, `pins::write_pinned`, `pins::read_pins`, `pins::sha256sums`, `pins::sha256_file`, `pins::ldraw_version`, `pins::read_models`, `pins::next_sources_tag`, and the constants `LDRAW_FILE`, `SHADOW_FILE`, `REBRICKABLE_FILES`. The header readers (`update_of`, `parse_update_name`, `model_license_ok`) and the input checks (`check_*`) are private, with their unit tests in `src/sources/pins/tests.rs`. Plans 2 on read `Pins` with `read_pins` from `sources/pins.json` and call `verify` before a build.
 
 - [ ] **Step 1: Write the failing test**
@@ -830,43 +850,36 @@ Expected: one commit.
 //! SRC-2, SRC-3 and SRC-5: pinning a download, checking it later, and naming its release.
 
 use std::fs;
-use std::io::Write;
 use std::path::Path;
 
 use brick_part_data::sources::pins::{self, PinInputs, Pins};
-use zip::write::SimpleFileOptions;
+
+mod common;
+use common::{Entry, write_zip};
 
 const COMMIT: &str = "0123456789abcdef0123456789abcdef01234567";
-
-fn write_zip(path: &Path, files: &[(&str, &str)]) {
-    let mut writer = zip::ZipWriter::new(fs::File::create(path).unwrap());
-    for (name, text) in files {
-        writer.start_file(*name, SimpleFileOptions::default()).unwrap();
-        writer.write_all(text.as_bytes()).unwrap();
-    }
-    writer.finish().unwrap();
-}
 
 /// A download as the sources workflow leaves it, with two set models, one of them not CC BY.
 fn download(dir: &Path) -> PinInputs {
     write_zip(
         &dir.join(pins::LDRAW_FILE),
         &[
-            (
+            Entry::Folder("ldraw/"),
+            Entry::File(
                 "ldraw/parts/3001.dat",
-                "0 Brick  2 x  4\n0 !LDRAW_ORG Part UPDATE 2004-02\n",
+                b"0 Brick  2 x  4\n0 !LDRAW_ORG Part UPDATE 2004-02\n",
             ),
-            (
+            Entry::File(
                 "ldraw/parts/3003.dat",
-                "0 Brick  2 x  2\n0 !LDRAW_ORG Part UPDATE 2026-03\n",
+                b"0 Brick  2 x  2\n0 !LDRAW_ORG Part UPDATE 2026-03\n",
             ),
-            ("ldraw/p/stud.dat", "0 Stud\n0 !LDRAW_ORG Primitive UPDATE 2025-11\n"),
-            ("ldraw/CAreadme.txt", "license\n"),
+            Entry::File("ldraw/p/stud.dat", b"0 Stud\n0 !LDRAW_ORG Primitive UPDATE 2025-11\n"),
+            Entry::File("ldraw/CAreadme.txt", b"license\n"),
         ],
     );
     write_zip(
         &dir.join(pins::SHADOW_FILE),
-        &[("LDCadShadowLibrary-main/parts/3001.dat", "0 shadow\n")],
+        &[Entry::File("LDCadShadowLibrary-main/parts/3001.dat", b"0 shadow\n")],
     );
     for name in pins::REBRICKABLE_FILES {
         fs::write(dir.join(name), format!("data of {name}")).unwrap();
@@ -973,7 +986,10 @@ fn pinning_refuses_bad_inputs() {
 fn pinning_refuses_an_unsafe_archive() {
     let dir = tempfile::tempdir().unwrap();
     let inputs = download(dir.path());
-    write_zip(&dir.path().join(pins::SHADOW_FILE), &[("../evil.dat", "x")]);
+    write_zip(
+        &dir.path().join(pins::SHADOW_FILE),
+        &[Entry::Link("parts/link.dat", "/etc/passwd")],
+    );
     assert!(pins::pin(dir.path(), &inputs).is_err());
 }
 
