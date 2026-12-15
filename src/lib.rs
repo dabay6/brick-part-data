@@ -5,3 +5,4 @@ pub mod grids;
 pub mod ldraw;
 pub mod shapes;
 pub mod sources;
+pub mod tables;
