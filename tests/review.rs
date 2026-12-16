@@ -120,6 +120,15 @@ fn refuses_a_connections_file_with_no_points() {
 }
 
 #[test]
+fn refuses_a_color_table_with_no_colors() {
+    let dir = tempfile::tempdir().unwrap();
+    build(dir.path());
+    write_files(dir.path(), &[("colors.json", "[]")]);
+    let error = review::write(dir.path(), "1.0.0", &[sampled("3002", "")], "", dir.path()).unwrap_err();
+    assert_eq!(error.to_string(), "colors.json holds no colors");
+}
+
+#[test]
 fn refuses_a_viewer_that_could_end_its_script_early() {
     for viewer in ["a = '</SCRIPT>';", "a = '<!--';"] {
         assert!(page("{}", viewer).is_err(), "{viewer}");

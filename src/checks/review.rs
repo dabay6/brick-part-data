@@ -115,11 +115,11 @@ pub fn write(build: &Path, version: &str, sample: &[Sampled], viewer: &str, out:
     }
     let mut colors: Value = serde_json::from_str(&read_text(&build.join(COLORS_FILE))?)
         .with_context(|| format!("reading {}", build.join(COLORS_FILE).display()))?;
-    let data = Data {
-        version,
-        colors: colors["colors"].take(),
-        parts,
-    };
+    let colors = colors
+        .get_mut("colors")
+        .map(Value::take)
+        .with_context(|| format!("{COLORS_FILE} holds no colors"))?;
+    let data = Data { version, colors, parts };
     let page = page(&serde_json::to_string(&data)?, viewer)?;
     let path = out.join(REVIEW_FILE);
     fs::write(&path, page).with_context(|| format!("writing {}", path.display()))?;
