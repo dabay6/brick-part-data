@@ -25,7 +25,8 @@
     "docs/specs/2026-12-14-part-data-converter-design.md"
   ],
   "ignoreRegExpList": [
-    "/Physical_Colour/g"
+    "/Physical_Colour/g",
+    "/!COLOUR/g"
   ],
   "flagWords": [
     "acknowledgement->acknowledgment",

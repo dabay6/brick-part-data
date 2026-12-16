@@ -6,8 +6,9 @@ each part's shape, its connection points, and its solid form.
 The converter is being built. So far it keeps an exact copy of every source it reads, converts
 LDraw's plain parts and plain assemblies into GLB shapes, each checked against the LDraw files it
 came from, gathers their connection points from the LDCad Shadow Library, fills each shape into a
-solid grid for telling when parts overlap, and writes the tables that lead renamed parts and
-Rebrickable's part and color numbers to them. From an unpacked LDraw library, all parts, or one:
+solid grid for telling when parts overlap, writes the tables that lead renamed parts and
+Rebrickable's part and color numbers to them, and packages it all as a release. From an unpacked
+LDraw library, all parts, or one:
 
 ```sh
 cargo run --release -- shapes --ldraw <library>/ldraw --out <folder>
@@ -59,5 +60,19 @@ a printed part's plain part where it needs to, or none, and each of its color nu
 color. `<folder>/tables.json` lists the files left out of the renames and the carried renames
 dropped, each with the reason.
 
-The converted data will be published as versioned downloads, each with the licenses and credits
-of the libraries it was built from.
+From the folder those four commands wrote into, the unpacked LDraw library and Shadow Library, the
+pins file, and the release's version:
+
+```sh
+cargo run --release -- package --build <folder> --ldraw <library>/ldraw --shadow <shadow library> \
+  --pins sources/pins.json --version 1.0.0 --out <release>
+```
+
+It writes the index, the color table, the change list, the credits, a readme and the license texts
+into `<folder>`, then packs them with every part's files into `<release>/part-data-1.0.0.zip`, beside
+a `SHA256SUMS` that lists its checksum. The index gives every part's files with their checksums, its
+authors and licenses, and why it lacks any output; it also records the converter's commit, the Rust
+toolchain and the pins it was built from. The version is `MAJOR.MINOR.PATCH`: MAJOR is the index's
+format version, MINOR goes up when the sources change, and PATCH when only the converter does. Given
+the previous release's index with `--previous`, the command checks the version follows it and lists
+the parts added, removed, renamed and changed since; the first release is `1.0.0`.
