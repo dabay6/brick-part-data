@@ -15,6 +15,7 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { outerCubes, readGrid, unpack } from "./files.ts";
 import type { Data } from "./types/data.type.ts";
 import type { DrawnColor } from "./types/drawn-color.type.ts";
+import type { GridCubes } from "./types/grid-cubes.type.ts";
 import type { Part } from "./types/part.type.ts";
 import type { Point } from "./types/point.type.ts";
 
@@ -204,7 +205,7 @@ function markers(points: Point[]): THREE.Group {
  * @param packed - The grid's file, gzipped, in base64.
  * @returns The cubes, and a note when not all are drawn.
  */
-async function gridCubes(packed: string): Promise<{ cubes: THREE.InstancedMesh; note: string }> {
+async function gridCubes(packed: string): Promise<GridCubes> {
   const { centers, count } = outerCubes(readGrid(await unpack(packed)), MOST_CUBES);
   const drawn = centers.length / 3;
   const cubes = new THREE.InstancedMesh(
