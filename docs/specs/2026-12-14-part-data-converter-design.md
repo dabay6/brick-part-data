@@ -601,19 +601,24 @@ spec turns those spikes into a tool that can be kept.
 Release 1.0.0 published 85 suspect grids (OUT-5a). The owner reviewed the 20 in its review sample,
 and most were real shapes: thin parts such as hoses and springs, open shapes such as an open
 staircase, and assemblies whose parts barely touch. So they stay published. But only the run report
-says which grids are suspect, and the run report is not in the archive (PKG-2). An app holding only
-the archive could work it out only by opening every grid and knowing OUT-5a's rule, so in practice
-it cannot find the suspect grids, and cannot choose to trust them less.
+says which grids are suspect, and the run report is not in the archive (PKG-2). A reader holding
+only the archive could work it out only by opening every grid and knowing OUT-5a's rule, so in
+practice it cannot find the suspect grids, and cannot choose to trust them less.
 
 - **OUT-8** The index marks each published grid as suspect or not: every part's grid entry holds
-  `suspect`, `true` when the grid is suspect under OUT-5a and `false` otherwise, beside its file and
-  checksums. It is the flag the grid step already works out for the run report, carried into the
-  index, so the two cannot disagree. A part with no grid has no entry to mark, as before. The run report still lists the
-  suspect grids, and the review sample still takes them (CHK-9). The archive's readme says what the
-  field means.
-- **OUT-9** Marking suspect grids does not change the format version (OUT-1): the field is added, a
-  format 1 reader that does not know it reads every file as before, and no field it reads changes
-  name or meaning. It changes no content checksum (OUT-2a) either, so the change list (PKG-4) does
-  not list a part as changed for it. The first release with the field is a PATCH release (PKG-3),
-  1.0.1, since only the converter changed. OUT-5a's 2% is part of what `suspect` means: a change to
-  it is made only by an amendment that says so.
+  `suspect`, written always, `true` when the grid is suspect under OUT-5a and `false` otherwise,
+  beside its file and checksums. A part with no grid has no entry to mark, as before. The index and
+  the run report's list of suspect grids (RUN-3) come from the same test of each grid, made once
+  when the grid is filled, so they name the same parts. The review sample still takes suspect grids
+  (CHK-9). The archive's readme says what the field means.
+- **OUT-9** Marking suspect grids does not change the format version (OUT-1). The field is added,
+  and no field a reader already reads changes name or meaning, so a format 1 reader that ignores
+  fields it does not know reads 1.0.1 as it read 1.0.0. From 1.0.1 the archive's readme says that
+  rule: a reader ignores index fields it does not know, and refuses only a `format_version` it does
+  not know. 1.0.0's readme did not say it, so a reader written for 1.0.0 that refuses unknown
+  fields must change before it reads 1.0.1. The field changes no content checksum (OUT-2a), so the
+  change list (PKG-4) does not list a part as changed for it. The first release with the field is a
+  PATCH release (PKG-3), 1.0.1, since only the converter changed.
+- **OUT-10** OUT-5a's 2% is part of what `suspect` means. A change to it changes which grids are
+  marked, not how any file is read, so it needs no new format version (OUT-1); it is made only by an
+  amendment that says so, and the release that brings it says so in its notes.
