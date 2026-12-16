@@ -1,0 +1,163 @@
+//! OUT-1, OUT-1a, OUT-1c and OUT-2: the index gives the format version, what built it, and every part
+//! from the three lists, with its credits, its files and their checksums, and why it lacks any; a
+//! later build reads an earlier index's lasting fields whatever else it holds.
+
+use std::path::Path;
+use std::process::Command;
+
+use brick_part_data::package::index::{self, FORMAT_VERSION, OutputFile};
+use brick_part_data::package::version::Version;
+use brick_part_data::sources::pins::{Pins, read_pins};
+use serde_json::{Value, json};
+
+#[expect(dead_code, reason = "these tests write folders of files, never a zip archive")]
+mod common;
+use common::write_files;
+
+fn pins() -> Pins {
+    read_pins(&Path::new(env!("CARGO_MANIFEST_DIR")).join("sources/pins.json")).unwrap()
+}
+
+fn output(file: &str, sum: &str) -> Value {
+    json!({ "file": file, "sha256": format!("{sum}-file"), "content_sha256": sum, "points": 4 })
+}
+
+/// The three lists of a build of 3001, which has every output, and 3002, which has a shape only.
+fn lists(dir: &Path, grids: &Value) {
+    let shapes = json!({ "parts": [
+        { "name": "3002", "kind": "plain", "description": "Brick  2 x  3", "category": "Brick",
+          "shape": { "file": "shapes/3002.glb", "sha256": "s2-file", "content_sha256": "s2", "step": 0.015_625,
+                     "credits": { "CC BY 2.0": ["Bob"], "CC BY 4.0": ["Alice", "Bob"] } } },
+        { "name": "3001", "kind": "assembly", "description": "Brick  2 x  4", "category": "Brick",
+          "shape": { "file": "shapes/3001.glb", "sha256": "s1-file", "content_sha256": "s1",
+                     "credits": { "CC BY 4.0": ["Alice"] } } },
+    ] });
+    let connections = json!({ "parts": [
+        { "name": "3001", "connections": output("connections/3001.json", "c1") },
+        { "name": "3002", "missing": "the Shadow Library gives it no connection points" },
+    ] });
+    for (name, list) in [
+        ("shapes.json", shapes),
+        ("connections.json", connections),
+        ("grids.json", grids.clone()),
+    ] {
+        write_files(dir, &[(name, &list.to_string())]);
+    }
+}
+
+fn grids() -> Value {
+    json!({ "parts": [
+        { "name": "3001", "grid": output("grids/3001.grid", "g1") },
+        { "name": "3002", "missing": "its grid has no solid cube" },
+    ] })
+}
+
+#[test]
+fn lists_every_part_with_its_files_credits_and_what_it_lacks() {
+    let dir = tempfile::tempdir().unwrap();
+    lists(dir.path(), &grids());
+    let index = index::build(dir.path(), Version::parse("1.0.0").unwrap(), &pins()).unwrap();
+    assert_eq!(index.format_version, FORMAT_VERSION);
+    assert_eq!(index.version, "1.0.0");
+    assert_eq!(index.sources, pins());
+    let names: Vec<&str> = index.parts.iter().map(|part| part.name.as_str()).collect();
+    assert_eq!(names, ["3001", "3002"]);
+    index::write(&index, dir.path()).unwrap();
+    let written: Value =
+        serde_json::from_str(&std::fs::read_to_string(dir.path().join("index.json")).unwrap()).unwrap();
+    assert_eq!(
+        written["parts"][0],
+        json!({ "name": "3001", "kind": "assembly", "description": "Brick  2 x  4", "category": "Brick",
+                "credits": { "CC BY 4.0": ["Alice"] },
+                "shape": { "file": "shapes/3001.glb", "sha256": "s1-file", "content_sha256": "s1" },
+                "connections": { "file": "connections/3001.json", "sha256": "c1-file", "content_sha256": "c1" },
+                "grid": { "file": "grids/3001.grid", "sha256": "g1-file", "content_sha256": "g1" } })
+    );
+    assert_eq!(
+        written["parts"][1]["missing"],
+        json!({ "connections": "the Shadow Library gives it no connection points",
+                "grid": "its grid has no solid cube" })
+    );
+    assert_eq!(
+        written["parts"][1]["credits"],
+        json!({ "CC BY 2.0": ["Bob"], "CC BY 4.0": ["Alice", "Bob"] })
+    );
+    assert_eq!(written["format_version"], 1);
+    assert_eq!(written["sources"]["release"], "sources-2026-12-15-1");
+}
+
+#[test]
+fn records_the_commit_and_toolchain_the_program_was_built_from() {
+    let build = index::Build::of_this_program();
+    let head = Command::new("git")
+        .args(["rev-parse", "HEAD"])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .unwrap();
+    assert_eq!(
+        build.commit.as_deref(),
+        Some(String::from_utf8_lossy(&head.stdout).trim())
+    );
+    assert!(build.dirty.is_some());
+    assert!(build.toolchain.unwrap().starts_with("rustc 1.100.1 "));
+}
+
+#[test]
+fn refuses_lists_that_do_not_hold_the_same_parts() {
+    let dir = tempfile::tempdir().unwrap();
+    let version = Version::parse("1.0.0").unwrap();
+    lists(
+        dir.path(),
+        &json!({ "parts": [ { "name": "3001", "missing": "none" } ] }),
+    );
+    let error = index::build(dir.path(), version, &pins()).unwrap_err().to_string();
+    assert_eq!(error, "3002 is in shapes.json but not in grids.json");
+    let mut more = grids();
+    more["parts"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({ "name": "3003", "missing": "none" }));
+    lists(dir.path(), &more);
+    let error = index::build(dir.path(), version, &pins()).unwrap_err().to_string();
+    assert_eq!(error, "3003 is in grids.json but not in shapes.json");
+    let mut twice = grids();
+    twice["parts"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({ "name": "3001", "missing": "none" }));
+    lists(dir.path(), &twice);
+    let error = index::build(dir.path(), version, &pins()).unwrap_err().to_string();
+    assert_eq!(error, "grids.json lists 3001 twice");
+}
+
+#[test]
+fn reads_the_lasting_fields_of_an_earlier_index_whatever_else_it_holds() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut earlier = serde_json::to_value(pins()).unwrap();
+    let index = json!({ "format_version": 1, "version": "1.2.0", "sources": earlier.clone(), "added_later": true,
+                        "parts": [ { "name": "3001", "shape": { "file": "a.glb", "content_sha256": "s1", "new": 1 },
+                                     "grid": { "content_sha256": "g1" } } ] });
+    write_files(dir.path(), &[("index.json", &index.to_string())]);
+    let previous = index::read_previous(&dir.path().join("index.json")).unwrap();
+    assert_eq!(previous.version, "1.2.0");
+    assert_eq!(previous.parts[0].shape.as_deref(), Some("s1"));
+    assert_eq!(previous.parts[0].connections, None);
+    assert_eq!(previous.parts[0].grid.as_deref(), Some("g1"));
+    assert!(!previous.sources_differ(&pins()).unwrap());
+    earlier["rebrickable"]["version"] = "2027-01-01".into();
+    let changed = index::Previous {
+        sources: earlier,
+        ..previous
+    };
+    assert!(changed.sources_differ(&pins()).unwrap());
+    write_files(dir.path(), &[("index.json", r#"{ "version": "1.2.0", "parts": [] }"#)]);
+    assert!(index::read_previous(&dir.path().join("index.json")).is_err());
+}
+
+#[test]
+fn an_output_file_keeps_its_path_and_both_checksums() {
+    let file: OutputFile = serde_json::from_value(output("grids/3001.grid", "g1")).unwrap();
+    assert_eq!(file.file, "grids/3001.grid");
+    assert_eq!(file.sha256, "g1-file");
+    assert_eq!(file.content_sha256, "g1");
+}
