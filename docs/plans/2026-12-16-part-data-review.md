@@ -49,7 +49,7 @@ Plan 9 of 10 stacked pull requests: 1 sources, 2 shapes, 3 connection points, 4 
 
 **Test:** `npm run viewer:test`
 
-**Files:** `review/files.test.ts`, `package.json`, `package-lock.json` (generated), `review/files.ts`
+**Files:** `review/files.test.ts`, `package.json`, `package-lock.json` (generated), `review/files.ts`, `.cspell/brick-part-data.txt`
 
 **Interfaces:**
 - Consumes: the grid file `src/grids/fill.rs` writes (plan 4): 24 bytes of origin and size, then one bit a cube.
@@ -277,6 +277,17 @@ export async function unpack(text: string): Promise<Uint8Array> {
 }
 ```
 
+```text edit path=.cspell/brick-part-data.txt
+<<<<<<< find
+serde
+submodel
+=======
+serde
+subarray
+submodel
+>>>>>>> replace
+```
+
 - [ ] **Step 4: Install the Node tools**
 
 ```bash
@@ -296,7 +307,7 @@ Expected: `# pass 6`, `# fail 0`.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add review/files.test.ts review/files.ts package.json package-lock.json
+git add review/files.test.ts review/files.ts package.json package-lock.json .cspell/brick-part-data.txt
 git commit -m "feat(review): read the files the review page holds"
 ```
 
@@ -844,14 +855,6 @@ nofile
 meshoptimizer
 metalness
 nofile
->>>>>>> replace
-<<<<<<< find
-serde
-submodel
-=======
-serde
-subarray
-submodel
 >>>>>>> replace
 ```
 
