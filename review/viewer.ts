@@ -265,17 +265,27 @@ function gridSwitch(header: HTMLElement, packed: string, showing: number): void 
   const label = text("label", " Show the solid grid");
   label.prepend(toggle);
   header.append(label);
-  let cubes: Promise<THREE.InstancedMesh> | null = null;
+  let cubes: Promise<THREE.InstancedMesh | null> | null = null;
   toggle.addEventListener("change", () => {
-    cubes ??= gridCubes(packed).then(({ cubes: made, note }) => {
-      label.append(` (${note})`);
-      if (showing === shows) {
-        shown.add(made);
-      }
-      return made;
-    });
+    cubes ??= gridCubes(packed).then(
+      ({ cubes: made, note }) => {
+        label.append(` (${note})`);
+        if (showing === shows) {
+          shown.add(made);
+        }
+        return made;
+      },
+      (error: unknown) => {
+        toggle.checked = false;
+        toggle.disabled = true;
+        if (showing === shows) {
+          header.append(text("p", `The solid grid did not load: ${String(error)}`));
+        }
+        return null;
+      },
+    );
     void cubes.then((made) => {
-      if (showing !== shows) {
+      if (!made || showing !== shows) {
         return;
       }
       made.visible = toggle.checked;
