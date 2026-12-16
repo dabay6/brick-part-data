@@ -456,23 +456,30 @@ const colors = new Map(data.colors.map((color) => [color.code, color]));
 /** The color the main color is drawn in, and its edge color. */
 const main = colors.get(MAIN_SHOWN) ?? { code: MAIN, value: "#a0a5a9", edge: "#333333", alpha: 255 };
 
+/** Where the part is drawn. */
 const view = element("view");
+/** Draws the scene into `view`. */
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(window.devicePixelRatio);
 view.append(renderer.domElement);
+/** What is drawn: the lights, the camera and the part shown. */
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xf4f4f4);
 scene.add(new THREE.HemisphereLight(0xffffff, 0x808080, 2));
+/** The camera the owner turns around the part. */
 const camera = new THREE.PerspectiveCamera(40, 1, 1, 100_000);
+/** A light that moves with the camera, so the side looked at is lit. */
 const light = new THREE.DirectionalLight(0xffffff, 1.5);
 light.position.set(1, 2, 3);
 camera.add(light);
 scene.add(camera);
+/** Turns, moves and zooms the camera with the mouse. */
 const controls = new OrbitControls(camera, renderer.domElement);
 /** The part shown: turned so LDraw's -y is up. */
 const shown = new THREE.Group();
 shown.rotation.x = Math.PI;
 scene.add(shown);
+/** Reads a GLB, decoding its meshopt compression. */
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 
 /** Sizes the drawing to its box. */
@@ -864,7 +871,7 @@ nofile
 npm run viewer:types && npm run viewer && npm run spell
 ```
 
-Expected: no type error; `target/review/viewer.js  659.3kb`; `CSpell: ... Issues found: 0`.
+Expected: no type error; `target/review/viewer.js  659.6kb`; `CSpell: ... Issues found: 0`.
 
 - [ ] **Step 4: Commit**
 
