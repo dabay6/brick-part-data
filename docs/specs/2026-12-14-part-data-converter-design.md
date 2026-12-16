@@ -626,8 +626,9 @@ Alternatives weighed:
   grid is suspect under OUT-5a and `false` otherwise. A part with no grid has nothing to mark, as
   before. The index and the run report's list of suspect grids (RUN-3) come from the same test of
   each grid, made once when the grid is filled, so they name the same parts. The review sample still
-  takes suspect grids (CHK-9). The archive's readme says what the field means: `true` means the
-  grid's solid cubes fill less than 2% of the grid's own box, which fits tightly around them; that
+  takes suspect grids (CHK-9). OUT-5a's bounding box is the grid's own box, which fits tightly
+  around its solid cubes. The archive's readme says what the field means, with the threshold this
+  release used: `true` means the grid's solid cubes fill less than 2% of the grid's own box; that
   is often right for a thin or open part, but can also mean a gap in the part's surface let the
   fill in or took the part away. `false` means only that this test did not trip, not that the grid
   is right: a hollow grid with thick enough walls passes it.
@@ -639,14 +640,15 @@ Alternatives weighed:
   the field, the archive's readme states the rule: a reader ignores fields it does not know, in the
   index and in every other JSON file of the release, and refuses only a `format_version` it does not
   know. 1.0.0's readme did not say it, so a reader written for 1.0.0 that refuses unknown fields
-  must change before it reads that release. `suspect` depends only on the grid's content, so it
-  changes only when the grid's content checksum (OUT-2a) does, and the change list (PKG-4) lists no
-  part as changed for the field alone. The release's version follows PKG-3: 1.0.1 when only the
+  must change before it reads that release. While OUT-5a's rule stays as it is, `suspect` depends
+  only on the grid's content, so it changes only when the grid's content checksum (OUT-2a) does,
+  and the change list (PKG-4) lists no part as changed for the field alone. The release's version follows PKG-3: 1.0.1 when only the
   converter changed since 1.0.0, a new MINOR when the pins changed too.
 - **OUT-10** OUT-5a's 2% is part of what `suspect` means. A change to it changes which grids are
   marked, not how any file is read, so it needs no new format version (OUT-1). It is made only by an
-  amendment that says so, and the change list does not show the marks it flips, since no content
-  checksum changes: the amendment names the release that brings it.
+  amendment that says so. The change list does not show the marks it flips, since no content
+  checksum changes, so the amendment names the release that brings it, and that release's readme
+  states the new threshold.
 
 Risk added to "Solid grids that are wrong without failing": a reader may take `suspect: false` as
 proof that a grid is right. The readme says it is not (OUT-8).
