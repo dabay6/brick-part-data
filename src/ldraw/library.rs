@@ -110,17 +110,25 @@ impl Library {
         self.files.get(key).is_some_and(|found| found.primitive)
     }
 
+    /// The bytes of the file under this key.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the library has no file under the key, or it cannot be read.
+    pub fn bytes(&self, key: &str) -> Result<Vec<u8>> {
+        let Some(found) = self.files.get(key) else {
+            bail!("{key} is not in the library");
+        };
+        fs::read(&found.path).with_context(|| format!("reading {}", found.path.display()))
+    }
+
     /// The text of the file under this key. Bytes that are not UTF-8 are replaced.
     ///
     /// # Errors
     ///
     /// Fails when the library has no file under the key, or it cannot be read.
     pub fn text(&self, key: &str) -> Result<String> {
-        let Some(found) = self.files.get(key) else {
-            bail!("{key} is not in the library");
-        };
-        let bytes = fs::read(&found.path).with_context(|| format!("reading {}", found.path.display()))?;
-        Ok(String::from_utf8_lossy(&bytes).into_owned())
+        Ok(String::from_utf8_lossy(&self.bytes(key)?).into_owned())
     }
 
     /// The parsed file under this key.

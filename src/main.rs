@@ -5,12 +5,13 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 use brick_part_data::connections::convert::{self as connections_convert, NO_POINTS};
 use brick_part_data::grids::convert as grids_convert;
 use brick_part_data::ldraw::library::Library;
 use brick_part_data::package::version::{self, Version};
 use brick_part_data::package::{archive as release, changes, colors, credits, index};
+use brick_part_data::references::check as references_check;
 use brick_part_data::shapes::convert;
 use brick_part_data::sources::archive::{self, Limits};
 use brick_part_data::sources::pins::{self, PinInputs};
@@ -118,6 +119,46 @@ enum Command {
         #[arg(long)]
         out: PathBuf,
     },
+    /// Compare a build with the committed references, or remake a reference.
+    #[command(subcommand)]
+    References(ReferencesCommand),
+}
+
+#[derive(Subcommand)]
+enum ReferencesCommand {
+    /// Compare a build's shapes, connection points and grids with the references, and write what
+    /// was found into the build's folder. Fails when a part differs from a reference that is not
+    /// stale, or a placement does not come out as it should.
+    Check {
+        /// The folder the shapes, connections and grids commands wrote into.
+        #[arg(long)]
+        build: PathBuf,
+        /// The unpacked LDraw library: the folder holding `parts` and `p`.
+        #[arg(long)]
+        ldraw: PathBuf,
+        /// The unpacked Shadow Library: the folder holding its `parts` and `p`.
+        #[arg(long)]
+        shadow: PathBuf,
+        /// The folder of references.
+        #[arg(long, default_value = "references")]
+        references: PathBuf,
+    },
+    /// Remake a part's references from what the converter makes of it now, once the owner has looked
+    /// at the part.
+    Remake {
+        /// The unpacked LDraw library: the folder holding `parts` and `p`.
+        #[arg(long)]
+        ldraw: PathBuf,
+        /// The unpacked Shadow Library: the folder holding its `parts` and `p`.
+        #[arg(long)]
+        shadow: PathBuf,
+        /// The folder of references.
+        #[arg(long, default_value = "references")]
+        references: PathBuf,
+        /// A part whose references to remake, by name, such as 3001; repeat for more.
+        #[arg(long = "part", required = true)]
+        parts: Vec<String>,
+    },
 }
 
 #[derive(Subcommand)]
@@ -216,7 +257,69 @@ fn run(cli: Cli) -> Result<()> {
             previous,
             out,
         } => package(&build, &ldraw, &shadow, &pins, &version, previous.as_deref(), &out),
+        Command::References(command) => references(command),
     }
+}
+
+fn references(command: ReferencesCommand) -> Result<()> {
+    match command {
+        ReferencesCommand::Check {
+            build,
+            ldraw,
+            shadow,
+            references,
+        } => {
+            let report =
+                references_check::check(&build, &Library::open(&ldraw)?, &Library::open(&shadow)?, &references)?;
+            references_check::write(&report, &build)?;
+            for (kind, outcome) in report
+                .shapes
+                .iter()
+                .map(|outcome| ("shape", outcome))
+                .chain(report.points.iter().map(|outcome| ("connection points", outcome)))
+            {
+                if !outcome.stale.is_empty() {
+                    eprintln!(
+                        "{}: {kind} reference stale, made from files changed since: {}",
+                        outcome.part,
+                        outcome.stale.join(", ")
+                    );
+                }
+                if let Some(problem) = &outcome.problem {
+                    eprintln!("{}: {kind}: {problem}", outcome.part);
+                }
+            }
+            for pair in &report.placements {
+                if let Some(problem) = &pair.problem {
+                    eprintln!("{}: {problem}", pair.name);
+                }
+            }
+            let (python, shapes) = report.made_by_python();
+            println!(
+                "{shapes} shapes, {} connection points and {} placements compared; {} stale; \
+                 {python} of {shapes} shape references made by the spikes' Python converter",
+                report.points.len(),
+                report.placements.len(),
+                report.stale_parts().len()
+            );
+            if report.fails() {
+                bail!("a part differs from its reference, or a placement is wrong");
+            }
+        }
+        ReferencesCommand::Remake {
+            ldraw,
+            shadow,
+            references,
+            parts,
+        } => {
+            let (library, shadow) = (Library::open(&ldraw)?, Library::open(&shadow)?);
+            for part in &parts {
+                let remade = references_check::remake(&library, &shadow, &references, part)?;
+                println!("{part}: remade its {}", remade.join(" and "));
+            }
+        }
+    }
+    Ok(())
 }
 
 fn package(
