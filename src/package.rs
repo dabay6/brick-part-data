@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, bail};
 
 pub mod colors;
+pub mod version;
 
 /// The file directly in `dir` whose name is `name`, case ignored, as LDraw matches names (CNV-3).
 ///
