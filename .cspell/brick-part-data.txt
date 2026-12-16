@@ -1,4 +1,5 @@
 autotests
+calicense
 ccal
 checksummed
 clippy

@@ -1,0 +1,164 @@
+//! LIC-2, LIC-3 and LIC-4: the credits name each source with its version, link and license and the
+//! files each license covers, list every author of every LDraw file used, and carry the trademark
+//! statement; the license texts come from the sources; the readme says what is where.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
+use std::path::Path;
+
+use brick_part_data::ldraw::library::Library;
+use brick_part_data::package::credits;
+use brick_part_data::package::index::{Build, Index, IndexPart};
+use brick_part_data::package::version::Version;
+use brick_part_data::sources::pins::{Pins, read_pins};
+use brick_part_data::tables::renames::{Rename, RenameKind};
+
+#[expect(dead_code, reason = "these tests write folders of files, never a zip archive")]
+mod common;
+use common::write_files;
+
+fn pins() -> Pins {
+    read_pins(&Path::new(env!("CARGO_MANIFEST_DIR")).join("sources/pins.json")).unwrap()
+}
+
+fn names(names: &[&str]) -> BTreeSet<String> {
+    names.iter().map(|name| (*name).to_owned()).collect()
+}
+
+/// A library with a redirect by Carol and the colors' file by LDraw.org, and a Shadow Library.
+fn sources(dir: &Path) {
+    write_files(
+        dir,
+        &[
+            (
+                "ldraw/parts/3001old.dat",
+                "0 ~Moved to 3001\n0 Author: Carol\n0 !LDRAW_ORG Part UPDATE 2026-08\n\
+                 0 !LICENSE Licensed under CC BY 2.0 and CC BY 4.0 : see CAreadme.txt\n\
+                 1 16 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat\n",
+            ),
+            ("ldraw/parts/3001.dat", "0 Brick  2 x  4\n0 Author: Alice\n"),
+            (
+                "ldraw/LDConfig.ldr",
+                "0 LDraw.org Configuration File\n0 Author: LDraw.org\n",
+            ),
+            ("ldraw/CAlicense4.txt", "Attribution 4.0 International\n"),
+            ("ldraw/calicense.TXT", "Attribution 2.0\n"),
+            ("shadow/LICENSE.md", "Attribution-ShareAlike 4.0 International\n"),
+        ],
+    );
+}
+
+fn index() -> Index {
+    let part = |name: &str, credits: Option<BTreeMap<String, BTreeSet<String>>>| IndexPart {
+        name: name.to_owned(),
+        kind: "plain".to_owned(),
+        description: String::new(),
+        category: String::new(),
+        credits,
+        shape: None,
+        connections: None,
+        grid: None,
+        missing: BTreeMap::new(),
+    };
+    Index {
+        format_version: 1,
+        version: "1.0.0".to_owned(),
+        build: Build::of_this_program(),
+        sources: pins(),
+        parts: vec![
+            part(
+                "3001",
+                Some(BTreeMap::from([("CC BY 4.0".to_owned(), names(&["Alice", "Bob"]))])),
+            ),
+            part(
+                "3002",
+                Some(BTreeMap::from([
+                    ("CC BY 2.0".to_owned(), names(&["Bob"])),
+                    ("CC BY 4.0".to_owned(), names(&["Bob"])),
+                ])),
+            ),
+            part("3003", None),
+        ],
+    }
+}
+
+fn rename(name: &str) -> Rename {
+    Rename {
+        name: name.to_owned(),
+        kind: RenameKind::Redirect,
+        to: "3001".to_owned(),
+        position: [0.0; 3],
+        rotation: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0],
+        color: None,
+    }
+}
+
+#[test]
+fn credits_every_author_of_the_shapes_the_rename_files_and_the_colors() {
+    let dir = tempfile::tempdir().unwrap();
+    sources(dir.path());
+    let ldraw = dir.path().join("ldraw");
+    let library = Library::open(&ldraw).unwrap();
+    let renames = [rename("3001old"), rename("gone")];
+    let authors = credits::authors(&index(), &library, &renames, &ldraw).unwrap();
+    assert_eq!(
+        authors,
+        BTreeMap::from([
+            ("CC BY 2.0".to_owned(), names(&["Bob", "Carol"])),
+            ("CC BY 4.0".to_owned(), names(&["Alice", "Bob", "Carol", "LDraw.org"])),
+        ])
+    );
+}
+
+#[test]
+fn the_credits_name_each_source_its_license_what_it_covers_and_every_author() {
+    let authors = BTreeMap::from([
+        ("CC BY 2.0".to_owned(), names(&["Bob"])),
+        ("CC BY 4.0".to_owned(), names(&["Alice", "Bob"])),
+    ]);
+    let text = credits::credits(&pins(), &authors);
+    for expected in [
+        "The LDraw Parts Library, https://library.ldraw.org, up to update 2026-11.",
+        "These licenses cover `shapes/`, `grids/`, `colors.json`,",
+        "https://github.com/RolandMelkert/LDCadShadowLibrary, commit 9b1131fb1991f8c0bfc072325e4e12f6271aba35 of",
+        "under CC BY-SA 4.0 (`licenses/CC-BY-SA-4.0.md`). This license covers `connections/` only.",
+        "downloaded on 2026-12-15: the",
+        "The data is sourced from Rebrickable",
+        "LEGO is a trademark of the LEGO Group, which does not sponsor, authorize or endorse this data.",
+        "### CC BY 2.0\n\n- Bob\n\n### CC BY 4.0\n\n- Alice\n- Bob\n",
+    ] {
+        assert!(text.contains(expected), "{expected}\n---\n{text}");
+    }
+}
+
+#[test]
+fn copies_the_license_texts_from_the_sources() {
+    let dir = tempfile::tempdir().unwrap();
+    sources(dir.path());
+    let out = dir.path().join("out");
+    credits::write_licenses(&dir.path().join("ldraw"), &dir.path().join("shadow"), &out).unwrap();
+    let read = |name: &str| fs::read_to_string(out.join("licenses").join(name)).unwrap();
+    assert_eq!(read("CC-BY-4.0.txt"), "Attribution 4.0 International\n");
+    assert_eq!(read("CC-BY-2.0.txt"), "Attribution 2.0\n");
+    assert_eq!(read("CC-BY-SA-4.0.md"), "Attribution-ShareAlike 4.0 International\n");
+    fs::remove_file(dir.path().join("shadow/LICENSE.md")).unwrap();
+    let error = credits::write_licenses(&dir.path().join("ldraw"), &dir.path().join("shadow"), &out).unwrap_err();
+    assert!(error.to_string().ends_with("has no LICENSE.md"), "{error}");
+}
+
+#[test]
+fn the_readme_says_what_is_where_and_which_license_covers_it() {
+    let dir = tempfile::tempdir().unwrap();
+    credits::write(dir.path(), Version::parse("1.2.3").unwrap(), &pins(), &BTreeMap::new()).unwrap();
+    let readme = fs::read_to_string(dir.path().join("README.md")).unwrap();
+    for expected in [
+        "# Part data 1.2.3\n",
+        "This is format version 1. A reader refuses an index whose `format_version` it does\nnot know.",
+        "- `shapes/<part>.glb`:",
+        "- `connections/`: CC BY-SA 4.0",
+        "- `catalog.json`: data sourced from Rebrickable",
+    ] {
+        assert!(readme.contains(expected), "{expected}\n---\n{readme}");
+    }
+    assert!(dir.path().join("CREDITS.md").is_file());
+}

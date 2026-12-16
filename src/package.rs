@@ -9,6 +9,7 @@ use anyhow::{Context, Result, bail};
 
 pub mod changes;
 pub mod colors;
+pub mod credits;
 pub mod index;
 pub mod version;
 

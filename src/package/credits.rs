@@ -1,0 +1,194 @@
+//! The credits, the readme and the license texts of a release: each source with its version, link and
+//! license, which license covers which file or folder, every author of every LDraw file used, and the
+//! trademark statement (LIC-2, LIC-3, LIC-4, PKG-2).
+
+use std::fmt::Write as _;
+use std::fs;
+use std::path::Path;
+
+use anyhow::{Context, Result};
+
+use crate::ldraw::file::Header;
+use crate::ldraw::library::Library;
+use crate::ldraw::resolve::{Credits, license_names};
+use crate::package::colors::CONFIG_FILE;
+use crate::package::find;
+use crate::package::index::{FORMAT_VERSION, Index};
+use crate::package::version::Version;
+use crate::sources::pins::Pins;
+use crate::tables::renames::Rename;
+
+/// The credits, inside the output folder.
+pub const CREDITS_FILE: &str = "CREDITS.md";
+/// The readme, inside the output folder.
+pub const README_FILE: &str = "README.md";
+/// The folder of license texts, inside the output folder.
+pub const LICENSES_FOLDER: &str = "licenses";
+/// The license texts the LDraw library holds, each with the name it is given in the licenses folder.
+const LDRAW_LICENSES: [(&str, &str); 2] = [("CAlicense4.txt", "CC-BY-4.0.txt"), ("CAlicense.txt", "CC-BY-2.0.txt")];
+/// The license text the Shadow Library holds, with the name it is given in the licenses folder.
+const SHADOW_LICENSE: (&str, &str) = ("LICENSE.md", "CC-BY-SA-4.0.md");
+/// The license the color table's file is credited under: it states none, and LIC-2 puts the LDraw
+/// files' data under CC BY 4.0 unless a file says CC BY 2.0.
+const CONFIG_LICENSE: &str = "CC BY 4.0";
+
+/// Copies the license texts from the LDraw library's folder, `ldraw`, and the Shadow Library's,
+/// `shadow`, into the licenses folder in `out`.
+///
+/// # Errors
+///
+/// Fails when a text is missing or cannot be copied.
+pub fn write_licenses(ldraw: &Path, shadow: &Path, out: &Path) -> Result<()> {
+    let folder = out.join(LICENSES_FOLDER);
+    fs::create_dir_all(&folder).with_context(|| format!("creating {}", folder.display()))?;
+    let texts = LDRAW_LICENSES.iter().map(|(from, to)| (ldraw, *from, *to)).chain([(
+        shadow,
+        SHADOW_LICENSE.0,
+        SHADOW_LICENSE.1,
+    )]);
+    for (dir, from, to) in texts {
+        let from = find(dir, from)?;
+        fs::copy(&from, folder.join(to)).with_context(|| format!("copying {}", from.display()))?;
+    }
+    Ok(())
+}
+
+/// The authors of every LDraw file used, under each license their files carry: the files each part's
+/// shape reaches, as the index gives them, each rename file still in the library, and the file that
+/// defines the colors, in the LDraw library's folder `ldraw`.
+///
+/// # Errors
+///
+/// Fails when a rename file or the colors' file cannot be read.
+pub fn authors(index: &Index, library: &Library, renames: &[Rename], ldraw: &Path) -> Result<Credits> {
+    let mut authors = Credits::new();
+    for credits in index.parts.iter().filter_map(|part| part.credits.as_ref()) {
+        for (license, names) in credits {
+            authors
+                .entry(license.clone())
+                .or_default()
+                .extend(names.iter().cloned());
+        }
+    }
+    for rename in renames {
+        let key = format!("{}.dat", rename.name);
+        if !library.contains(&key) {
+            continue;
+        }
+        let header = Header::read(&library.text(&key)?);
+        if !header.author.is_empty() {
+            for license in license_names(&header.license) {
+                authors.entry(license).or_default().insert(header.author.clone());
+            }
+        }
+    }
+    let path = find(ldraw, CONFIG_FILE)?;
+    let bytes = fs::read(&path).with_context(|| format!("reading {}", path.display()))?;
+    let header = Header::read(&String::from_utf8_lossy(&bytes));
+    if !header.author.is_empty() {
+        authors
+            .entry(CONFIG_LICENSE.to_owned())
+            .or_default()
+            .insert(header.author);
+    }
+    Ok(authors)
+}
+
+/// Writes the credits and the readme into `out`.
+///
+/// # Errors
+///
+/// Fails when a file cannot be written.
+pub fn write(out: &Path, version: Version, pins: &Pins, authors: &Credits) -> Result<()> {
+    for (name, text) in [(CREDITS_FILE, credits(pins, authors)), (README_FILE, readme(version))] {
+        let path = out.join(name);
+        fs::write(&path, text).with_context(|| format!("writing {}", path.display()))?;
+    }
+    Ok(())
+}
+
+/// The credits: each source with its version, link and license, which license covers which file or
+/// folder, the trademark statement, and every author by license (LIC-3, LIC-4).
+#[must_use]
+pub fn credits(pins: &Pins, authors: &Credits) -> String {
+    let mut text = String::from("# Credits\n\n");
+    text.push_str(
+        "This data was converted from the sources below by brick-part-data, \
+         https://github.com/dabay6/brick-part-data.\n\n## Sources and licenses\n\n",
+    );
+    let _ = writeln!(
+        text,
+        "- The LDraw Parts Library, https://library.ldraw.org, up to update {}. Each file is under CC BY \
+         4.0, CC BY 2.0, or both, as its header says (`licenses/CC-BY-4.0.txt`, \
+         `licenses/CC-BY-2.0.txt`). These licenses cover `shapes/`, `grids/`, `colors.json`, \
+         `renames.json`, `changes.json` and `index.json`. Each part's authors and licenses are in \
+         `index.json` and in its shape's copyright field.",
+        pins.ldraw.version
+    );
+    let _ = writeln!(
+        text,
+        "- The LDCad Shadow Library, https://github.com/RolandMelkert/LDCadShadowLibrary, commit {} of \
+         {}, under CC BY-SA 4.0 (`licenses/CC-BY-SA-4.0.md`). This license covers `connections/` only.",
+        pins.shadow.commit, pins.shadow.date
+    );
+    let _ = writeln!(
+        text,
+        "- Rebrickable's downloadable data, https://rebrickable.com/downloads/, downloaded on {}: the \
+         part and color numbers and their mappings in `catalog.json`. The data is sourced from \
+         Rebrickable, under its terms, https://rebrickable.com/terms/.",
+        pins.rebrickable.version
+    );
+    text.push_str(
+        "\n## Trademarks\n\nLEGO is a trademark of the LEGO Group, which does not sponsor, authorize or \
+         endorse this data.\n\n## Authors of the LDraw files\n\nThe authors of every LDraw file used, as \
+         the files' headers name them, under each license their files carry.\n",
+    );
+    for (license, names) in authors {
+        let _ = writeln!(text, "\n### {license}\n");
+        for name in names {
+            let _ = writeln!(text, "- {name}");
+        }
+    }
+    text
+}
+
+/// The readme: what is where in the release, which license covers each file and folder, and how a
+/// reader treats the format version (PKG-2).
+#[must_use]
+pub fn readme(version: Version) -> String {
+    format!(
+        "# Part data {version}
+
+Brick part shapes, connection points and solid grids, converted from openly licensed part libraries
+by brick-part-data, https://github.com/dabay6/brick-part-data. Lengths are in LDraw units (LDU): 1
+LDU is 0.4 mm. Every part's files are named by its LDraw file name without `.dat`, in lower case.
+
+This is format version {FORMAT_VERSION}. A reader refuses an index whose `format_version` it does
+not know.
+
+## What is where
+
+- `index.json`: the format version, what the build came from, and every part with its description,
+  its authors and licenses, each of its files with their checksums, and why it lacks any.
+- `shapes/<part>.glb`: each part's shape, a GLB that uses `EXT_meshopt_compression` and
+  `KHR_mesh_quantization`.
+- `connections/<part>.json`: each part's connection points, in the part's coordinates.
+- `grids/<part>.grid`: each part's solid grid of 1 LDU cubes: the center of its first cube as three
+  little-endian 32-bit integers, its size in cubes as three little-endian 32-bit unsigned integers,
+  then one bit a cube, from the lowest bit of each byte, x fastest, then y, then z.
+- `colors.json`: every LDraw color by number, with its color, edge color, alpha and finish.
+- `catalog.json`: Rebrickable's part and color numbers, each with the part or LDraw color it is.
+- `renames.json`: old LDraw names, each with the part it leads to and how that part is placed.
+- `changes.json`: what changed since the release before.
+- `CREDITS.md`: the sources, their licenses, and every author.
+- `licenses/`: the license texts.
+
+## Licenses
+
+- `shapes/`, `grids/`, `colors.json`, `renames.json`, `changes.json` and `index.json`: CC BY 4.0, or
+  CC BY 2.0, or both, as the LDraw files they come from are; `index.json` gives each part's.
+- `connections/`: CC BY-SA 4.0, as the LDCad Shadow Library is.
+- `catalog.json`: data sourced from Rebrickable, under its terms.
+"
+    )
+}
