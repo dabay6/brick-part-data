@@ -107,9 +107,11 @@ why. It fails only when `limits.json` sets a limit and the share is above it; `l
 until the first release's share is measured.
 
 To build a whole release in one run, from the folder holding the kept sources, as the sources release
-keeps them, and the pins file:
+keeps them, and the pins file, once the review page's viewer is bundled:
 
 ```sh
+npm ci
+npm run viewer
 cargo run --release -- build --sources <sources> --pins sources/pins.json --version 1.0.0 \
   --work <empty folder> --out <release>
 ```
@@ -118,7 +120,9 @@ It checks every source against its pins and the version against the release befo
 libraries into `<empty folder>`, runs each command above on every part, and packages the release into
 `<release>`, beside `run-report.json`: the sources, how many parts have each output, every part that
 failed one and why, what each check found set against the release before, the ten largest files, and
-the run's wall time, processor, threads and peak memory. Given the previous release's unpacked
+the run's wall time, processor, threads and peak memory; and `review.html`, a page to open by
+double-clicking that draws a sample of the parts, their connection points and their solid grids, for
+looking over before the release is published. Given the previous release's unpacked
 archive with `--previous`, it carries its renames forward and lists the changes since. It fails, once
 all is written, when a part differs from a reference that is not stale, a placement is wrong, or the
 share of overlapping pairs is above the limit.
