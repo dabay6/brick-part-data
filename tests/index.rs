@@ -103,6 +103,20 @@ fn records_the_commit_and_toolchain_the_program_was_built_from() {
 }
 
 #[test]
+fn records_whether_the_working_tree_has_uncommitted_changes() {
+    let status = Command::new("git")
+        .args(["status", "--porcelain"])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .unwrap();
+    assert_eq!(
+        index::Build::of_this_program().dirty,
+        Some(!status.stdout.is_empty()),
+        "a change outside src/ must reach the build's record too"
+    );
+}
+
+#[test]
 fn refuses_lists_that_do_not_hold_the_same_parts() {
     let dir = tempfile::tempdir().unwrap();
     let version = Version::parse("1.0.0").unwrap();
