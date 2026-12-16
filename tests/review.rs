@@ -1,0 +1,143 @@
+//! CHK-9: the review page is one HTML file holding each sampled part's shape, connection points and
+//! grid, the color table and the viewer, with all text from the sources escaped.
+
+use std::fs;
+use std::io::Read;
+use std::path::Path;
+
+use brick_part_data::checks::review::{self, REVIEW_FILE, base64, gzip, page, script_json};
+use brick_part_data::checks::sample::Sampled;
+use flate2::read::GzDecoder;
+use serde_json::{Value, json};
+
+#[expect(dead_code, reason = "these tests write folders of files, never a zip archive")]
+mod common;
+use common::write_files;
+
+/// A build of two parts: 3001 with a shape, connection points and a grid, and 3002, whose description
+/// holds markup, with a shape only.
+fn build(dir: &Path) {
+    let index = json!({ "parts": [
+        { "name": "3001", "description": "Brick  2 x  4", "category": "Brick",
+          "shape": { "file": "shapes/3001.glb" }, "connections": { "file": "connections/3001.json" },
+          "grid": { "file": "grids/3001.grid" } },
+        { "name": "3002", "description": "Brick </script><b>&", "category": "Brick",
+          "shape": { "file": "shapes/3002.glb" },
+          "missing": { "grid": "its grid has no solid cube" } },
+    ] });
+    let points = json!({ "points": [
+        { "type": "cyl", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0],
+          "values": { "gender": "M" } },
+    ] });
+    let colors = json!({ "colors": [ { "code": 4, "name": "Red", "value": "#B40000", "edge": "#333333",
+                                       "alpha": 255, "finish": "solid" } ] });
+    write_files(
+        dir,
+        &[
+            ("index.json", &index.to_string()),
+            ("colors.json", &colors.to_string()),
+            ("shapes/3001.glb", "glTF"),
+            ("shapes/3002.glb", "glTF2"),
+            ("connections/3001.json", &points.to_string()),
+            ("grids/3001.grid", "cubes"),
+        ],
+    );
+}
+
+fn sampled(name: &str, why: &str) -> Sampled {
+    Sampled {
+        name: name.to_owned(),
+        why: vec![why.to_owned()],
+    }
+}
+
+/// The JSON a page holds.
+fn data(page: &str) -> Value {
+    let (_, rest) = page
+        .split_once("<script type=\"application/json\" id=\"data\">")
+        .unwrap();
+    let (json, _) = rest.split_once("</script>").unwrap();
+    serde_json::from_str(json).unwrap()
+}
+
+#[test]
+fn writes_each_sampled_part_with_its_files_and_the_colors() {
+    let dir = tempfile::tempdir().unwrap();
+    build(dir.path());
+    let sample = [
+        sampled("3001", "picked at random"),
+        sampled("3002", "its grid is suspect"),
+    ];
+    let path = review::write(dir.path(), "1.0.0", &sample, "viewer();", dir.path()).unwrap();
+    assert_eq!(path, dir.path().join(REVIEW_FILE));
+    let page = fs::read_to_string(&path).unwrap();
+    assert!(page.starts_with("<!DOCTYPE html>\n"));
+    assert!(page.contains("<script>\nviewer();\n</script>"));
+    let data = data(&page);
+    assert_eq!(data["version"], "1.0.0");
+    assert_eq!(data["colors"][0]["code"], 4);
+    assert_eq!(
+        data["parts"][0],
+        json!({ "name": "3001", "description": "Brick  2 x  4", "category": "Brick",
+                "why": ["picked at random"], "missing": {},
+                "shape": base64(&gzip(b"glTF")), "grid": base64(&gzip(b"cubes")),
+                "points": [ { "type": "cyl", "position": [0.0, 0.0, 0.0],
+                              "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0],
+                              "values": { "gender": "M" } } ] })
+    );
+    assert_eq!(data["parts"][1]["points"], Value::Null);
+    assert_eq!(data["parts"][1]["grid"], Value::Null);
+    assert_eq!(data["parts"][1]["missing"]["grid"], "its grid has no solid cube");
+}
+
+#[test]
+fn escapes_the_sources_text_so_it_cannot_end_the_script() {
+    let dir = tempfile::tempdir().unwrap();
+    build(dir.path());
+    let path = review::write(dir.path(), "1.0.0", &[sampled("3002", "")], "", dir.path()).unwrap();
+    let page = fs::read_to_string(path).unwrap();
+    assert!(page.contains(r#""description":"Brick \u003c/script\u003e\u003cb\u003e\u0026""#));
+    assert!(!page.contains("</script><b>"));
+    assert_eq!(data(&page)["parts"][0]["description"], "Brick </script><b>&");
+    assert_eq!(script_json("\"a\u{2028}b\u{2029}\""), r#""a\u2028b\u2029""#);
+}
+
+#[test]
+fn refuses_a_part_not_in_the_index() {
+    let dir = tempfile::tempdir().unwrap();
+    build(dir.path());
+    let error = review::write(dir.path(), "1.0.0", &[sampled("9999", "")], "", dir.path()).unwrap_err();
+    assert_eq!(error.to_string(), "the sampled part 9999 is not in the index");
+}
+
+#[test]
+fn refuses_a_viewer_that_could_end_its_script_early() {
+    for viewer in ["a = '</SCRIPT>';", "a = '<!--';"] {
+        assert!(page("{}", viewer).is_err(), "{viewer}");
+    }
+    assert!(page("{}", "a = '<\\/script>';").is_ok());
+}
+
+#[test]
+fn gzips_what_gunzip_gives_back() {
+    let bytes: Vec<u8> = (0..10_000_u32).map(|at| u8::try_from(at % 7).unwrap()).collect();
+    let packed = gzip(&bytes);
+    assert!(packed.len() < bytes.len() / 10);
+    let mut unpacked = Vec::new();
+    GzDecoder::new(packed.as_slice()).read_to_end(&mut unpacked).unwrap();
+    assert_eq!(unpacked, bytes);
+}
+
+#[test]
+fn writes_base64_with_padding() {
+    for (bytes, text) in [
+        (&b""[..], ""),
+        (b"f", "Zg=="),
+        (b"fo", "Zm8="),
+        (b"foo", "Zm9v"),
+        (b"foobar", "Zm9vYmFy"),
+        (&[0xfb, 0xff], "+/8="),
+    ] {
+        assert_eq!(base64(bytes), text);
+    }
+}
