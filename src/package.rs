@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
 
+pub mod changes;
 pub mod colors;
 pub mod index;
 pub mod version;
