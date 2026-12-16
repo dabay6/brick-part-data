@@ -414,7 +414,7 @@ const MAIN_SHOWN = 71;
 const SEE_THROUGH = 0.2;
 /** The most cubes of a grid drawn at once. */
 const MOST_CUBES = 300_000;
-/** The color of a connection point by its gender, and of one with none. */
+/** The color of a connection point by its gender. */
 const GENDERS: Record<string, number> = { M: 0xd01012, F: 0x1060d0 };
 /** The color of a connection point with no gender. */
 const NO_GENDER = 0x10a040;
@@ -1027,8 +1027,9 @@ pub const CHANGED: usize = 40;
 /// How many parts each of the run report's lists adds, at most.
 pub const LISTED: usize = 20;
 
-/// Why a part is in the sample: one of these, or several.
 pub mod why {
+    //! Why a part is in the sample: one of these, or several.
+
     /// The part is on a reference list (CHK-2, CHK-5).
     pub const REFERENCE: &str = "on a reference list";
     /// The part was picked at random.
@@ -1774,11 +1775,14 @@ use brick_part_data::connections::convert::{self as connections_convert, NO_POIN
     /// Build a release from the kept sources: check them against their pins, unpack them, run every
     /// step and check, package the release, and write the run report beside it. Fails, once all is
     /// written, when a part differs from a reference that is not stale, a placement is wrong, or the
+    /// share of overlapping pairs is above the committed limit.
+    Build(BuildArgs),
 =======
     /// Build a release from the kept sources: check them against their pins, unpack them, run every
     /// step and check, package the release, and write the run report and the review page beside it.
-    /// Fails, once all is
-    /// written, when a part differs from a reference that is not stale, a placement is wrong, or the
+    /// Fails, once all is written, when a part differs from a reference that is not stale, a
+    /// placement is wrong, or the share of overlapping pairs is above the committed limit.
+    Build(BuildArgs),
 >>>>>>> replace
 <<<<<<< find
     limits: PathBuf,
