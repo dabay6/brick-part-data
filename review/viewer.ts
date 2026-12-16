@@ -275,6 +275,9 @@ function gridSwitch(header: HTMLElement, packed: string, showing: number): void 
       return made;
     });
     void cubes.then((made) => {
+      if (showing !== shows) {
+        return;
+      }
       made.visible = toggle.checked;
       seeThrough(shown, toggle.checked);
     });
