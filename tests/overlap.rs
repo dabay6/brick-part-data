@@ -94,3 +94,15 @@ fn a_turned_part_is_compared_in_its_turned_place() {
     assert_eq!(shared(&cube, &rod, &turned), 1);
     assert_eq!(shared(&rod, &cube, &turned), 0);
 }
+
+#[test]
+fn a_sheared_or_scaled_placement_does_not_line_up() {
+    let sheared = [1.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0];
+    assert_eq!(align(&at([0.0; 3], IDENTITY), &at([0.0; 3], sheared)), None);
+    assert_eq!(align(&at([0.0; 3], sheared), &at([0.0; 3], sheared)), None);
+    let doubled = [2.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 2.0];
+    let halved = [0.5, 0.0, 0.0, 0.0, 0.5, 0.0, 0.0, 0.0, 0.5];
+    assert_eq!(align(&at([0.0; 3], doubled), &at([0.0; 3], halved)), None);
+    let flat = [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0];
+    assert_eq!(align(&at([0.0; 3], IDENTITY), &at([0.0; 3], flat)), None);
+}

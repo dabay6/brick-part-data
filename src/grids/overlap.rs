@@ -34,19 +34,29 @@ pub struct Aligned {
 
 /// How B's cubes fall on A's, when A is placed at `a` and B at `b`, or `None` when the two grids do
 /// not line up: an entry of A's rotation undone and B's applied is more than `TURN_TOLERANCE` from
-/// 0, 1 or -1, or B's position less A's, turned into A's axes, is more than `SHIFT_TOLERANCE` from
+/// 0, 1 or -1, the entries so rounded are not a combination of quarter turns (one 1 or -1 in each
+/// row and column) or A's rotation undone and its own applied is not the identity (A is sheared or
+/// scaled), or B's position less A's, turned into A's axes, is more than `SHIFT_TOLERANCE` from
 /// whole LDU.
 #[must_use]
 pub fn align(a: &Placement, b: &Placement) -> Option<Aligned> {
     let undo = |row: usize, column: [f64; 3]| (0..3).map(|k| a.rotation[3 * k + row] * column[k]).sum::<f64>();
     let column = |matrix: &[f64; 9], c: usize| [matrix[c], matrix[3 + c], matrix[6 + c]];
-    let mut turn = [0; 9];
-    for row in 0..3 {
-        for c in 0..3 {
-            turn[3 * row + c] = whole(undo(row, column(&b.rotation, c)), TURN_TOLERANCE)?;
+    let turned = |matrix: &[f64; 9]| -> Option<[i32; 9]> {
+        let mut turn = [0; 9];
+        for row in 0..3 {
+            for c in 0..3 {
+                turn[3 * row + c] = whole(undo(row, column(matrix, c)), TURN_TOLERANCE)?;
+            }
         }
-    }
-    if turn.iter().any(|entry| entry.abs() > 1) {
+        Some(turn)
+    };
+    let turn = turned(&b.rotation)?;
+    let quarter_turns = (0..3).all(|i| {
+        (0..3).map(|k| turn[3 * i + k].abs()).sum::<i32>() == 1
+            && (0..3).map(|k| turn[3 * k + i].abs()).sum::<i32>() == 1
+    });
+    if !quarter_turns || turned(&a.rotation)? != [1, 0, 0, 0, 1, 0, 0, 0, 1] {
         return None;
     }
     let apart = [0, 1, 2].map(|axis| b.position[axis] - a.position[axis]);
