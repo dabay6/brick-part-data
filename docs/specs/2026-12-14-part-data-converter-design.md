@@ -593,3 +593,24 @@ spec turns those spikes into a tool that can be kept.
   by CHK-7, starting from the 13 the overlap spike used where they are still published.
 - How the reference meshes and points for CHK-2 and CHK-5 are stored in the repository, with the
   credits their LDraw files need.
+
+## Amendments
+
+### 2026-12-16: Suspect grids marked in the index
+
+Release 1.0.0 published 85 suspect grids (OUT-5a). The owner reviewed the 20 in its review sample,
+and most were real shapes: thin parts such as hoses and springs, open shapes such as an open
+staircase, and assemblies whose parts barely touch. So they stay published. But only the run report
+says which grids are suspect, and the run report is not in the archive (PKG-2): an app holding only
+the archive cannot tell a suspect grid from any other, and cannot choose to trust it less.
+
+- **OUT-8** The index marks each published grid as suspect or not: every part's grid entry holds
+  `suspect`, `true` when the grid is suspect under OUT-5a and `false` otherwise, beside its file and
+  checksums. A part with no grid has no entry to mark, as before. The run report still lists the
+  suspect grids, and the review sample still takes them (CHK-9). The archive's readme says what the
+  field means.
+- **OUT-9** Marking suspect grids does not change the format version (OUT-1): the field is added, a
+  format 1 reader that does not know it reads every file as before, and no field it reads changes
+  name or meaning. It changes no content checksum (OUT-2a) either, so the change list (PKG-4) does
+  not list a part as changed for it. The first release with the field is a PATCH release (PKG-3),
+  1.0.1, since only the converter changed.
