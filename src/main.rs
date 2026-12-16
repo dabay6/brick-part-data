@@ -9,6 +9,8 @@ use anyhow::{Context, Result};
 use brick_part_data::connections::convert::{self as connections_convert, NO_POINTS};
 use brick_part_data::grids::convert as grids_convert;
 use brick_part_data::ldraw::library::Library;
+use brick_part_data::package::version::{self, Version};
+use brick_part_data::package::{archive as release, changes, colors, credits, index};
 use brick_part_data::shapes::convert;
 use brick_part_data::sources::archive::{self, Limits};
 use brick_part_data::sources::pins::{self, PinInputs};
@@ -88,6 +90,31 @@ enum Command {
         #[arg(long)]
         previous: Option<PathBuf>,
         /// The folder to write the tables into.
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// Package a build as a release: write its index, color table, change list, credits, readme and
+    /// license texts into the build's folder, then the archive and its `SHA256SUMS`.
+    Package {
+        /// The folder the shapes, connections, grids and tables commands wrote into.
+        #[arg(long)]
+        build: PathBuf,
+        /// The unpacked LDraw library: the folder holding `parts` and `p`.
+        #[arg(long)]
+        ldraw: PathBuf,
+        /// The unpacked Shadow Library: the folder holding its `parts` and `p`.
+        #[arg(long)]
+        shadow: PathBuf,
+        /// The pins file of the sources the build read.
+        #[arg(long)]
+        pins: PathBuf,
+        /// The release version, MAJOR.MINOR.PATCH.
+        #[arg(long)]
+        version: String,
+        /// The index of the release before this one; none for the first release.
+        #[arg(long)]
+        previous: Option<PathBuf>,
+        /// The folder to write the archive and its `SHA256SUMS` into.
         #[arg(long)]
         out: PathBuf,
     },
@@ -180,7 +207,68 @@ fn run(cli: Cli) -> Result<()> {
             previous,
             out,
         } => tables(&ldraw, &rebrickable, &shapes, previous.as_deref(), &out),
+        Command::Package {
+            build,
+            ldraw,
+            shadow,
+            pins,
+            version,
+            previous,
+            out,
+        } => package(&build, &ldraw, &shadow, &pins, &version, previous.as_deref(), &out),
     }
+}
+
+fn package(
+    build: &Path,
+    ldraw: &Path,
+    shadow: &Path,
+    pins_file: &Path,
+    version: &str,
+    previous: Option<&Path>,
+    out: &Path,
+) -> Result<()> {
+    let version = Version::parse(version)?;
+    let pins = pins::read_pins(pins_file)?;
+    let previous = previous.map(index::read_previous).transpose()?;
+    let before = match &previous {
+        Some(previous) => Some(version::Previous {
+            version: Version::parse(&previous.version)?,
+            sources_changed: previous.sources_differ(&pins)?,
+        }),
+        None => None,
+    };
+    version::check(version, index::FORMAT_VERSION, before)?;
+    let index = index::build(build, version, &pins)?;
+    let renames = renames::read(&build.join(renames::RENAMES_FILE))?;
+    let dropped = changes::read_dropped(&build.join(renames::REPORT_FILE))?;
+    let changes = changes::compare(previous.as_ref(), &index, &renames, &dropped);
+    let authors = credits::authors(&index, &Library::open(ldraw)?, &renames, ldraw)?;
+    index::write(&index, build)?;
+    colors::write(&colors::read(ldraw)?, build)?;
+    changes::write(&changes, build)?;
+    credits::write_licenses(ldraw, shadow, build)?;
+    credits::write(build, version, &pins, &authors)?;
+    let archive = release::write(build, version, out)?;
+    match &changes.previous {
+        Some(before) => println!(
+            "{} parts; since {before}: {} added, {} removed, {} renamed, {} changed, {} renames dropped",
+            index.parts.len(),
+            changes.added.len(),
+            changes.removed.len(),
+            changes.renamed.len(),
+            changes.changed.len(),
+            changes.dropped_renames.len()
+        ),
+        None => println!("{} parts; the first release", index.parts.len()),
+    }
+    println!(
+        "{}: {} files, SHA-256 {}",
+        archive.path.display(),
+        archive.files,
+        archive.sha256
+    );
+    Ok(())
 }
 
 fn tables(ldraw: &Path, rebrickable: &Path, shapes: &Path, previous: Option<&Path>, out: &Path) -> Result<()> {
