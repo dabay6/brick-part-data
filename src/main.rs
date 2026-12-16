@@ -5,8 +5,10 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::time::Instant;
 
 use anyhow::{Context, Result, bail};
+use brick_part_data::checks::report::{self as run_report, Run};
 use brick_part_data::checks::{overlap, results};
 use brick_part_data::connections::convert::{self as connections_convert, NO_POINTS};
 use brick_part_data::grids::convert as grids_convert;
@@ -16,9 +18,9 @@ use brick_part_data::package::{archive as release, changes, colors, credits, ind
 use brick_part_data::references::check as references_check;
 use brick_part_data::shapes::convert;
 use brick_part_data::sources::archive::{self, Limits};
-use brick_part_data::sources::pins::{self, PinInputs};
+use brick_part_data::sources::pins::{self, PinInputs, Pins};
 use brick_part_data::tables::{catalog, renames};
-use clap::{Parser, Subcommand};
+use clap::{Args, Parser, Subcommand};
 
 #[derive(Parser)]
 #[command(version, about)]
@@ -140,6 +142,40 @@ enum Command {
         #[arg(long, default_value = overlap::LIMITS_FILE)]
         limits: PathBuf,
     },
+    /// Build a release from the kept sources: check them against their pins, unpack them, run every
+    /// step and check, package the release, and write the run report beside it. Fails, once all is
+    /// written, when a part differs from a reference that is not stale, a placement is wrong, or the
+    /// share of overlapping pairs is above the committed limit.
+    Build(BuildArgs),
+}
+
+#[derive(Args)]
+struct BuildArgs {
+    /// The folder holding the kept sources, as the sources release keeps them.
+    #[arg(long)]
+    sources: PathBuf,
+    /// The pins file of those sources.
+    #[arg(long)]
+    pins: PathBuf,
+    /// The release version, MAJOR.MINOR.PATCH.
+    #[arg(long)]
+    version: String,
+    /// The unpacked archive of the release before this one: the folder holding its index and renames
+    /// table. None for the first release.
+    #[arg(long)]
+    previous: Option<PathBuf>,
+    /// The folder of references.
+    #[arg(long, default_value = "references")]
+    references: PathBuf,
+    /// The committed limits.
+    #[arg(long, default_value = overlap::LIMITS_FILE)]
+    limits: PathBuf,
+    /// A missing or empty folder to unpack the sources and build the parts in.
+    #[arg(long)]
+    work: PathBuf,
+    /// The folder to write the archive, its `SHA256SUMS` and the run report into.
+    #[arg(long)]
+    out: PathBuf,
 }
 
 #[derive(Subcommand)]
@@ -287,11 +323,95 @@ fn run(cli: Cli) -> Result<()> {
             }
             Ok(())
         }
+        Command::Build(args) => build_release(&args),
     }
 }
 
 /// Why the build fails when the overlap check does (RUN-2).
 const ABOVE_LIMIT: &str = "the share of checked pairs that share a cube is above the committed limit";
+/// Why the build fails when the reference checks do (RUN-2).
+const DIFFERS: &str = "a part differs from its reference, or a placement is wrong";
+
+fn build_release(args: &BuildArgs) -> Result<()> {
+    let started = Instant::now();
+    let pins = pins::read_pins(&args.pins)?;
+    pins.verify(&args.sources)?;
+    let previous_index = args.previous.as_ref().map(|folder| folder.join(index::INDEX_FILE));
+    let previous = previous_index.as_deref().map(index::read_previous).transpose()?;
+    release_version(&args.version, &pins, previous.as_ref())?;
+    if args.work.exists() && fs::read_dir(&args.work)?.next().is_some() {
+        bail!("{} is not empty", args.work.display());
+    }
+    let library = args.work.join("library");
+    archive::unpack_zip(&args.sources.join(pins::LDRAW_FILE), &library, Limits::SOURCES)?;
+    let shadow_folder = args.work.join("shadow");
+    archive::unpack_zip(&args.sources.join(pins::SHADOW_FILE), &shadow_folder, Limits::SOURCES)?;
+    let (ldraw, shadow) = (library.join("ldraw"), only_folder(&shadow_folder)?);
+    let build = args.work.join("build");
+    shapes(&ldraw, &build, &[])?;
+    connections(&ldraw, &shadow, &args.pins, &build, &[])?;
+    grids(&ldraw, &build, &[])?;
+    let previous_renames = args.previous.as_ref().map(|folder| folder.join(renames::RENAMES_FILE));
+    let shape_list = build.join(convert::LIST_FILE);
+    tables(&ldraw, &args.sources, &shape_list, previous_renames.as_deref(), &build)?;
+    let references = references_check(&build, &ldraw, &shadow, &args.references)?;
+    let overlap = overlap_check(&build, &args.sources, &args.pins, &args.limits)?;
+    package(
+        &build,
+        &ldraw,
+        &shadow,
+        &args.pins,
+        &args.version,
+        previous_index.as_deref(),
+        &args.out,
+    )?;
+    let report = run_report::build(&build, previous.as_ref(), Run::measure(started))?;
+    run_report::write(&report, &args.out)?;
+    println!(
+        "{}: built in {:.0} s on {} threads, at most {}; the run report is {}",
+        report.version,
+        report.run.seconds,
+        report.run.threads,
+        report.run.peak_memory_bytes.map_or_else(
+            || "an unknown amount of memory".to_owned(),
+            |bytes| format!("{} MB", bytes / 1_000_000)
+        ),
+        args.out.join(run_report::REPORT_FILE).display()
+    );
+    let failures: Vec<&str> = [(references.fails(), DIFFERS), (overlap.fails(), ABOVE_LIMIT)]
+        .into_iter()
+        .filter_map(|(fails, why)| fails.then_some(why))
+        .collect();
+    if !failures.is_empty() {
+        bail!("the build fails: {}", failures.join("; "));
+    }
+    Ok(())
+}
+
+/// The one folder an archive unpacked into `dir`, as GitHub's archive of a commit holds its files.
+fn only_folder(dir: &Path) -> Result<PathBuf> {
+    let entries: Vec<fs::DirEntry> = fs::read_dir(dir)
+        .with_context(|| format!("reading {}", dir.display()))?
+        .collect::<std::io::Result<_>>()?;
+    match entries.as_slice() {
+        [entry] if entry.file_type()?.is_dir() => Ok(entry.path()),
+        _ => bail!("{} holds more than one folder", dir.display()),
+    }
+}
+
+/// The release version, checked to follow the release before, whose index is `previous` (PKG-3).
+fn release_version(version: &str, pins: &Pins, previous: Option<&index::Previous>) -> Result<Version> {
+    let version = Version::parse(version)?;
+    let before = match previous {
+        Some(previous) => Some(version::Previous {
+            version: Version::parse(&previous.version)?,
+            sources_changed: previous.sources_differ(pins)?,
+        }),
+        None => None,
+    };
+    version::check(version, index::FORMAT_VERSION, before)?;
+    Ok(version)
+}
 
 fn overlap_check(build: &Path, models: &Path, pins_file: &Path, limits: &Path) -> Result<overlap::Report> {
     let names: Vec<String> = pins::read_pins(pins_file)?
@@ -331,41 +451,8 @@ fn references(command: ReferencesCommand) -> Result<()> {
             shadow,
             references,
         } => {
-            let report =
-                references_check::check(&build, &Library::open(&ldraw)?, &Library::open(&shadow)?, &references)?;
-            references_check::write(&report, &build)?;
-            for (kind, outcome) in report
-                .shapes
-                .iter()
-                .map(|outcome| ("shape", outcome))
-                .chain(report.points.iter().map(|outcome| ("connection points", outcome)))
-            {
-                if !outcome.stale.is_empty() {
-                    eprintln!(
-                        "{}: {kind} reference stale, made from files changed since: {}",
-                        outcome.part,
-                        outcome.stale.join(", ")
-                    );
-                }
-                if let Some(problem) = &outcome.problem {
-                    eprintln!("{}: {kind}: {problem}", outcome.part);
-                }
-            }
-            for pair in &report.placements {
-                if let Some(problem) = &pair.problem {
-                    eprintln!("{}: {problem}", pair.name);
-                }
-            }
-            let (python, shapes) = report.made_by_python();
-            println!(
-                "{shapes} shapes, {} connection points and {} placements compared; {} stale; \
-                 {python} of {shapes} shape references made by the spikes' Python converter",
-                report.points.len(),
-                report.placements.len(),
-                report.stale_parts().len()
-            );
-            if report.fails() {
-                bail!("a part differs from its reference, or a placement is wrong");
+            if references_check(&build, &ldraw, &shadow, &references)?.fails() {
+                bail!("{DIFFERS}");
             }
         }
         ReferencesCommand::Remake {
@@ -384,6 +471,42 @@ fn references(command: ReferencesCommand) -> Result<()> {
     Ok(())
 }
 
+fn references_check(build: &Path, ldraw: &Path, shadow: &Path, references: &Path) -> Result<references_check::Report> {
+    let report = references_check::check(build, &Library::open(ldraw)?, &Library::open(shadow)?, references)?;
+    references_check::write(&report, build)?;
+    for (kind, outcome) in report
+        .shapes
+        .iter()
+        .map(|outcome| ("shape", outcome))
+        .chain(report.points.iter().map(|outcome| ("connection points", outcome)))
+    {
+        if !outcome.stale.is_empty() {
+            eprintln!(
+                "{}: {kind} reference stale, made from files changed since: {}",
+                outcome.part,
+                outcome.stale.join(", ")
+            );
+        }
+        if let Some(problem) = &outcome.problem {
+            eprintln!("{}: {kind}: {problem}", outcome.part);
+        }
+    }
+    for pair in &report.placements {
+        if let Some(problem) = &pair.problem {
+            eprintln!("{}: {problem}", pair.name);
+        }
+    }
+    let (python, shapes) = report.made_by_python();
+    println!(
+        "{shapes} shapes, {} connection points and {} placements compared; {} stale; \
+         {python} of {shapes} shape references made by the spikes' Python converter",
+        report.points.len(),
+        report.placements.len(),
+        report.stale_parts().len()
+    );
+    Ok(report)
+}
+
 fn package(
     build: &Path,
     ldraw: &Path,
@@ -393,17 +516,9 @@ fn package(
     previous: Option<&Path>,
     out: &Path,
 ) -> Result<()> {
-    let version = Version::parse(version)?;
     let pins = pins::read_pins(pins_file)?;
     let previous = previous.map(index::read_previous).transpose()?;
-    let before = match &previous {
-        Some(previous) => Some(version::Previous {
-            version: Version::parse(&previous.version)?,
-            sources_changed: previous.sources_differ(&pins)?,
-        }),
-        None => None,
-    };
-    version::check(version, index::FORMAT_VERSION, before)?;
+    let version = release_version(version, &pins, previous.as_ref())?;
     let index = index::build(build, version, &pins, results::read(build)?)?;
     let renames = renames::read(&build.join(renames::RENAMES_FILE))?;
     let dropped = changes::read_dropped(&build.join(renames::REPORT_FILE))?;

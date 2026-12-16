@@ -1,0 +1,235 @@
+//! RUN-1, RUN-2 and RUN-3: the build command makes a release from the kept sources in one run, writes
+//! the run report beside its archive, and fails only once all is written, when a reference check or
+//! the overlap check fails; it refuses sources that do not match their pins before any work.
+
+use std::fs;
+use std::path::Path;
+use std::process::{Command, Output};
+
+use brick_part_data::sources::pins::{sha256_bytes, sha256_file};
+use serde_json::{Value, json};
+
+#[expect(dead_code, reason = "these tests write no link into an archive")]
+mod common;
+use common::{Entry, write_files, write_gz, write_zip};
+
+const IDENTITY: &str = "1 0 0 0 1 0 0 0 1";
+const REBRICKABLE: [&str; 5] = [
+    "parts.csv.gz",
+    "colors.csv.gz",
+    "part_mappings.csv.gz",
+    "color_mappings.csv.gz",
+    "part_relationships.csv.gz",
+];
+
+/// The faces of a closed box from `low` to `high`, as LDraw quads.
+fn cuboid(low: [i32; 3], high: [i32; 3]) -> String {
+    let [x0, y0, z0] = low;
+    let [x1, y1, z1] = high;
+    [
+        format!("4 16 {x0} {y1} {z0} {x1} {y1} {z0} {x1} {y1} {z1} {x0} {y1} {z1}"),
+        format!("4 16 {x0} {y0} {z0} {x0} {y1} {z0} {x0} {y1} {z1} {x0} {y0} {z1}"),
+        format!("4 16 {x1} {y0} {z0} {x1} {y1} {z0} {x1} {y1} {z1} {x1} {y0} {z1}"),
+        format!("4 16 {x0} {y0} {z0} {x1} {y0} {z0} {x1} {y1} {z0} {x0} {y1} {z0}"),
+        format!("4 16 {x0} {y0} {z1} {x1} {y0} {z1} {x1} {y1} {z1} {x0} {y1} {z1}"),
+        format!("4 16 {x0} {y0} {z0} {x1} {y0} {z0} {x1} {y0} {z1} {x0} {y0} {z1}"),
+    ]
+    .join("\n")
+        + "\n"
+}
+
+/// The 1x2 brick's file.
+fn small() -> String {
+    part("Brick  1 x  2", &cuboid([-20, 0, -10], [20, 24, 10]))
+}
+
+fn part(description: &str, body: &str) -> String {
+    format!(
+        "0 {description}\n0 Author: Alice\n0 !LDRAW_ORG Part UPDATE 2026-08\n\
+         0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt\n0 BFC CERTIFY CCW\n{body}"
+    )
+}
+
+/// The kept sources in `dir/sources`, as a sources release keeps them, with their pins: an LDraw
+/// library of a 2x2 brick, a 1x2 brick and a redirect to the 2x2; a Shadow Library that gives the
+/// 2x2 a stud; Rebrickable's files; and a set model that stacks two 2x2 bricks, one through the
+/// redirect, and puts the 1x2 inside the lower one. Also empty references and no limit.
+fn sources(dir: &Path) {
+    let sources = dir.join("sources");
+    fs::create_dir_all(&sources).unwrap();
+    let brick = part("Brick  2 x  2", &cuboid([-20, 0, -20], [20, 24, 20]));
+    let small = small();
+    let moved = part("~Moved to 3003", &format!("1 16 0 0 0 {IDENTITY} 3003.dat\n"));
+    write_zip(
+        &sources.join("complete.zip"),
+        &[
+            Entry::File("ldraw/parts/3003.dat", brick.as_bytes()),
+            Entry::File("ldraw/parts/3004.dat", small.as_bytes()),
+            Entry::File("ldraw/parts/3003old.dat", moved.as_bytes()),
+            Entry::Folder("ldraw/p/"),
+            Entry::File(
+                "ldraw/LDConfig.ldr",
+                b"0 LDraw.org Configuration File\n0 !COLOUR Red CODE 4 VALUE #B40000 EDGE #333333\n",
+            ),
+            Entry::File("ldraw/CAlicense.txt", b"Attribution 2.0\n"),
+            Entry::File("ldraw/CAlicense4.txt", b"Attribution 4.0 International\n"),
+        ],
+    );
+    write_zip(
+        &sources.join("shadow-library.zip"),
+        &[
+            Entry::File(
+                "LDCadShadowLibrary-abc/parts/3003.dat",
+                b"0 !LDCAD SNAP_CYL [gender=M] [pos=0 0 0]\n",
+            ),
+            Entry::File(
+                "LDCadShadowLibrary-abc/LICENSE.md",
+                b"Attribution-ShareAlike 4.0 International\n",
+            ),
+        ],
+    );
+    let texts = [
+        "part_num,name\n3003,Brick 2 x 2\n3004,Brick 1 x 2\n",
+        "id,name\n4,Red\n",
+        "part_num,ext_system,ext_id,is_export_id\n3003,LD,3003old,True\n",
+        "id,ext_system,ext_id,is_export_id\n4,LD,4,True\n",
+        "rel_type,child_part_num,parent_part_num\n",
+    ];
+    for (name, text) in REBRICKABLE.iter().zip(texts) {
+        write_gz(&sources.join(name), text);
+    }
+    let model = format!(
+        "0 A model\n1 4 0 0 0 {IDENTITY} 3003.dat\n1 4 0 -24 0 {IDENTITY} 3003old.dat\n\
+         1 4 0 0 0 {IDENTITY} 3004.dat\n"
+    );
+    write_files(
+        dir,
+        &[
+            ("sources/model.ldr", &model),
+            ("references/placements.json", r#"{ "pairs": [] }"#),
+            ("limits.json", r#"{ "overlap_percent": null }"#),
+        ],
+    );
+    fs::create_dir_all(dir.join("references/shapes")).unwrap();
+    fs::create_dir_all(dir.join("references/points")).unwrap();
+    let pinned = |name: &str| json!({ "name": name, "sha256": sha256_file(&sources.join(name)).unwrap() });
+    let pins = json!({
+        "release": "sources-2026-12-15-1",
+        "ldraw": { "version": "2026-11", "files": [pinned("complete.zip")] },
+        "shadow": { "commit": "abc", "date": "2026-09-10", "covers": "2026-08", "files": [pinned("shadow-library.zip")] },
+        "rebrickable": { "version": "2026-12-15", "files": REBRICKABLE.map(pinned) },
+        "models": { "version": "2026-12-15", "files": [pinned("model.ldr")] },
+    });
+    write_files(dir, &[("pins.json", &pins.to_string())]);
+}
+
+fn build(dir: &Path, version: &str) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_brick-part-data"))
+        .args([
+            "build",
+            "--sources",
+            "sources",
+            "--pins",
+            "pins.json",
+            "--version",
+            version,
+        ])
+        .args(["--work", "work", "--out", "release"])
+        .current_dir(dir)
+        .env("RAYON_NUM_THREADS", "2")
+        .output()
+        .unwrap()
+}
+
+fn json(path: &Path) -> Value {
+    serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap()
+}
+
+#[test]
+fn builds_a_release_and_its_run_report_from_the_kept_sources() {
+    let dir = tempfile::tempdir().unwrap();
+    sources(dir.path());
+    let output = build(dir.path(), "1.0.0");
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    let release = dir.path().join("release");
+    for file in ["part-data-1.0.0.zip", "SHA256SUMS", "run-report.json"] {
+        assert!(release.join(file).is_file(), "{file}");
+    }
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        stdout.contains(
+            "1 models: 1 of 3 pairs checked share a cube, 33.33%; 0 pairs and 0 parts skipped; no limit yet\n"
+        ),
+        "{stdout}"
+    );
+    assert!(stdout.contains("1.0.0: built in "), "{stdout}");
+    let index = json(&dir.path().join("work/build/index.json"));
+    assert_eq!(index["checks"]["overlap"]["checked"], 3);
+    assert_eq!(
+        index["checks"]["overlap"]["overlapping"],
+        json!([ { "model": "model.ldr", "parts": ["3003", "3004"], "pairs": 1 } ])
+    );
+    assert_eq!(
+        index["checks"]["coverage"],
+        json!({ "percent": 100.0, "reached": 2, "parts": 2 })
+    );
+    let report = json(&release.join("run-report.json"));
+    assert_eq!(report["version"], "1.0.0");
+    assert_eq!(
+        report["counts"],
+        json!({ "parts": 2, "shapes": 2, "connections": 1, "grids": 2 })
+    );
+    assert_eq!(report["failed"], json!([]));
+    assert_eq!(report["overlap"]["percent"], index["checks"]["overlap"]["percent"]);
+    assert_eq!(report["run"]["threads"], 2);
+    assert!(report["run"]["seconds"].as_f64().unwrap() > 0.0);
+}
+
+#[test]
+fn fails_once_all_is_written_when_a_check_fails() {
+    let dir = tempfile::tempdir().unwrap();
+    sources(dir.path());
+    let reference = json!({ "part": "3004", "made_by": "a test", "credits": {}, "triangles": [],
+                            "ldraw": { "3004.dat": sha256_bytes(small().as_bytes()) } });
+    write_files(
+        dir.path(),
+        &[
+            ("limits.json", r#"{ "overlap_percent": 30.0 }"#),
+            ("references/shapes/3004.json", &reference.to_string()),
+        ],
+    );
+    let output = build(dir.path(), "1.0.0");
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains(
+            "the build fails: a part differs from its reference, or a placement is wrong; the share of checked \
+             pairs that share a cube is above the committed limit"
+        ),
+        "{stderr}"
+    );
+    let release = dir.path().join("release");
+    assert!(release.join("part-data-1.0.0.zip").is_file());
+    assert_eq!(json(&release.join("run-report.json"))["overlap"]["limit"], 30.0);
+}
+
+#[test]
+fn refuses_before_any_work_sources_that_do_not_match_their_pins() {
+    let dir = tempfile::tempdir().unwrap();
+    sources(dir.path());
+    write_files(dir.path(), &[("sources/model.ldr", "0 Changed\n")]);
+    let output = build(dir.path(), "1.0.0");
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("the sources do not match their pins"));
+    assert!(!dir.path().join("work").exists());
+}
+
+#[test]
+fn refuses_before_any_work_a_version_out_of_order() {
+    let dir = tempfile::tempdir().unwrap();
+    sources(dir.path());
+    let output = build(dir.path(), "1.1.0");
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("version 1.1.0: "));
+    assert!(!dir.path().join("work").exists());
+}

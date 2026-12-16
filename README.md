@@ -7,8 +7,9 @@ The converter is being built. So far it keeps an exact copy of every source it r
 LDraw's plain parts and plain assemblies into GLB shapes, each checked against the LDraw files it
 came from, gathers their connection points from the LDCad Shadow Library, fills each shape into a
 solid grid for telling when parts overlap, writes the tables that lead renamed parts and
-Rebrickable's part and color numbers to them, packages it all as a release, and checks a build against
-references committed in `references/`. From an unpacked LDraw library, all parts, or one:
+Rebrickable's part and color numbers to them, packages it all as a release, checks a build against
+references committed in `references/` and its solid grids on real set models, and builds a whole
+release in one run, with a report of it. From an unpacked LDraw library, all parts, or one:
 
 ```sh
 cargo run --release -- shapes --ldraw <library>/ldraw --out <folder>
@@ -104,3 +105,20 @@ other by quarter turns, and moved by whole LDU. What it found goes in `<folder>/
 share of checked pairs that share a cube, the pairs that do, and the pairs and parts it skipped, by
 why. It fails only when `limits.json` sets a limit and the share is above it; `limits.json` sets none
 until the first release's share is measured.
+
+To build a whole release in one run, from the folder holding the kept sources, as the sources release
+keeps them, and the pins file:
+
+```sh
+cargo run --release -- build --sources <sources> --pins sources/pins.json --version 1.0.0 \
+  --work <empty folder> --out <release>
+```
+
+It checks every source against its pins and the version against the release before, unpacks the
+libraries into `<empty folder>`, runs each command above on every part, and packages the release into
+`<release>`, beside `run-report.json`: the sources, how many parts have each output, every part that
+failed one and why, what each check found set against the release before, the ten largest files, and
+the run's wall time, processor, threads and peak memory. Given the previous release's unpacked
+archive with `--previous`, it carries its renames forward and lists the changes since. It fails, once
+all is written, when a part differs from a reference that is not stale, a placement is wrong, or the
+share of overlapping pairs is above the limit.
