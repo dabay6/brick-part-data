@@ -7,6 +7,7 @@ use std::process::ExitCode;
 
 use anyhow::{Context, Result};
 use brick_part_data::connections::convert::{self as connections_convert, NO_POINTS};
+use brick_part_data::grids::convert as grids_convert;
 use brick_part_data::ldraw::library::Library;
 use brick_part_data::shapes::convert;
 use brick_part_data::sources::archive::{self, Limits};
@@ -51,6 +52,19 @@ enum Command {
         #[arg(long)]
         pins: PathBuf,
         /// The folder to write the connection points and their list into.
+        #[arg(long)]
+        out: PathBuf,
+        /// A part, by name, such as 3001; repeat for more. Every plain part and assembly when none is
+        /// given.
+        #[arg(long = "part")]
+        parts: Vec<String>,
+    },
+    /// Fill each plain part's and assembly's shape into a solid grid of 1 LDU cubes, and list them.
+    Grids {
+        /// The unpacked LDraw library: the folder holding `parts` and `p`.
+        #[arg(long)]
+        ldraw: PathBuf,
+        /// The folder to write the grids and their list into.
         #[arg(long)]
         out: PathBuf,
         /// A part, by name, such as 3001; repeat for more. Every plain part and assembly when none is
@@ -139,7 +153,30 @@ fn run(cli: Cli) -> Result<()> {
             out,
             parts,
         } => connections(&ldraw, &shadow, &pins, &out, &parts),
+        Command::Grids { ldraw, out, parts } => grids(&ldraw, &out, &parts),
     }
+}
+
+fn grids(ldraw: &Path, out: &Path, names: &[String]) -> Result<()> {
+    let library = Library::open(ldraw)?;
+    let keys = convert::keys_for(&library, names)?;
+    let parts = grids_convert::convert(&library, &keys, out)?;
+    grids_convert::write_list(&parts, out)?;
+    let (mut written, mut suspect, mut missing) = (0, 0, 0);
+    for part in &parts {
+        match (&part.grid, &part.missing) {
+            (Some(grid), _) => {
+                written += 1;
+                suspect += usize::from(grid.suspect);
+            }
+            (None, reason) => {
+                missing += 1;
+                eprintln!("{}: no grid: {}", part.name, reason.as_deref().unwrap_or_default());
+            }
+        }
+    }
+    println!("{written} grids written, {suspect} of them suspect; {missing} parts without a grid");
+    Ok(())
 }
 
 fn connections(ldraw: &Path, shadow: &Path, pins_file: &Path, out: &Path, names: &[String]) -> Result<()> {

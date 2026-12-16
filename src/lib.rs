@@ -1,6 +1,7 @@
 //! Converts openly licensed brick part libraries into files a web page can draw and fit together.
 
 pub mod connections;
+pub mod grids;
 pub mod ldraw;
 pub mod shapes;
 pub mod sources;
