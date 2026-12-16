@@ -249,7 +249,7 @@ fn package(
     changes::write(&changes, build)?;
     credits::write_licenses(ldraw, shadow, build)?;
     credits::write(build, version, &pins, &authors)?;
-    let archive = release::write(build, version, out)?;
+    let archive = release::write(build, version, &index, out)?;
     match &changes.previous {
         Some(before) => println!(
             "{} parts; since {before}: {} added, {} removed, {} renamed, {} changed, {} renames dropped",

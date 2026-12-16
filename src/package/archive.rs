@@ -14,7 +14,7 @@ use crate::grids::convert::GRIDS_FOLDER;
 use crate::package::changes::CHANGES_FILE;
 use crate::package::colors::COLORS_FILE;
 use crate::package::credits::{CREDITS_FILE, LICENSES_FOLDER, README_FILE};
-use crate::package::index::INDEX_FILE;
+use crate::package::index::{INDEX_FILE, Index, IndexPart, OutputFile};
 use crate::package::version::Version;
 use crate::shapes::convert::SHAPES_FOLDER;
 use crate::sources::pins::sha256_file;
@@ -23,7 +23,8 @@ use crate::tables::renames::RENAMES_FILE;
 
 /// The file that lists the archive's SHA-256, as `sha256sum --check` reads it.
 pub const SUMS_FILE: &str = "SHA256SUMS";
-/// What the archive holds, from the output folder, in this order: each file, and each folder whole.
+/// What the archive holds, from the output folder, in this order: each file, each folder whole, and
+/// of the shapes, connections and grids folders only the files the index names.
 pub const CONTENTS: [&str; 11] = [
     README_FILE,
     CREDITS_FILE,
@@ -62,13 +63,14 @@ pub struct Archive {
 }
 
 /// Writes the archive of release `version` into `out`, holding [`CONTENTS`] from `build` under the
-/// release's folder, compressed with deflate, every file dated 1980-01-01 so no time of writing is
-/// kept; then writes `SHA256SUMS` beside it.
+/// release's folder, with only the part files `index` names, compressed with deflate, every file
+/// dated 1980-01-01 so no time of writing is kept; then writes `SHA256SUMS` beside it.
 ///
 /// # Errors
 ///
-/// Fails when an entry of [`CONTENTS`] is missing from `build`, or a file cannot be read or written.
-pub fn write(build: &Path, version: Version, out: &Path) -> Result<Archive> {
+/// Fails when an entry of [`CONTENTS`] or a file the index names is missing from `build`, or a file
+/// cannot be read or written.
+pub fn write(build: &Path, version: Version, index: &Index, out: &Path) -> Result<Archive> {
     fs::create_dir_all(out).with_context(|| format!("creating {}", out.display()))?;
     let path = out.join(file_name(version));
     let file = File::create(&path).with_context(|| format!("creating {}", path.display()))?;
@@ -79,7 +81,9 @@ pub fn write(build: &Path, version: Version, out: &Path) -> Result<Archive> {
     let mut files = Vec::new();
     for entry in CONTENTS {
         let from = build.join(entry);
-        if from.is_dir() {
+        if let Some(names) = part_files(index, entry) {
+            files.extend(names.into_iter().map(|name| (build.join(&name), name)));
+        } else if from.is_dir() {
             walk(&from, entry, &mut files)?;
         } else if from.is_file() {
             files.push((from, entry.to_owned()));
@@ -108,6 +112,25 @@ pub fn write(build: &Path, version: Version, out: &Path) -> Result<Archive> {
         sha256,
         files: files.len(),
     })
+}
+
+/// The files of the parts in `index` inside `folder`, sorted, when it is the shapes, connections or
+/// grids folder: those the index names, and no other file a run left there.
+fn part_files(index: &Index, folder: &str) -> Option<Vec<String>> {
+    let output: fn(&IndexPart) -> Option<&OutputFile> = match folder {
+        SHAPES_FOLDER => |part| part.shape.as_ref(),
+        CONNECTIONS_FOLDER => |part| part.connections.as_ref(),
+        GRIDS_FOLDER => |part| part.grid.as_ref(),
+        _ => return None,
+    };
+    let mut names: Vec<String> = index
+        .parts
+        .iter()
+        .filter_map(output)
+        .map(|file| file.file.clone())
+        .collect();
+    names.sort();
+    Some(names)
 }
 
 /// Every file under `dir`, sorted, each with its name inside the archive's folder, `prefix/...`.

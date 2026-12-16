@@ -238,6 +238,44 @@ fn packs_a_build_into_one_archive_beside_its_checksum() {
 }
 
 #[test]
+fn packs_only_the_part_files_the_index_names() {
+    let dir = tempfile::tempdir().unwrap();
+    sources(dir.path());
+    build(dir.path(), "out", "4");
+    write_files(
+        &dir.path().join("out"),
+        &[
+            ("shapes/3005.glb", "left from an earlier run"),
+            ("connections/3004.json", "{}"),
+            ("grids/3005.grid", "left from an earlier run"),
+        ],
+    );
+    let output = package(dir.path(), "out", "1.0.0", &[]);
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    let archive = File::open(dir.path().join("out-release/part-data-1.0.0.zip")).unwrap();
+    let zip = zip::ZipArchive::new(archive).unwrap();
+    let parts: Vec<String> = zip
+        .file_names()
+        .map(|name| name.unwrap().into_owned())
+        .filter(|name| {
+            ["shapes/", "connections/", "grids/"]
+                .iter()
+                .any(|folder| name.contains(folder))
+        })
+        .collect();
+    assert_eq!(
+        parts,
+        [
+            "part-data-1.0.0/shapes/3003.glb",
+            "part-data-1.0.0/shapes/3004.glb",
+            "part-data-1.0.0/connections/3003.json",
+            "part-data-1.0.0/grids/3003.grid",
+            "part-data-1.0.0/grids/3004.grid",
+        ]
+    );
+}
+
+#[test]
 fn lists_what_changed_and_refuses_a_version_out_of_order() {
     let dir = tempfile::tempdir().unwrap();
     sources(dir.path());
