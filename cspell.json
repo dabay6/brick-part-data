@@ -22,7 +22,9 @@
     "Cargo.lock",
     ".cspell/**",
     "cspell.json",
-    "docs/specs/2026-12-14-part-data-converter-design.md"
+    "docs/specs/2026-12-14-part-data-converter-design.md",
+    "references/shapes/**",
+    "references/points/**"
   ],
   "ignoreRegExpList": [
     "/Physical_Colour/g",

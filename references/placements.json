@@ -1,0 +1,46 @@
+{
+  "pairs": [
+    {
+      "name": "a 2x2 brick square on another",
+      "a": { "part": "3003", "position": [0, 0, 0], "rotation": [1, 0, 0, 0, 1, 0, 0, 0, 1] },
+      "b": { "part": "3003", "position": [0, -24, 0], "rotation": [1, 0, 0, 0, 1, 0, 0, 0, 1] },
+      "overlap": false
+    },
+    {
+      "name": "a 2x2 brick on another, half a stud off sideways",
+      "a": { "part": "3003", "position": [0, 0, 0], "rotation": [1, 0, 0, 0, 1, 0, 0, 0, 1] },
+      "b": { "part": "3003", "position": [10, -24, 0], "rotation": [1, 0, 0, 0, 1, 0, 0, 0, 1] },
+      "overlap": true
+    },
+    {
+      "name": "a 2x2 brick on another, one plate down into it",
+      "a": { "part": "3003", "position": [0, 0, 0], "rotation": [1, 0, 0, 0, 1, 0, 0, 0, 1] },
+      "b": { "part": "3003", "position": [0, -16, 0], "rotation": [1, 0, 0, 0, 1, 0, 0, 0, 1] },
+      "overlap": true
+    },
+    {
+      "name": "a Technic pin seated in a Technic brick's middle hole",
+      "a": { "part": "3701", "position": [0, 0, 0], "rotation": [1, 0, 0, 0, 1, 0, 0, 0, 1] },
+      "b": { "part": "2780", "position": [0, 10, -10], "rotation": [0, 0, -1, 0, 1, 0, 1, 0, 0] },
+      "overlap": false
+    },
+    {
+      "name": "a second Technic brick on the pin's free end",
+      "a": { "part": "3701", "position": [0, 0, -20], "rotation": [1, 0, 0, 0, 1, 0, 0, 0, 1] },
+      "b": { "part": "2780", "position": [0, 10, -10], "rotation": [0, 0, -1, 0, 1, 0, 1, 0, 0] },
+      "overlap": false
+    },
+    {
+      "name": "the two Technic bricks side by side on the pin",
+      "a": { "part": "3701", "position": [0, 0, 0], "rotation": [1, 0, 0, 0, 1, 0, 0, 0, 1] },
+      "b": { "part": "3701", "position": [0, 0, -20], "rotation": [1, 0, 0, 0, 1, 0, 0, 0, 1] },
+      "overlap": false
+    },
+    {
+      "name": "a Technic pin pushed into the middle of a Technic brick's hole",
+      "a": { "part": "3701", "position": [0, 0, 0], "rotation": [1, 0, 0, 0, 1, 0, 0, 0, 1] },
+      "b": { "part": "2780", "position": [0, 10, 0], "rotation": [0, 0, -1, 0, 1, 0, 1, 0, 0] },
+      "overlap": true
+    }
+  ]
+}

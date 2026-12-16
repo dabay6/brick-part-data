@@ -3,6 +3,7 @@ calicense
 ccal
 checksummed
 clippy
+connhole
 corz
 cyli
 dabay
