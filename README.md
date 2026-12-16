@@ -3,13 +3,14 @@
 Converts openly licensed brick part libraries into files a web page can draw and fit together:
 each part's shape, its connection points, and its solid form.
 
-The converter is being built. So far it keeps an exact copy of every source it reads, converts
+The converter keeps an exact copy of every source it reads, converts
 LDraw's plain parts and plain assemblies into GLB shapes, each checked against the LDraw files it
 came from, gathers their connection points from the LDCad Shadow Library, fills each shape into a
 solid grid for telling when parts overlap, writes the tables that lead renamed parts and
 Rebrickable's part and color numbers to them, packages it all as a release, checks a build against
-references committed in `references/` and its solid grids on real set models, and builds a whole
-release in one run, with a report of it. From an unpacked LDraw library, all parts, or one:
+references committed in `references/` and its solid grids on real set models, builds a whole
+release in one run, with a report of it, and makes each release on GitHub as a draft for the owner to
+publish. From an unpacked LDraw library, all parts, or one:
 
 ```sh
 cargo run --release -- shapes --ldraw <library>/ldraw --out <folder>
@@ -126,3 +127,9 @@ lists the files the draft release must hold, for looking over before the release
 archive with `--previous`, it carries its renames forward and lists the changes since. It fails, once
 all is written, when a part differs from a reference that is not stale, a placement is wrong, or the
 share of overlapping pairs is above the limit.
+
+A release is built on GitHub by the **Build a release** workflow, started by hand with the release's
+version as its only input. It fetches the sources release the pins name and the latest published
+release, runs `build` on GitHub's standard Linux runner, and makes a draft release `v<version>` holding
+the archive, its `SHA256SUMS`, `run-report.json` and `review.html`. Nothing is published until the
+owner has looked over the review page; CONTRIBUTING.md says how.
