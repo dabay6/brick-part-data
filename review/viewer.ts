@@ -14,6 +14,7 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 
 import { outerCubes, readGrid, unpack } from "./files.ts";
 import type { Data } from "./types/data.type.ts";
+import type { DrawnColor } from "./types/drawn-color.type.ts";
 import type { Part } from "./types/part.type.ts";
 import type { Point } from "./types/point.type.ts";
 
@@ -115,7 +116,7 @@ renderer.setAnimationLoop(() => {
  * @param line - Whether the material draws edge lines.
  * @returns The color, and how opaque it is from 0 to 1.
  */
-function colorOf(name: string, line: boolean): { color: string; opacity: number } {
+function colorOf(name: string, line: boolean): DrawnColor {
   const code = Number(name.replace("ldraw:", ""));
   if (code === EDGE) {
     return { color: main.edge, opacity: 1 };
