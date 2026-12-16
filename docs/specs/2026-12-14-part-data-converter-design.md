@@ -618,8 +618,9 @@ Alternatives weighed:
   good grids.
 - **A new format version, release 2.0.0.** Needed only if a reader would read the new index wrongly
   (OUT-1). An added field is read wrongly by no reader; a reader that refuses unknown fields stops
-  instead. OUT-9 keeps format 1 on that ground; it is the owner's call, since it depends on how the
-  application's reader treats unknown fields.
+  instead. OUT-9 keeps format 1 on that ground. The owner confirmed that nothing reads the releases
+  yet, the application's use of them still being decided, so no reader written for 1.0.0 can
+  break.
 
 - **OUT-8** The index marks each published grid as suspect or not. Where the index lists a part's
   grid (its file and checksums, OUT-2), it also holds `suspect`, written always: `true` when the
