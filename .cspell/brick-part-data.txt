@@ -14,11 +14,13 @@ idents
 invertnext
 jessiman
 ldcad
+ldconfig
 ldraw
 mapfile
 melkert
 meshopt
 meshoptimizer
+pearlescent
 powi
 println
 rebrickable
@@ -27,6 +29,7 @@ rrggbb
 rustup
 serde
 usize
+vfraction
 writeln
 yand
 yandr
