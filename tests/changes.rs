@@ -5,6 +5,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
+use brick_part_data::checks::results::Checks;
 use brick_part_data::package::changes::{self, Changed};
 use brick_part_data::package::index::{Build, Index, IndexPart, OutputFile, Previous};
 use brick_part_data::sources::pins::read_pins;
@@ -45,6 +46,7 @@ fn index() -> Index {
         version: "1.1.0".to_owned(),
         build: Build::of_this_program(),
         sources: read_pins(&Path::new(env!("CARGO_MANIFEST_DIR")).join("sources/pins.json")).unwrap(),
+        checks: Checks::default(),
         parts: vec![
             part("3001", "s1", Some("c1"), "g1"),
             part("3002", "s2", None, "g2-new"),
@@ -58,6 +60,7 @@ fn index() -> Index {
 fn previous() -> Previous {
     serde_json::from_value(json!({
         "format_version": 1, "version": "1.0.0", "sources": {},
+        "checks": serde_json::to_value(Checks::default()).unwrap(),
         "parts": [
             { "name": "3001", "shape": { "content_sha256": "s1" }, "connections": { "content_sha256": "c1" },
               "grid": { "content_sha256": "g1" } },

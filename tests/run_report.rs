@@ -1,0 +1,259 @@
+//! RUN-3: the run report gives the sources, the counts, every failed part, what each check found
+//! against the release before, the largest files, and how the run went.
+
+use std::path::Path;
+
+use brick_part_data::checks::overlap::{self, Overlap, Report};
+use brick_part_data::checks::report::{self, Failed, Largest, OffPoint, Run, peak_memory, processor};
+use brick_part_data::package::index::Previous;
+use serde_json::{Value, json};
+
+#[expect(dead_code, reason = "these tests write folders of files, never a zip archive")]
+mod common;
+use common::write_files;
+
+fn pins() -> Value {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("sources/pins.json");
+    serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+}
+
+fn overlap(model: &str, a: &str, b: &str) -> Overlap {
+    Overlap {
+        model: model.to_owned(),
+        parts: [a.to_owned(), b.to_owned()],
+        pairs: 1,
+    }
+}
+
+fn run() -> Run {
+    Run {
+        seconds: 61.5,
+        processor: Some("A processor".to_owned()),
+        threads: 4,
+        peak_memory_bytes: Some(1024),
+    }
+}
+
+/// A build of three parts: 3001 with every output, 3002 too big for a grid and given no connection
+/// points, 3003 whose shape failed; with what every step and check wrote.
+fn build(dir: &Path) {
+    let index = json!({ "format_version": 1, "version": "1.1.0", "sources": pins(), "parts": [
+        { "name": "3001", "shape": { "file": "shapes/3001.glb" }, "connections": { "file": "connections/3001.json" },
+          "grid": { "file": "grids/3001.grid" } },
+        { "name": "3002", "shape": { "file": "shapes/3002.glb" },
+          "missing": { "connections": "the Shadow Library gives it no connection points",
+                       "grid": "its grid would have 200000000 cubes, more than the 120000000 allowed" } },
+        { "name": "3003", "missing": { "shape": "a reference loop", "connections": "a reference loop",
+                                       "grid": "a reference loop" } },
+    ] });
+    let shapes = json!({ "parts": [
+        { "name": "3001", "shape": { "step": 0.015_625, "zero_area": 2, "duplicates": 1 } },
+        { "name": "3002", "shape": { "step": 0.031_25, "zero_area": 0, "duplicates": 3 } },
+        { "name": "3003", "missing": "a reference loop" },
+    ] });
+    let grids = json!({ "parts": [
+        { "name": "3001", "grid": { "suspect": true } }, { "name": "3002" }, { "name": "3003" },
+    ] });
+    let connections = json!({ "parts": [
+        { "name": "3001", "connections": { "updated_after_shadow": "2026-11",
+          "off_part": [ { "point": 3, "reason": "more than 8 LDU from the part's surface" } ] } },
+        { "name": "3002" }, { "name": "3003" },
+    ] });
+    let tables = json!({ "left_out": [ { "name": "4000", "reason": "its chain comes back on itself" } ],
+                         "dropped": [] });
+    let changes = json!({ "previous": "1.0.0", "added": ["3003"], "removed": [], "renamed": [],
+                          "changed": [ { "name": "3001", "outputs": ["grid"] } ], "dropped_renames": [] });
+    let references = json!({ "shapes": [
+        { "part": "3001", "made_by": "the spikes' Python converter" },
+        { "part": "3002", "made_by": "the converter at abc", "stale": ["stud.dat"], "problem": "CHK-2: moved" },
+    ], "points": [], "placements": [] });
+    let catalog = json!({ "parts": [ { "number": "3001", "file": "3001" }, { "number": "x" } ] });
+    write_files(
+        dir,
+        &[
+            ("index.json", &index.to_string()),
+            ("shapes.json", &shapes.to_string()),
+            ("grids.json", &grids.to_string()),
+            ("connections.json", &connections.to_string()),
+            ("tables.json", &tables.to_string()),
+            ("changes.json", &changes.to_string()),
+            ("references.json", &references.to_string()),
+            ("catalog.json", &catalog.to_string()),
+            ("shapes/3001.glb", "1234567890"),
+            ("shapes/3002.glb", "12345678901234567890"),
+            ("connections/3001.json", "{}"),
+            ("grids/3001.grid", "12345"),
+        ],
+    );
+    let report = Report {
+        percent: 50.0,
+        checked: 4,
+        overlapping: vec![
+            overlap("10030-1.mpd", "3001", "3001"),
+            overlap("10030-1.mpd", "3001", "3002"),
+        ],
+        ..Report::default()
+    };
+    overlap::write(&report, dir).unwrap();
+}
+
+fn previous() -> Previous {
+    serde_json::from_value(json!({
+        "format_version": 1, "version": "1.0.0", "sources": pins(), "parts": [],
+        "checks": { "overlap": { "percent": 25.0, "checked": 4,
+                                 "overlapping": [ { "model": "10030-1.mpd", "parts": ["3001", "3001"], "pairs": 1 } ] },
+                    "coverage": { "percent": 40.0, "reached": 2, "parts": 5 } }
+    }))
+    .unwrap()
+}
+
+#[test]
+fn reports_the_counts_and_every_failed_part() {
+    let dir = tempfile::tempdir().unwrap();
+    build(dir.path());
+    let report = report::build(dir.path(), Some(&previous()), run()).unwrap();
+    assert_eq!(report.version, "1.1.0");
+    assert_eq!(report.previous.as_deref(), Some("1.0.0"));
+    assert_eq!(report.sources.release, "sources-2026-12-15-1");
+    assert_eq!(report.sources.ldraw, "2026-11");
+    assert_eq!(
+        report.sources.shadow,
+        "commit 9b1131fb1991f8c0bfc072325e4e12f6271aba35 of 2026-09-10, covering LDraw up to 2026-08"
+    );
+    assert_eq!(
+        (
+            report.counts.parts,
+            report.counts.shapes,
+            report.counts.connections,
+            report.counts.grids
+        ),
+        (3, 2, 1, 1)
+    );
+    let failed = |part: &str, output: &str, reason: &str| Failed {
+        part: part.to_owned(),
+        output: output.to_owned(),
+        reason: reason.to_owned(),
+    };
+    assert_eq!(
+        report.failed,
+        [
+            failed(
+                "3002",
+                "grid",
+                "its grid would have 200000000 cubes, more than the 120000000 allowed"
+            ),
+            failed("3003", "shape", "a reference loop"),
+            failed("3003", "connections", "a reference loop"),
+            failed("3003", "grid", "a reference loop"),
+        ]
+    );
+}
+
+#[test]
+fn reports_what_each_check_found() {
+    let dir = tempfile::tempdir().unwrap();
+    build(dir.path());
+    let report = report::build(dir.path(), Some(&previous()), run()).unwrap();
+    assert_eq!(report.suspect_grids, ["3001"]);
+    assert_eq!(report.coarser_steps, [("3002".to_owned(), 0.031_25)].into());
+    assert_eq!(
+        report.dropped_triangles,
+        [("duplicates".to_owned(), 4), ("zero_area".to_owned(), 2)].into()
+    );
+    assert_eq!(
+        report.points_off_part,
+        [OffPoint {
+            part: "3001".to_owned(),
+            point: 3,
+            reason: "more than 8 LDU from the part's surface".to_owned()
+        }]
+    );
+    assert_eq!(
+        report.updated_after_shadow,
+        [("3001".to_owned(), "2026-11".to_owned())].into()
+    );
+    assert_eq!(report.renames_left_out[0]["name"], "4000");
+    assert_eq!(report.changes["added"], 1);
+    assert_eq!(report.changes["changed"], 1);
+    assert_eq!(report.changes["removed"], 0);
+    assert_eq!(report.references.made_by_python, [1, 2]);
+    assert_eq!(
+        report.references.report.stale_parts().into_iter().collect::<Vec<_>>(),
+        ["3002"]
+    );
+}
+
+#[test]
+fn sets_the_coverage_and_the_overlaps_against_the_release_before() {
+    let dir = tempfile::tempdir().unwrap();
+    build(dir.path());
+    let report = report::build(dir.path(), Some(&previous()), run()).unwrap();
+    assert_eq!(report.coverage.coverage.percent, 50.0);
+    assert_eq!(report.coverage.previous_percent, Some(40.0));
+    assert_eq!(report.overlap.report.percent, 50.0);
+    assert_eq!(report.overlap.previous_percent, Some(25.0));
+    assert_eq!(report.overlap.new, [overlap("10030-1.mpd", "3001", "3002")]);
+    let first = report::build(dir.path(), None, run()).unwrap();
+    assert_eq!(first.previous, None);
+    assert_eq!(first.coverage.previous_percent, None);
+    assert!(
+        first.overlap.new.is_empty(),
+        "the first release has nothing to set its overlaps against"
+    );
+}
+
+#[test]
+fn lists_the_largest_files_and_how_the_run_went() {
+    let dir = tempfile::tempdir().unwrap();
+    build(dir.path());
+    let report = report::build(dir.path(), None, run()).unwrap();
+    let largest = |file: &str, bytes: u64| Largest {
+        file: file.to_owned(),
+        bytes,
+    };
+    assert_eq!(
+        report.largest,
+        [
+            largest("shapes/3002.glb", 20),
+            largest("shapes/3001.glb", 10),
+            largest("grids/3001.grid", 5),
+            largest("connections/3001.json", 2),
+        ]
+    );
+    assert_eq!(report.run, run());
+    report::write(&report, dir.path()).unwrap();
+    let written: Value =
+        serde_json::from_str(&std::fs::read_to_string(dir.path().join("run-report.json")).unwrap()).unwrap();
+    assert_eq!(
+        written["run"],
+        json!({ "seconds": 61.5, "processor": "A processor", "threads": 4, "peak_memory_bytes": 1024 })
+    );
+    assert_eq!(written["coverage"]["percent"], 50.0);
+    assert_eq!(written["overlap"]["checked"], 4);
+    assert_eq!(written["references"]["shapes"][1]["stale"], json!(["stud.dat"]));
+}
+
+#[test]
+fn refuses_a_build_a_step_has_not_written_into() {
+    let dir = tempfile::tempdir().unwrap();
+    build(dir.path());
+    std::fs::remove_file(dir.path().join("references.json")).unwrap();
+    let error = format!("{:#}", report::build(dir.path(), None, run()).unwrap_err());
+    assert!(error.contains("references.json"), "{error}");
+}
+
+#[test]
+fn reads_the_processor_and_the_peak_memory_from_proc() {
+    let cpuinfo = "processor\t: 0\nvendor_id\t: Some\nmodel name\t: A 16-core processor\n\nprocessor\t: 1\n\
+                   model name\t: A 16-core processor\n";
+    assert_eq!(processor(cpuinfo).as_deref(), Some("A 16-core processor"));
+    assert_eq!(processor("processor\t: 0\n"), None);
+    let status = "Name:\tbrick-part-data\nVmPeak:\t  900000 kB\nVmHWM:\t  123456 kB\nVmRSS:\t   1000 kB\n";
+    assert_eq!(peak_memory(status), Some(123_456 * 1024));
+    assert_eq!(peak_memory("Name:\tx\n"), None);
+    let run = Run::measure(std::time::Instant::now());
+    assert!(run.threads >= 1);
+    if cfg!(target_os = "linux") {
+        assert!(run.processor.is_some() && run.peak_memory_bytes.is_some());
+    }
+}
