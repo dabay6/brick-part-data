@@ -4,20 +4,22 @@
 
 - Rust, at the one exact version `rust-toolchain.toml` names. With `rustup` installed, `cargo` fetches that
   version by itself the first time it runs here.
-- Node 22.18 or later, for the spelling check only. Run `npm ci` once to install it.
+- Node 22.18 or later, for the spelling check and the review page's viewer. Run `npm ci` once to install them.
 
 Every dependency in `Cargo.toml` is pinned to one exact version, written with `=`, and `Cargo.lock` is
-committed. cspell is pinned the same way in `package.json`, with `package-lock.json` committed.
+committed. The Node tools are pinned the same way in `package.json`, with `package-lock.json` committed.
 
 ## The gates
 
-Four commands. All four pass before a change is reviewable, and CI runs them on every pull request.
+Six commands. All six pass before a change is reviewable, and CI runs them on every pull request.
 
 ```bash
 cargo fmt --check
 cargo clippy --all-targets --locked -- -D warnings
 cargo test --locked
 npm run spell
+npm run viewer:types
+npm run viewer:test
 ```
 
 ### Lints
@@ -45,3 +47,11 @@ cspell checks every file Git does not ignore, in American English. `cspell.json`
 gives the American one. A word cspell does not know is corrected, or, when it is a real name or term, added to
 `.cspell/brick-part-data.txt`, one word a line in alphabetical order. The converter's approved design spec,
 which an approval keeps as it was written, is the one file skipped.
+
+### The review page's viewer
+
+The review page each build makes (CHK-9 in the design spec) draws its parts with three.js, through the
+TypeScript in `review/`. `npm run viewer` bundles it, with three.js, into the one script
+`target/review/viewer.js`, which the `build` command reads and puts in the page; a build refuses to start
+without it. `npm run viewer:types` checks its types with TypeScript, and `npm run viewer:test` runs its tests
+with Node's own test runner. three.js and its types, `@types/three`, move together, at the same version.

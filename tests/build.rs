@@ -1,6 +1,7 @@
-//! RUN-1, RUN-2 and RUN-3: the build command makes a release from the kept sources in one run, writes
-//! the run report beside its archive, and fails only once all is written, when a reference check or
-//! the overlap check fails; it refuses sources that do not match their pins before any work.
+//! RUN-1, RUN-2, RUN-3 and CHK-9: the build command makes a release from the kept sources in one run,
+//! writes the run report and the review page beside its archive, and fails only once all is written,
+//! when a reference check or the overlap check fails; it refuses sources that do not match their pins,
+//! or a missing viewer, before any work.
 
 use std::fs;
 use std::path::Path;
@@ -53,7 +54,7 @@ fn part(description: &str, body: &str) -> String {
 /// The kept sources in `dir/sources`, as a sources release keeps them, with their pins: an LDraw
 /// library of a 2x2 brick, a 1x2 brick and a redirect to the 2x2; a Shadow Library that gives the
 /// 2x2 a stud; Rebrickable's files; and a set model that stacks two 2x2 bricks, one through the
-/// redirect, and puts the 1x2 inside the lower one. Also empty references and no limit.
+/// redirect, and puts the 1x2 inside the lower one. Also empty references, no limit and a viewer.
 fn sources(dir: &Path) {
     let sources = dir.join("sources");
     fs::create_dir_all(&sources).unwrap();
@@ -108,6 +109,7 @@ fn sources(dir: &Path) {
             ("sources/model.ldr", &model),
             ("references/placements.json", r#"{ "pairs": [] }"#),
             ("limits.json", r#"{ "overlap_percent": null }"#),
+            ("viewer.js", "viewer();"),
         ],
     );
     fs::create_dir_all(dir.join("references/shapes")).unwrap();
@@ -134,7 +136,7 @@ fn build(dir: &Path, version: &str) -> Output {
             "--version",
             version,
         ])
-        .args(["--work", "work", "--out", "release"])
+        .args(["--viewer", "viewer.js", "--work", "work", "--out", "release"])
         .current_dir(dir)
         .env("RAYON_NUM_THREADS", "2")
         .output()
@@ -152,7 +154,7 @@ fn builds_a_release_and_its_run_report_from_the_kept_sources() {
     let output = build(dir.path(), "1.0.0");
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
     let release = dir.path().join("release");
-    for file in ["part-data-1.0.0.zip", "SHA256SUMS", "run-report.json"] {
+    for file in ["part-data-1.0.0.zip", "SHA256SUMS", "run-report.json", "review.html"] {
         assert!(release.join(file).is_file(), "{file}");
     }
     let stdout = String::from_utf8_lossy(&output.stdout);
@@ -163,6 +165,11 @@ fn builds_a_release_and_its_run_report_from_the_kept_sources() {
         "{stdout}"
     );
     assert!(stdout.contains("1.0.0: built in "), "{stdout}");
+    assert!(stdout.contains("2 parts to review in "), "{stdout}");
+    let page = fs::read_to_string(release.join("review.html")).unwrap();
+    assert!(page.contains("\"name\":\"3003\""), "{page}");
+    assert!(page.contains("\"name\":\"3004\""), "{page}");
+    assert!(page.contains("<script>\nviewer();\n</script>"), "{page}");
     let index = json(&dir.path().join("work/build/index.json"));
     assert_eq!(index["checks"]["overlap"]["checked"], 3);
     assert_eq!(
@@ -221,6 +228,17 @@ fn refuses_before_any_work_sources_that_do_not_match_their_pins() {
     let output = build(dir.path(), "1.0.0");
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("the sources do not match their pins"));
+    assert!(!dir.path().join("work").exists());
+}
+
+#[test]
+fn refuses_before_any_work_without_the_viewer() {
+    let dir = tempfile::tempdir().unwrap();
+    sources(dir.path());
+    fs::remove_file(dir.path().join("viewer.js")).unwrap();
+    let output = build(dir.path(), "1.0.0");
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("the review page's viewer is made by `npm run viewer`"));
     assert!(!dir.path().join("work").exists());
 }
 

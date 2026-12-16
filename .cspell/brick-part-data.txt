@@ -1,3 +1,4 @@
+arseny
 autotests
 calicense
 ccal
@@ -11,10 +12,12 @@ dedup
 descr
 eprintln
 flate
+gltf
 hexdigit
 idents
 invertnext
 jessiman
+kapoulkine
 ldcad
 ldconfig
 ldraw
@@ -22,6 +25,7 @@ mapfile
 melkert
 meshopt
 meshoptimizer
+metalness
 nofile
 pearlescent
 powi
@@ -32,6 +36,7 @@ rrggbb
 rustc
 rustup
 serde
+subarray
 submodel
 submodels
 usize

@@ -9,7 +9,8 @@ use std::time::Instant;
 
 use anyhow::{Context, Result, bail};
 use brick_part_data::checks::report::{self as run_report, Run};
-use brick_part_data::checks::{overlap, results};
+use brick_part_data::checks::sample::{self, Candidates};
+use brick_part_data::checks::{overlap, results, review};
 use brick_part_data::connections::convert::{self as connections_convert, NO_POINTS};
 use brick_part_data::grids::convert as grids_convert;
 use brick_part_data::ldraw::library::Library;
@@ -143,9 +144,9 @@ enum Command {
         limits: PathBuf,
     },
     /// Build a release from the kept sources: check them against their pins, unpack them, run every
-    /// step and check, package the release, and write the run report beside it. Fails, once all is
-    /// written, when a part differs from a reference that is not stale, a placement is wrong, or the
-    /// share of overlapping pairs is above the committed limit.
+    /// step and check, package the release, and write the run report and the review page beside it.
+    /// Fails, once all is written, when a part differs from a reference that is not stale, a
+    /// placement is wrong, or the share of overlapping pairs is above the committed limit.
     Build(BuildArgs),
 }
 
@@ -170,10 +171,13 @@ struct BuildArgs {
     /// The committed limits.
     #[arg(long, default_value = overlap::LIMITS_FILE)]
     limits: PathBuf,
+    /// The review page's viewer, as `npm run viewer` writes it.
+    #[arg(long, default_value = review::VIEWER_FILE)]
+    viewer: PathBuf,
     /// A missing or empty folder to unpack the sources and build the parts in.
     #[arg(long)]
     work: PathBuf,
-    /// The folder to write the archive, its `SHA256SUMS` and the run report into.
+    /// The folder to write the archive, its `SHA256SUMS`, the run report and the review page into.
     #[arg(long)]
     out: PathBuf,
 }
@@ -339,6 +343,7 @@ fn build_release(args: &BuildArgs) -> Result<()> {
     let previous_index = args.previous.as_ref().map(|folder| folder.join(index::INDEX_FILE));
     let previous = previous_index.as_deref().map(index::read_previous).transpose()?;
     release_version(&args.version, &pins, previous.as_ref())?;
+    let viewer = read(&args.viewer).context("the review page's viewer is made by `npm run viewer`")?;
     if args.work.exists() && fs::read_dir(&args.work)?.next().is_some() {
         bail!("{} is not empty", args.work.display());
     }
@@ -367,6 +372,8 @@ fn build_release(args: &BuildArgs) -> Result<()> {
     )?;
     let report = run_report::build(&build, previous.as_ref(), Run::measure(started))?;
     run_report::write(&report, &args.out)?;
+    let sampled = sample::pick(&report.version, &Candidates::gather(&build, &report)?);
+    let page = review::write(&build, &report.version, &sampled, &viewer, &args.out)?;
     println!(
         "{}: built in {:.0} s on {} threads, at most {}; the run report is {}",
         report.version,
@@ -378,6 +385,7 @@ fn build_release(args: &BuildArgs) -> Result<()> {
         ),
         args.out.join(run_report::REPORT_FILE).display()
     );
+    println!("{} parts to review in {}", sampled.len(), page.display());
     let failures: Vec<&str> = [(references.fails(), DIFFERS), (overlap.fails(), ABOVE_LIMIT)]
         .into_iter()
         .filter_map(|(fails, why)| fails.then_some(why))

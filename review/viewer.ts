@@ -1,0 +1,357 @@
+/**
+ * The review page's viewer (CHK-9): lists the sampled parts, and draws the chosen one with three.js,
+ * its shape from its GLB, its connection points as markers, and, when asked, its solid grid. Every
+ * text from the sources goes into the page as text, never as HTML. `npm run viewer` bundles this file
+ * and three.js into the one script the `build` command puts in the page.
+ */
+
+/*! The meshopt decoder, part of meshoptimizer: Copyright (C) 2016-2026, by Arseny Kapoulkine. MIT License. */
+
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+
+import { outerCubes, readGrid, unpack } from "./files.ts";
+import type { Data } from "./types/data.type.ts";
+import type { DrawnColor } from "./types/drawn-color.type.ts";
+import type { GridCubes } from "./types/grid-cubes.type.ts";
+import type { Part } from "./types/part.type.ts";
+import type { Point } from "./types/point.type.ts";
+
+/** LDraw's main color, which a part takes from where it is used. */
+const MAIN = 16;
+/** LDraw's edge color, the edge color of the main color. */
+const EDGE = 24;
+/** The color the main color is drawn in: Light Bluish Gray. */
+const MAIN_SHOWN = 71;
+/** How opaque the shape is drawn while its solid grid is shown inside it. */
+const SEE_THROUGH = 0.2;
+/** The most cubes of a grid drawn at once. */
+const MOST_CUBES = 300_000;
+/** The color of a connection point by its gender. */
+const GENDERS: Record<string, number> = { M: 0xd01012, F: 0x1060d0 };
+/** The color of a connection point with no gender. */
+const NO_GENDER = 0x10a040;
+/** How long a connection point's axis is drawn, in LDU. */
+const AXIS_LENGTH = 8;
+
+/**
+ * The page's element with `id`.
+ *
+ * @param id - The element's id.
+ * @returns The element.
+ * @throws When the page has no such element.
+ */
+function element(id: string): HTMLElement {
+  const found = document.getElementById(id);
+  if (!found) {
+    throw new Error(`the page has no #${id}`);
+  }
+  return found;
+}
+
+/**
+ * A new element holding `text` as text.
+ *
+ * @param tag - The element's tag.
+ * @param text - Its text.
+ * @returns The element.
+ */
+function text<K extends keyof HTMLElementTagNameMap>(tag: K, text: string): HTMLElementTagNameMap[K] {
+  const made = document.createElement(tag);
+  made.textContent = text;
+  return made;
+}
+
+/** What the page holds. */
+const data = JSON.parse(element("data").textContent ?? "") as Data;
+/** The color table, by number. */
+const colors = new Map(data.colors.map((color) => [color.code, color]));
+/** The color the main color is drawn in, and its edge color. */
+const main = colors.get(MAIN_SHOWN) ?? { code: MAIN, value: "#a0a5a9", edge: "#333333", alpha: 255 };
+
+/** Where the part is drawn. */
+const view = element("view");
+/** Draws the scene into `view`. */
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(window.devicePixelRatio);
+view.append(renderer.domElement);
+/** What is drawn: the lights, the camera and the part shown. */
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xf4f4f4);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x808080, 2));
+/** The camera the owner turns around the part. */
+const camera = new THREE.PerspectiveCamera(40, 1, 1, 100_000);
+/** A light that moves with the camera, so the side looked at is lit. */
+const light = new THREE.DirectionalLight(0xffffff, 1.5);
+light.position.set(1, 2, 3);
+camera.add(light);
+scene.add(camera);
+/** Turns, moves and zooms the camera with the mouse. */
+const controls = new OrbitControls(camera, renderer.domElement);
+/** The part shown: turned so LDraw's -y is up. */
+const shown = new THREE.Group();
+shown.rotation.x = Math.PI;
+scene.add(shown);
+/** Reads a GLB, decoding its meshopt compression. */
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+
+/** Sizes the drawing to its box. */
+function resize(): void {
+  const { clientWidth: width, clientHeight: height } = view;
+  renderer.setSize(width, height);
+  camera.aspect = width / Math.max(height, 1);
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(view);
+renderer.setAnimationLoop(() => {
+  controls.update();
+  renderer.render(scene, camera);
+});
+
+/**
+ * The color a material named `ldraw:<number>` is drawn in.
+ *
+ * @param name - The material's name.
+ * @param line - Whether the material draws edge lines.
+ * @returns The color, and how opaque it is from 0 to 1.
+ */
+function colorOf(name: string, line: boolean): DrawnColor {
+  const code = Number(name.replace("ldraw:", ""));
+  if (code === EDGE) {
+    return { color: main.edge, opacity: 1 };
+  }
+  const color = code === MAIN ? main : colors.get(code);
+  if (!color) {
+    return { color: line ? main.edge : main.value, opacity: 1 };
+  }
+  return { color: color.value, opacity: color.alpha / 255 };
+}
+
+/**
+ * Colors each material of a shape from the color table, as plastic: glTF takes a material with no
+ * metalness given as metal, which draws dark with no surroundings to reflect.
+ *
+ * @param shape - The shape, as the GLTF loader gives it.
+ */
+function paint(shape: THREE.Object3D): void {
+  shape.traverse((object) => {
+    if (object instanceof THREE.Mesh || object instanceof THREE.LineSegments) {
+      const material = object.material as THREE.MeshStandardMaterial | THREE.LineBasicMaterial;
+      const { color, opacity } = colorOf(material.name, object instanceof THREE.LineSegments);
+      material.color.set(color);
+      material.opacity = opacity;
+      material.transparent = opacity < 1;
+      material.userData.opacity = opacity;
+      if (material instanceof THREE.MeshStandardMaterial) {
+        material.metalness = 0;
+        material.roughness = 0.5;
+      }
+    }
+  });
+}
+
+/**
+ * Draws the shape see-through, so the solid grid inside it shows, or as it was.
+ *
+ * @param shape - The shape.
+ * @param through - Whether to draw it see-through.
+ */
+function seeThrough(shape: THREE.Object3D, through: boolean): void {
+  shape.traverse((object) => {
+    const material = object instanceof THREE.Mesh ? (object.material as THREE.MeshStandardMaterial) : null;
+    const opacity: unknown = material?.userData.opacity;
+    if (material && typeof opacity === "number") {
+      material.opacity = through ? Math.min(opacity, SEE_THROUGH) : opacity;
+      material.transparent = material.opacity < 1;
+      material.depthWrite = !through;
+    }
+  });
+}
+
+/**
+ * Markers for a part's connection points: a ball at each, and a line along its axis, the y axis of its
+ * orientation as LDCad gives it, colored by its gender.
+ *
+ * @param points - The points.
+ * @returns The markers.
+ */
+function markers(points: Point[]): THREE.Group {
+  const group = new THREE.Group();
+  const ball = new THREE.SphereGeometry(1.5, 12, 8);
+  for (const point of points) {
+    const color = GENDERS[point.values.gender ?? ""] ?? NO_GENDER;
+    const at = new THREE.Vector3(...point.position);
+    const marker = new THREE.Mesh(ball, new THREE.MeshBasicMaterial({ color, depthTest: false }));
+    marker.position.copy(at);
+    marker.renderOrder = 2;
+    const turn = point.orientation;
+    const axis = new THREE.Vector3(turn[1], turn[4], turn[7]).normalize();
+    const end = at.clone().addScaledVector(axis, AXIS_LENGTH);
+    const line = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([at, end]),
+      new THREE.LineBasicMaterial({ color, depthTest: false }),
+    );
+    line.renderOrder = 2;
+    group.add(marker, line);
+  }
+  return group;
+}
+
+/**
+ * The solid grid's outer cubes, see-through, and how many of them are drawn of how many.
+ *
+ * @param packed - The grid's file, gzipped, in base64.
+ * @returns The cubes, and a note when not all are drawn.
+ */
+async function gridCubes(packed: string): Promise<GridCubes> {
+  const { centers, count } = outerCubes(readGrid(await unpack(packed)), MOST_CUBES);
+  const drawn = centers.length / 3;
+  const cubes = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(1, 1, 1),
+    new THREE.MeshBasicMaterial({ color: 0xff8000, transparent: true, opacity: 0.35, depthWrite: false }),
+    drawn,
+  );
+  const place = new THREE.Matrix4();
+  for (let at = 0; at < drawn; at++) {
+    cubes.setMatrixAt(at, place.makeTranslation(centers[3 * at], centers[3 * at + 1], centers[3 * at + 2]));
+  }
+  cubes.renderOrder = 1;
+  const note = drawn < count ? `${drawn} of its ${count} outer cubes drawn` : `${count} outer cubes`;
+  return { cubes, note };
+}
+
+/** Frees what the part shown holds, and takes it off. */
+function clear(): void {
+  shown.traverse((object) => {
+    if (object instanceof THREE.Mesh || object instanceof THREE.Line) {
+      object.geometry.dispose();
+      (object.material as THREE.Material).dispose();
+    }
+  });
+  shown.clear();
+}
+
+/** Points the camera at the part shown, from above and in front. */
+function frame(): void {
+  const box = new THREE.Box3().setFromObject(shown);
+  if (box.isEmpty()) {
+    return;
+  }
+  const center = box.getCenter(new THREE.Vector3());
+  const radius = Math.max(box.getSize(new THREE.Vector3()).length() / 2, 10);
+  camera.position.copy(center).add(new THREE.Vector3(1, 0.8, 1.4).normalize().multiplyScalar(radius * 3));
+  camera.near = radius / 100;
+  camera.far = radius * 100;
+  camera.updateProjectionMatrix();
+  controls.target.copy(center);
+}
+
+/** How many times `show` has been called: what loads after another part was chosen is dropped. */
+let shows = 0;
+
+/**
+ * Adds a switch for the part's solid grid to `header`. The grid's cubes are found the first time it
+ * is switched on.
+ *
+ * @param header - Where the switch goes.
+ * @param packed - The grid's file, gzipped, in base64.
+ * @param showing - Which call of `show` the grid is for.
+ */
+function gridSwitch(header: HTMLElement, packed: string, showing: number): void {
+  const toggle = document.createElement("input");
+  toggle.type = "checkbox";
+  const label = text("label", " Show the solid grid");
+  label.prepend(toggle);
+  header.append(label);
+  let cubes: Promise<THREE.InstancedMesh | null> | null = null;
+  toggle.addEventListener("change", () => {
+    cubes ??= gridCubes(packed).then(
+      ({ cubes: made, note }) => {
+        label.append(` (${note})`);
+        if (showing === shows) {
+          shown.add(made);
+        }
+        return made;
+      },
+      (error: unknown) => {
+        toggle.checked = false;
+        toggle.disabled = true;
+        if (showing === shows) {
+          header.append(text("p", `The solid grid did not load: ${String(error)}`));
+        }
+        return null;
+      },
+    );
+    void cubes.then((made) => {
+      if (!made || showing !== shows) {
+        return;
+      }
+      made.visible = toggle.checked;
+      seeThrough(shown, toggle.checked);
+    });
+  });
+}
+
+/**
+ * Shows `part`: its name, description and category, why it is in the sample and any output it lacks,
+ * then its shape, its connection points and a switch for its solid grid.
+ *
+ * @param part - The part.
+ */
+async function show(part: Part): Promise<void> {
+  const showing = ++shows;
+  clear();
+  const header = element("part");
+  header.replaceChildren(
+    text("h1", `${part.name}: ${part.description}`),
+    text("p", `${part.category}. In the sample: ${part.why.join("; ")}.`),
+    ...Object.entries(part.missing).map(([output, reason]) => text("p", `No ${output}: ${reason}.`)),
+  );
+  if (part.points) {
+    header.append(text("p", `${part.points.length} connection points.`));
+    shown.add(markers(part.points));
+  }
+  if (part.grid) {
+    gridSwitch(header, part.grid, showing);
+  }
+  if (part.shape) {
+    try {
+      const bytes = await unpack(part.shape);
+      const gltf = await loader.parseAsync(bytes.buffer as ArrayBuffer, "");
+      if (showing !== shows) {
+        return;
+      }
+      paint(gltf.scene);
+      shown.add(gltf.scene);
+    } catch (error) {
+      if (showing === shows) {
+        header.append(text("p", `The shape did not load: ${String(error)}`));
+      }
+    }
+  }
+  frame();
+}
+
+/** Lists the parts, each a button that shows it, and shows the first. */
+function list(): void {
+  document.title = `Part data ${data.version}: review of ${data.parts.length} parts`;
+  const nav = element("parts");
+  const buttons = data.parts.map((part) => {
+    const button = text("button", part.name);
+    button.append(text("small", part.description), text("small", part.why.join("; ")));
+    button.addEventListener("click", () => {
+      for (const other of buttons) {
+        other.removeAttribute("aria-current");
+      }
+      button.setAttribute("aria-current", "true");
+      void show(part);
+    });
+    return button;
+  });
+  nav.replaceChildren(text("h2", document.title), ...buttons);
+  buttons[0]?.click();
+}
+
+list();
