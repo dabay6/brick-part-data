@@ -7,8 +7,8 @@ The converter is being built. So far it keeps an exact copy of every source it r
 LDraw's plain parts and plain assemblies into GLB shapes, each checked against the LDraw files it
 came from, gathers their connection points from the LDCad Shadow Library, fills each shape into a
 solid grid for telling when parts overlap, writes the tables that lead renamed parts and
-Rebrickable's part and color numbers to them, and packages it all as a release. From an unpacked
-LDraw library, all parts, or one:
+Rebrickable's part and color numbers to them, packages it all as a release, and checks a build against
+references committed in `references/`. From an unpacked LDraw library, all parts, or one:
 
 ```sh
 cargo run --release -- shapes --ldraw <library>/ldraw --out <folder>
@@ -76,3 +76,16 @@ toolchain and the pins it was built from. The version is `MAJOR.MINOR.PATCH`: MA
 format version, MINOR goes up when the sources change, and PATCH when only the converter does. Given
 the previous release's index with `--previous`, the command checks the version follows it and lists
 the parts added, removed, renamed and changed since; the first release is `1.0.0`.
+
+From the folder the `shapes`, `connections` and `grids` commands wrote into, and the unpacked LDraw
+library and Shadow Library:
+
+```sh
+cargo run --release -- references check --build <folder> --ldraw <library>/ldraw --shadow <shadow library>
+```
+
+It compares the shapes and connection points of the parts in `references/` with their references,
+and places pairs of them as `references/placements.json` says to see whether their solid grids share
+a cube. What it found goes in `<folder>/references.json`. It fails when a part differs from its
+reference, unless a source file the reference was made from has changed since: then the reference is
+stale, and is reported instead, until it is remade (see `references/README.md`).
