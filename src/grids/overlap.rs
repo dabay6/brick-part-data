@@ -75,10 +75,10 @@ pub fn shared(a: &Grid, b: &Grid, aligned: &Aligned) -> u64 {
     b.cubes().into_iter().map(|cube| u64::from(a.solid(moved(cube)))).sum()
 }
 
-/// The whole number `value` is within `tolerance` of, if any.
+/// The whole number `value` is within `tolerance` of, if any: none for a value that is not finite.
 fn whole(value: f64, tolerance: f64) -> Option<i32> {
     let rounded = value.round();
-    if (value - rounded).abs() > tolerance || rounded.abs() > f64::from(i32::MAX) {
+    if !value.is_finite() || (value - rounded).abs() > tolerance || rounded.abs() > f64::from(i32::MAX) {
         return None;
     }
     #[expect(

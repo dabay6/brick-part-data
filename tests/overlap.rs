@@ -106,3 +106,14 @@ fn a_sheared_or_scaled_placement_does_not_line_up() {
     let flat = [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0];
     assert_eq!(align(&at([0.0; 3], IDENTITY), &at([0.0; 3], flat)), None);
 }
+
+#[test]
+fn a_placement_that_is_not_a_number_does_not_line_up() {
+    let mut nan = IDENTITY;
+    nan[1] = f64::NAN;
+    assert_eq!(align(&at([0.0; 3], IDENTITY), &at([0.0; 3], nan)), None);
+    assert_eq!(
+        align(&at([0.0; 3], IDENTITY), &at([f64::NAN, 0.0, 0.0], IDENTITY)),
+        None
+    );
+}
