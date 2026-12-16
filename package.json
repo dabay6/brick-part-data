@@ -14,7 +14,7 @@
     "viewer:test": "node --test \"review/*.test.ts\""
   },
   "devDependencies": {
-    "@types/node": "22.20.8",
+    "@types/node": "26.6.12",
     "@types/three": "0.187.0",
     "cspell": "10.7.0",
     "esbuild": "0.28.2",
