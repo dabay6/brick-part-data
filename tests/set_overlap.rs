@@ -184,9 +184,15 @@ fn reads_the_committed_limits_and_refuses_anything_else() {
 }
 
 #[test]
-fn the_committed_limits_set_no_limit_until_the_first_share_is_measured() {
+fn the_committed_limit_is_the_first_release_share_plus_a_quarter_point() {
+    // Release 1.0.0 measured 0.3068% of checked pairs sharing a cube.
     let limits = read_limits(&Path::new(env!("CARGO_MANIFEST_DIR")).join(overlap::LIMITS_FILE)).unwrap();
-    assert_eq!(limits, NO_LIMIT);
+    assert_eq!(
+        limits,
+        Limits {
+            overlap_percent: Some(0.5568),
+        }
+    );
 }
 
 #[test]

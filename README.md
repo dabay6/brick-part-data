@@ -104,8 +104,9 @@ It places the parts of each set model where the model places them, through the r
 checks every pair whose boxes meet and whose solid grids line up cube for cube: one turned from the
 other by quarter turns, and moved by whole LDU. What it found goes in `<folder>/overlap.json`: the
 share of checked pairs that share a cube, the pairs that do, and the pairs and parts it skipped, by
-why. It fails only when `limits.json` sets a limit and the share is above it; `limits.json` sets none
-until the first release's share is measured.
+why. It fails only when `limits.json` sets a limit and the share is above it. The limit is 0.5568%:
+release 1.0.0's measured share, 0.3068%, plus 0.25 percentage points, and it changes only by a pull
+request that gives the reason.
 
 To build a whole release in one run, from the folder holding the kept sources, as the sources release
 keeps them, and the pins file, once the review page's viewer is bundled:
