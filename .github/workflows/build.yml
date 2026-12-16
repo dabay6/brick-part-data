@@ -39,7 +39,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           VERSION: ${{ inputs.version }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
+          [[ "$GITHUB_REF" == "refs/heads/$DEFAULT_BRANCH" ]] || { echo "a release is built only from $DEFAULT_BRANCH, not $GITHUB_REF"; exit 1; }
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "the version must be MAJOR.MINOR.PATCH in digits, like 1.0.0"; exit 1; }
           releases="$(gh release list --limit 1000 --exclude-drafts --json tagName,isLatest)"
           jq --exit-status --arg tag "v$VERSION" 'all(.tagName != $tag)' <<< "$releases" > /dev/null || { echo "v$VERSION already has a release"; exit 1; }

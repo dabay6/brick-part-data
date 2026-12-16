@@ -58,12 +58,12 @@ with Node's own test runner. three.js and its types, `@types/three`, move togeth
 
 ## Releasing
 
-A data release is built by the **Build a release** workflow, started by hand from the Actions tab with the
-release's version, `MAJOR.MINOR.PATCH`, as its only input. MAJOR is the index's format version; MINOR goes up
-when the pins change, and PATCH when only the converter does; the first release is `1.0.0`. The workflow
-refuses a version that already has a release or does not follow the latest published release, and makes
-nothing while a draft data release is waiting. One build runs at a time; one more may wait, and starting a
-third replaces the one waiting.
+A data release is built by the **Build a release** workflow, started by hand from the Actions tab on the
+default branch with the release's version, `MAJOR.MINOR.PATCH`, as its only input. MAJOR is the index's format
+version; MINOR goes up when the pins change, and PATCH when only the converter does; the first release is
+`1.0.0`. The workflow refuses a version that already has a release or does not follow the latest published
+release, and makes nothing while a draft data release is waiting. One build runs at a time; one more may
+wait, and starting a third replaces the one waiting.
 
 The build only reads the repository. When it passes, its second job, the only one that can write, makes a
 draft release `v<version>` holding four files: `part-data-<version>.zip`, `SHA256SUMS`, `run-report.json` and
