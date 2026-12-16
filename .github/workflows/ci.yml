@@ -1,4 +1,5 @@
-# The gates, on every pull request and every push to main: formatting, lints, tests and spelling (CONTRIBUTING.md).
+# The gates, on every pull request and every push to main: formatting, lints, tests, spelling, and the review
+# page's viewer (CONTRIBUTING.md).
 name: CI
 
 on:
@@ -17,7 +18,7 @@ concurrency:
 
 jobs:
   gates:
-    name: Format, lint, test and spell
+    name: Format, lint, test, spell and check the viewer
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -35,7 +36,12 @@ jobs:
         with:
           node-version: 22.18.0
           package-manager-cache: false
+      - name: Node tools
+        run: npm ci --no-audit --no-fund
       - name: Spelling
+        run: npm run spell
+      - name: Review page viewer
         run: |
-          npm ci --no-audit --no-fund
-          npm run spell
+          npm run viewer:types
+          npm run viewer:test
+          npm run viewer

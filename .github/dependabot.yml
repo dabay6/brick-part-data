@@ -10,6 +10,12 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # three.js and its types move together, so the viewer's types always match it.
+    groups:
+      three:
+        patterns:
+          - three
+          - "@types/three"
   - package-ecosystem: github-actions
     directory: /
     schedule:
