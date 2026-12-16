@@ -13,41 +13,9 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 
 import { outerCubes, readGrid, unpack } from "./files.ts";
-
-/** A connection point, as its file holds it. */
-interface Point {
-  type: string;
-  position: [number, number, number];
-  orientation: number[];
-  values: Record<string, string>;
-}
-
-/** An LDraw color, as the color table holds it. */
-interface Color {
-  code: number;
-  value: string;
-  edge: string;
-  alpha: number;
-}
-
-/** A sampled part, as the page holds it. */
-interface Part {
-  name: string;
-  description: string;
-  category: string;
-  why: string[];
-  missing: Record<string, string>;
-  shape: string | null;
-  points: Point[] | null;
-  grid: string | null;
-}
-
-/** What the page holds. */
-interface Data {
-  version: string;
-  colors: Color[];
-  parts: Part[];
-}
+import type { Data } from "./types/data.type.ts";
+import type { Part } from "./types/part.type.ts";
+import type { Point } from "./types/point.type.ts";
 
 /** LDraw's main color, which a part takes from where it is used. */
 const MAIN = 16;
