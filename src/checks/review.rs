@@ -94,7 +94,11 @@ pub fn write(build: &Path, version: &str, sample: &[Sampled], viewer: &str, out:
             Some(file) => {
                 let text = read_text(&build.join(&file.file))?;
                 let mut value: Value = serde_json::from_str(&text).with_context(|| format!("reading {}", file.file))?;
-                Some(value["points"].take())
+                let points = value
+                    .get_mut("points")
+                    .map(Value::take)
+                    .with_context(|| format!("{} holds no points", file.file))?;
+                Some(points)
             }
             None => None,
         };
