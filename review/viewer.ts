@@ -334,7 +334,22 @@ async function show(part: Part): Promise<void> {
   frame();
 }
 
-/** Lists the parts, each a button that shows it, and shows the first. */
+/**
+ * The files the draft release must hold, to check the draft against before publishing it.
+ *
+ * @returns The list, after a line saying what it is.
+ */
+function assetList(): HTMLElement {
+  const section = document.createElement("section");
+  const items = document.createElement("ul");
+  items.append(
+    ...data.assets.map((asset) => text("li", asset.sha256 ? `${asset.name}, SHA-256 ${asset.sha256}` : asset.name)),
+  );
+  section.append(text("p", `The draft release holds these ${data.assets.length} files and no others:`), items);
+  return section;
+}
+
+/** Lists the files the draft release must hold, then the parts, each a button that shows it, and shows the first. */
 function list(): void {
   document.title = `Part data ${data.version}: review of ${data.parts.length} parts`;
   const nav = element("parts");
@@ -350,7 +365,7 @@ function list(): void {
     });
     return button;
   });
-  nav.replaceChildren(text("h2", document.title), ...buttons);
+  nav.replaceChildren(text("h2", document.title), assetList(), ...buttons);
   buttons[0]?.click();
 }
 

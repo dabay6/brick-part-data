@@ -121,8 +121,8 @@ libraries into `<empty folder>`, runs each command above on every part, and pack
 `<release>`, beside `run-report.json`: the sources, how many parts have each output, every part that
 failed one and why, what each check found set against the release before, the ten largest files, and
 the run's wall time, processor, threads and peak memory; and `review.html`, a page to open by
-double-clicking that draws a sample of the parts, their connection points and their solid grids, for
-looking over before the release is published. Given the previous release's unpacked
+double-clicking that draws a sample of the parts, their connection points and their solid grids, and
+lists the files the draft release must hold, for looking over before the release is published. Given the previous release's unpacked
 archive with `--previous`, it carries its renames forward and lists the changes since. It fails, once
 all is written, when a part differs from a reference that is not stale, a placement is wrong, or the
 share of overlapping pairs is above the limit.
