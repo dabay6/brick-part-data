@@ -395,7 +395,7 @@ fn only_folder(dir: &Path) -> Result<PathBuf> {
         .collect::<std::io::Result<_>>()?;
     match entries.as_slice() {
         [entry] if entry.file_type()?.is_dir() => Ok(entry.path()),
-        _ => bail!("{} holds more than one folder", dir.display()),
+        _ => bail!("{} does not hold exactly one folder", dir.display()),
     }
 }
 
