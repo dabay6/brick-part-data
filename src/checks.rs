@@ -3,4 +3,5 @@
 
 pub mod models;
 pub mod overlap;
+pub mod report;
 pub mod results;

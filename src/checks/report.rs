@@ -1,0 +1,413 @@
+//! The run report: what a build made and what failed, what its checks found, set against the release
+//! before, and how the run went (RUN-3). It is attached to the release beside the archive, not packed
+//! in it.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
+use std::path::Path;
+use std::time::Instant;
+
+use anyhow::{Context, Result};
+use serde::{Deserialize, Serialize};
+
+use crate::checks::overlap::{self, Overlap};
+use crate::checks::results::{self, Coverage};
+use crate::connections::convert::{self as connections, NO_POINTS};
+use crate::grids::convert as grids;
+use crate::package::changes::CHANGES_FILE;
+use crate::package::index::{INDEX_FILE, Previous};
+use crate::references::check::{self as references, REPORT_FILE as REFERENCES_FILE};
+use crate::shapes::convert as shapes;
+use crate::sources::pins::Pins;
+use crate::tables::catalog::CATALOG_FILE;
+use crate::tables::renames;
+
+/// The run report, inside the folder the archive is written into.
+pub const REPORT_FILE: &str = "run-report.json";
+/// How many of the largest files the report lists.
+const LARGEST: usize = 10;
+/// The finest step between a shape's stored positions, in LDU: a shape with a coarser one is listed.
+const FINEST_STEP: f64 = 1.0 / 64.0;
+
+/// The run report.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct RunReport {
+    /// The release version.
+    pub version: String,
+    /// The version of the release before, none for the first release.
+    pub previous: Option<String>,
+    /// Each source's version.
+    pub sources: Sources,
+    /// How many parts were converted, and how many have each output.
+    pub counts: Counts,
+    /// Every output a part lacks for a failure, with why (RUN-2). A part the Shadow Library gives no
+    /// connection points is not one.
+    pub failed: Vec<Failed>,
+    /// The parts whose grids are suspect (OUT-5a).
+    pub suspect_grids: Vec<String>,
+    /// The parts too big for a step of 1/64 LDU, with the step their shapes use (OUT-3).
+    pub coarser_steps: BTreeMap<String, f64>,
+    /// How many resolved triangles the shapes dropped, by why (CHK-1).
+    pub dropped_triangles: BTreeMap<String, u64>,
+    /// Every connection point off its part (CHK-4).
+    pub points_off_part: Vec<OffPoint>,
+    /// The parts with connection points whose own file was updated after the update the Shadow
+    /// Library covers, by part, with that update (CHK-4a).
+    pub updated_after_shadow: BTreeMap<String, String>,
+    /// The files left out of the renames table, with why, as the tables command wrote them (TBL-4).
+    pub renames_left_out: Vec<serde_json::Value>,
+    /// The change list in short: how many parts it lists of each kind (PKG-4).
+    pub changes: BTreeMap<String, usize>,
+    /// What the reference checks found (CHK-2, CHK-2a, CHK-5, CHK-6).
+    pub references: References,
+    /// The share of the catalog's part numbers that reach a published shape, against the release
+    /// before (CHK-8).
+    pub coverage: CoverageAgainst,
+    /// What the overlap check found, against the release before (CHK-7).
+    pub overlap: OverlapAgainst,
+    /// The largest of the parts' files.
+    pub largest: Vec<Largest>,
+    /// How the run went.
+    pub run: Run,
+}
+
+/// The version of each source, from the pins.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Sources {
+    /// The sources release.
+    pub release: String,
+    /// The last LDraw update the library holds.
+    pub ldraw: String,
+    /// The Shadow Library's commit, its date and the last LDraw update it covers.
+    pub shadow: String,
+    /// The day Rebrickable's files were downloaded.
+    pub rebrickable: String,
+    /// The day the set models were downloaded.
+    pub models: String,
+}
+
+/// How many parts were converted, and how many have each output.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+pub struct Counts {
+    /// Every converted part.
+    pub parts: usize,
+    /// Those with a shape.
+    pub shapes: usize,
+    /// Those with connection points.
+    pub connections: usize,
+    /// Those with a solid grid.
+    pub grids: usize,
+}
+
+/// An output a part lacks, and why.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Failed {
+    /// The part.
+    pub part: String,
+    /// The output: `shape`, `connections` or `grid`.
+    pub output: String,
+    /// Why it lacks it.
+    pub reason: String,
+}
+
+/// A connection point off its part.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct OffPoint {
+    /// The part.
+    pub part: String,
+    /// The point's place in the part's list.
+    pub point: u64,
+    /// Why it is off the part.
+    pub reason: String,
+}
+
+/// What the reference checks found.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct References {
+    /// Each reference and placement, as the reference checks wrote them.
+    #[serde(flatten)]
+    pub report: references::Report,
+    /// How many shape references the spikes' Python converter still made, of how many (CHK-2a).
+    pub made_by_python: [usize; 2],
+}
+
+/// The coverage, and the release before's.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+pub struct CoverageAgainst {
+    /// This build's.
+    #[serde(flatten)]
+    pub coverage: Coverage,
+    /// The release before's share, in percent.
+    pub previous_percent: Option<f64>,
+}
+
+/// What the overlap check found, and what is new since the release before.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct OverlapAgainst {
+    /// What it found.
+    #[serde(flatten)]
+    pub report: overlap::Report,
+    /// The release before's share, in percent.
+    pub previous_percent: Option<f64>,
+    /// The overlapping pairs the release before did not have; none for the first release.
+    pub new: Vec<Overlap>,
+}
+
+/// One of the largest files.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Largest {
+    /// Its path inside the archive's folder.
+    pub file: String,
+    /// Its size in bytes.
+    pub bytes: u64,
+}
+
+/// How the run went: its wall time, the processor and threads it ran on, and its peak memory.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Run {
+    /// The wall time, in seconds.
+    pub seconds: f64,
+    /// The processor, when it could be told.
+    pub processor: Option<String>,
+    /// How many threads the conversion ran on.
+    pub threads: usize,
+    /// The most memory the program held at once, in bytes, when it could be told.
+    pub peak_memory_bytes: Option<u64>,
+}
+
+impl Run {
+    /// How the run that started at `started` has gone so far. The processor and the peak memory are
+    /// read from Linux's `/proc`, and are none elsewhere.
+    #[must_use]
+    pub fn measure(started: Instant) -> Self {
+        Self {
+            seconds: started.elapsed().as_secs_f64(),
+            processor: fs::read_to_string("/proc/cpuinfo")
+                .ok()
+                .and_then(|text| processor(&text)),
+            threads: rayon::current_num_threads(),
+            peak_memory_bytes: fs::read_to_string("/proc/self/status")
+                .ok()
+                .and_then(|text| peak_memory(&text)),
+        }
+    }
+}
+
+/// The processor's name, from the text of Linux's `/proc/cpuinfo`: its first `model name`.
+#[must_use]
+pub fn processor(cpuinfo: &str) -> Option<String> {
+    cpuinfo.lines().find_map(|line| {
+        let (key, value) = line.split_once(':')?;
+        (key.trim() == "model name").then(|| value.trim().to_owned())
+    })
+}
+
+/// The most memory the process has held at once, in bytes, from the text of Linux's
+/// `/proc/self/status`: its `VmHWM` line, in kB.
+#[must_use]
+pub fn peak_memory(status: &str) -> Option<u64> {
+    let line = status.lines().find_map(|line| line.strip_prefix("VmHWM:"))?;
+    let kilobytes: u64 = line.trim().strip_suffix("kB")?.trim().parse().ok()?;
+    kilobytes.checked_mul(1024)
+}
+
+/// The index as the run report reads it.
+#[derive(Deserialize)]
+struct IndexView {
+    version: String,
+    sources: Pins,
+    parts: Vec<PartView>,
+}
+
+#[derive(Deserialize)]
+struct PartView {
+    name: String,
+    shape: Option<FileView>,
+    connections: Option<FileView>,
+    grid: Option<FileView>,
+    #[serde(default)]
+    missing: BTreeMap<String, String>,
+}
+
+#[derive(Deserialize)]
+struct FileView {
+    file: String,
+}
+
+/// The run report of the build in `build`, from what each of its steps wrote there, set against the
+/// index of the release before, `previous`.
+///
+/// # Errors
+///
+/// Fails when a file a step writes is missing or does not read.
+pub fn build(build: &Path, previous: Option<&Previous>, run: Run) -> Result<RunReport> {
+    let index: IndexView = read(&build.join(INDEX_FILE))?;
+    let sources = index.sources;
+    let references: references::Report = read(&build.join(REFERENCES_FILE))?;
+    let (python, shapes) = references.made_by_python();
+    let overlap = overlap::read(build)?;
+    let tables: serde_json::Value = read(&build.join(renames::REPORT_FILE))?;
+    let changes: serde_json::Value = read(&build.join(CHANGES_FILE))?;
+    let mut report = RunReport {
+        version: index.version,
+        previous: previous.map(|previous| previous.version.clone()),
+        sources: Sources {
+            release: sources.release,
+            ldraw: sources.ldraw.version,
+            shadow: format!(
+                "commit {} of {}, covering LDraw up to {}",
+                sources.shadow.commit, sources.shadow.date, sources.shadow.covers
+            ),
+            rebrickable: sources.rebrickable.version,
+            models: sources.models.version,
+        },
+        counts: Counts::default(),
+        failed: Vec::new(),
+        suspect_grids: Vec::new(),
+        coarser_steps: BTreeMap::new(),
+        dropped_triangles: BTreeMap::new(),
+        points_off_part: Vec::new(),
+        updated_after_shadow: BTreeMap::new(),
+        renames_left_out: tables["left_out"].as_array().cloned().unwrap_or_default(),
+        changes: ["added", "removed", "renamed", "changed", "dropped_renames"]
+            .into_iter()
+            .map(|kind| (kind.to_owned(), changes[kind].as_array().map_or(0, Vec::len)))
+            .collect(),
+        references: References {
+            report: references,
+            made_by_python: [python, shapes],
+        },
+        coverage: CoverageAgainst {
+            coverage: results::coverage(&build.join(CATALOG_FILE))?,
+            previous_percent: previous.map(|previous| previous.checks.coverage.percent),
+        },
+        overlap: OverlapAgainst {
+            new: previous.map_or_else(Vec::new, |previous| new_overlaps(previous, &overlap.overlapping)),
+            previous_percent: previous.map(|previous| previous.checks.overlap.percent),
+            report: overlap,
+        },
+        largest: Vec::new(),
+        run,
+    };
+    let files = count_parts(index.parts, &mut report);
+    report.largest = largest(build, files)?;
+    read_lists(build, &mut report)?;
+    Ok(report)
+}
+
+/// The overlapping pairs in `now` that the release before, `previous`, did not have.
+fn new_overlaps(previous: &Previous, now: &[Overlap]) -> Vec<Overlap> {
+    let before: BTreeSet<(&str, &[String; 2])> = previous
+        .checks
+        .overlap
+        .overlapping
+        .iter()
+        .map(|overlap| (overlap.model.as_str(), &overlap.parts))
+        .collect();
+    now.iter()
+        .filter(|overlap| !before.contains(&(overlap.model.as_str(), &overlap.parts)))
+        .cloned()
+        .collect()
+}
+
+/// Counts the parts with each output into `report`, and lists every output each part lacks for a
+/// failure. Returns the parts' files.
+fn count_parts(parts: Vec<PartView>, report: &mut RunReport) -> Vec<String> {
+    let mut files = Vec::new();
+    for part in parts {
+        report.counts.parts += 1;
+        for (output, file, count) in [
+            ("shape", &part.shape, &mut report.counts.shapes),
+            ("connections", &part.connections, &mut report.counts.connections),
+            ("grid", &part.grid, &mut report.counts.grids),
+        ] {
+            if let Some(file) = file {
+                *count += 1;
+                files.push(file.file.clone());
+            } else if let Some(reason) = part.missing.get(output).filter(|reason| *reason != NO_POINTS) {
+                report.failed.push(Failed {
+                    part: part.name.clone(),
+                    output: output.to_owned(),
+                    reason: reason.clone(),
+                });
+            }
+        }
+    }
+    files
+}
+
+/// Reads into `report` what the shapes, grids and connections commands listed of each part: the
+/// coarser steps and dropped triangles, the suspect grids, and the points off their parts and the
+/// parts updated after the Shadow Library.
+fn read_lists(build: &Path, report: &mut RunReport) -> Result<()> {
+    for part in listed(build, shapes::LIST_FILE)? {
+        let shape = &part["shape"];
+        if let Some(step) = shape["step"].as_f64().filter(|step| *step > FINEST_STEP) {
+            report.coarser_steps.insert(name(&part), step);
+        }
+        for dropped in ["zero_area", "duplicates"] {
+            *report.dropped_triangles.entry(dropped.to_owned()).or_default() += shape[dropped].as_u64().unwrap_or(0);
+        }
+    }
+    for part in listed(build, grids::LIST_FILE)? {
+        if part["grid"]["suspect"].as_bool() == Some(true) {
+            report.suspect_grids.push(name(&part));
+        }
+    }
+    for part in listed(build, connections::LIST_FILE)? {
+        let points = &part["connections"];
+        for off in points["off_part"].as_array().into_iter().flatten() {
+            report.points_off_part.push(OffPoint {
+                part: name(&part),
+                point: off["point"].as_u64().unwrap_or_default(),
+                reason: off["reason"].as_str().unwrap_or_default().to_owned(),
+            });
+        }
+        if let Some(update) = points["updated_after_shadow"].as_str() {
+            report.updated_after_shadow.insert(name(&part), update.to_owned());
+        }
+    }
+    Ok(())
+}
+
+/// Writes the report into `out`, the folder the archive is written into, as JSON.
+///
+/// # Errors
+///
+/// Fails when the file cannot be written.
+pub fn write(report: &RunReport, out: &Path) -> Result<()> {
+    let path = out.join(REPORT_FILE);
+    let mut text = serde_json::to_string_pretty(report)?;
+    text.push('\n');
+    fs::write(&path, text).with_context(|| format!("writing {}", path.display()))
+}
+
+/// The `LARGEST` largest of `files` inside `build`, largest first.
+fn largest(build: &Path, files: Vec<String>) -> Result<Vec<Largest>> {
+    let mut sized = Vec::with_capacity(files.len());
+    for file in files {
+        let path = build.join(&file);
+        let bytes = fs::metadata(&path)
+            .with_context(|| format!("reading {}", path.display()))?
+            .len();
+        sized.push(Largest { file, bytes });
+    }
+    sized.sort_by(|a, b| b.bytes.cmp(&a.bytes).then_with(|| a.file.cmp(&b.file)));
+    sized.truncate(LARGEST);
+    Ok(sized)
+}
+
+/// The parts a step listed in its list file.
+fn listed(build: &Path, file: &str) -> Result<Vec<serde_json::Value>> {
+    let list: serde_json::Value = read(&build.join(file))?;
+    Ok(list["parts"].as_array().cloned().unwrap_or_default())
+}
+
+fn name(part: &serde_json::Value) -> String {
+    part["name"].as_str().unwrap_or_default().to_owned()
+}
+
+fn read<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T> {
+    let text = fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
+    serde_json::from_str(&text).with_context(|| format!("reading {}", path.display()))
+}
