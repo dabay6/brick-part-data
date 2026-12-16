@@ -19,6 +19,8 @@ mod common;
 use common::{write_files, write_gz};
 
 const IDENTITY: &str = "1 0 0 0 1 0 0 0 1";
+/// The committed limits, which set none yet.
+const LIMITS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/limits.json");
 
 /// The faces of a closed box from `low` to `high`, as LDraw quads.
 fn cuboid(low: [i32; 3], high: [i32; 3]) -> String {
@@ -123,9 +125,10 @@ fn command(dir: &Path, threads: &str, args: &[&str]) -> Output {
         .unwrap()
 }
 
-/// Runs the shapes, connections, grids and tables commands into `out`, on `threads` threads.
+/// Runs the shapes, connections, grids, tables and overlap commands into `out`, on `threads`
+/// threads. The pins name set models this folder does not keep, so the overlap check reads none.
 fn build(dir: &Path, out: &str, threads: &str) {
-    let steps: [&[&str]; 4] = [
+    let steps: [&[&str]; 5] = [
         &["shapes", "--ldraw", "ldraw", "--out", out],
         &[
             "connections",
@@ -149,6 +152,17 @@ fn build(dir: &Path, out: &str, threads: &str) {
             &format!("{out}/shapes.json"),
             "--out",
             out,
+        ],
+        &[
+            "overlap",
+            "--build",
+            out,
+            "--models",
+            "models",
+            "--pins",
+            "pins.json",
+            "--limits",
+            LIMITS,
         ],
     ];
     for args in steps {
@@ -227,6 +241,11 @@ fn packs_a_build_into_one_archive_beside_its_checksum() {
     assert_eq!(index["format_version"], 1);
     assert_eq!(index["version"], "1.0.0");
     assert_eq!(index["parts"][0]["credits"], json!({ "CC BY 4.0": ["Alice", "Dave"] }));
+    assert_eq!(
+        index["checks"],
+        json!({ "overlap": { "percent": 0.0, "checked": 0, "overlapping": [] },
+                "coverage": { "percent": 100.0, "reached": 1, "parts": 1 } })
+    );
     assert_eq!(
         index["parts"][1]["missing"],
         json!({ "connections": "the Shadow Library gives it no connection points" })

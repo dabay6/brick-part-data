@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
 
+use brick_part_data::checks::results::Checks;
 use brick_part_data::ldraw::library::Library;
 use brick_part_data::package::credits;
 use brick_part_data::package::index::{Build, Index, IndexPart};
@@ -65,6 +66,7 @@ fn index() -> Index {
         version: "1.0.0".to_owned(),
         build: Build::of_this_program(),
         sources: pins(),
+        checks: Checks::default(),
         parts: vec![
             part(
                 "3001",

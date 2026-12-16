@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use anyhow::{Context, Result, bail};
-use brick_part_data::checks::overlap;
+use brick_part_data::checks::{overlap, results};
 use brick_part_data::connections::convert::{self as connections_convert, NO_POINTS};
 use brick_part_data::grids::convert as grids_convert;
 use brick_part_data::ldraw::library::Library;
@@ -404,7 +404,7 @@ fn package(
         None => None,
     };
     version::check(version, index::FORMAT_VERSION, before)?;
-    let index = index::build(build, version, &pins)?;
+    let index = index::build(build, version, &pins, results::read(build)?)?;
     let renames = renames::read(&build.join(renames::RENAMES_FILE))?;
     let dropped = changes::read_dropped(&build.join(renames::REPORT_FILE))?;
     let changes = changes::compare(previous.as_ref(), &index, &renames, &dropped);

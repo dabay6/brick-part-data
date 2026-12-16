@@ -5,6 +5,7 @@
 use std::path::Path;
 use std::process::Command;
 
+use brick_part_data::checks::results::{Checks, Coverage};
 use brick_part_data::package::index::{self, FORMAT_VERSION, OutputFile};
 use brick_part_data::package::version::Version;
 use brick_part_data::sources::pins::{Pins, read_pins};
@@ -45,6 +46,17 @@ fn lists(dir: &Path, grids: &Value) {
     }
 }
 
+fn checks() -> Checks {
+    Checks {
+        coverage: Coverage {
+            percent: 50.0,
+            reached: 1,
+            parts: 2,
+        },
+        ..Checks::default()
+    }
+}
+
 fn grids() -> Value {
     json!({ "parts": [
         { "name": "3001", "grid": output("grids/3001.grid", "g1") },
@@ -56,7 +68,7 @@ fn grids() -> Value {
 fn lists_every_part_with_its_files_credits_and_what_it_lacks() {
     let dir = tempfile::tempdir().unwrap();
     lists(dir.path(), &grids());
-    let index = index::build(dir.path(), Version::parse("1.0.0").unwrap(), &pins()).unwrap();
+    let index = index::build(dir.path(), Version::parse("1.0.0").unwrap(), &pins(), checks()).unwrap();
     assert_eq!(index.format_version, FORMAT_VERSION);
     assert_eq!(index.version, "1.0.0");
     assert_eq!(index.sources, pins());
@@ -84,6 +96,13 @@ fn lists_every_part_with_its_files_credits_and_what_it_lacks() {
     );
     assert_eq!(written["format_version"], 1);
     assert_eq!(written["sources"]["release"], "sources-2026-12-15-1");
+    assert_eq!(
+        written["checks"],
+        json!({ "overlap": { "percent": 0.0, "checked": 0, "overlapping": [] },
+                "coverage": { "percent": 50.0, "reached": 1, "parts": 2 } })
+    );
+    let previous = index::read_previous(&dir.path().join("index.json")).unwrap();
+    assert_eq!(previous.checks, checks());
 }
 
 #[test]
@@ -124,7 +143,9 @@ fn refuses_lists_that_do_not_hold_the_same_parts() {
         dir.path(),
         &json!({ "parts": [ { "name": "3001", "missing": "none" } ] }),
     );
-    let error = index::build(dir.path(), version, &pins()).unwrap_err().to_string();
+    let error = index::build(dir.path(), version, &pins(), checks())
+        .unwrap_err()
+        .to_string();
     assert_eq!(error, "3002 is in shapes.json but not in grids.json");
     let mut more = grids();
     more["parts"]
@@ -132,7 +153,9 @@ fn refuses_lists_that_do_not_hold_the_same_parts() {
         .unwrap()
         .push(json!({ "name": "3003", "missing": "none" }));
     lists(dir.path(), &more);
-    let error = index::build(dir.path(), version, &pins()).unwrap_err().to_string();
+    let error = index::build(dir.path(), version, &pins(), checks())
+        .unwrap_err()
+        .to_string();
     assert_eq!(error, "3003 is in grids.json but not in shapes.json");
     let mut twice = grids();
     twice["parts"]
@@ -140,7 +163,9 @@ fn refuses_lists_that_do_not_hold_the_same_parts() {
         .unwrap()
         .push(json!({ "name": "3001", "missing": "none" }));
     lists(dir.path(), &twice);
-    let error = index::build(dir.path(), version, &pins()).unwrap_err().to_string();
+    let error = index::build(dir.path(), version, &pins(), checks())
+        .unwrap_err()
+        .to_string();
     assert_eq!(error, "grids.json lists 3001 twice");
 }
 
@@ -148,7 +173,11 @@ fn refuses_lists_that_do_not_hold_the_same_parts() {
 fn reads_the_lasting_fields_of_an_earlier_index_whatever_else_it_holds() {
     let dir = tempfile::tempdir().unwrap();
     let mut earlier = serde_json::to_value(pins()).unwrap();
+    let checks = json!({ "overlap": { "percent": 1.0, "checked": 100,
+                                       "overlapping": [ { "model": "m.mpd", "parts": ["3001", "3003"], "pairs": 1 } ] },
+                         "coverage": { "percent": 50.0, "reached": 1, "parts": 2 } });
     let index = json!({ "format_version": 1, "version": "1.2.0", "sources": earlier.clone(), "added_later": true,
+                        "checks": checks,
                         "parts": [ { "name": "3001", "shape": { "file": "a.glb", "content_sha256": "s1", "new": 1 },
                                      "grid": { "content_sha256": "g1" } } ] });
     write_files(dir.path(), &[("index.json", &index.to_string())]);
@@ -157,6 +186,8 @@ fn reads_the_lasting_fields_of_an_earlier_index_whatever_else_it_holds() {
     assert_eq!(previous.parts[0].shape.as_deref(), Some("s1"));
     assert_eq!(previous.parts[0].connections, None);
     assert_eq!(previous.parts[0].grid.as_deref(), Some("g1"));
+    assert_eq!(previous.checks.overlap.overlapping[0].parts, ["3001", "3003"]);
+    assert_eq!(previous.checks.coverage.reached, 1);
     assert!(!previous.sources_differ(&pins()).unwrap());
     earlier["rebrickable"]["version"] = "2027-01-01".into();
     let changed = index::Previous {
