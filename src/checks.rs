@@ -2,3 +2,4 @@
 //! build compares against (OUT-1b, CHK-8), and the run report (RUN-3).
 
 pub mod models;
+pub mod overlap;

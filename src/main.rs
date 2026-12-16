@@ -1,11 +1,13 @@
 //! The command-line program: one command for every step, run the same way locally and in the
 //! workflows (RUN-1).
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use anyhow::{Context, Result, bail};
+use brick_part_data::checks::overlap;
 use brick_part_data::connections::convert::{self as connections_convert, NO_POINTS};
 use brick_part_data::grids::convert as grids_convert;
 use brick_part_data::ldraw::library::Library;
@@ -122,6 +124,22 @@ enum Command {
     /// Compare a build with the committed references, or remake a reference.
     #[command(subcommand)]
     References(ReferencesCommand),
+    /// Check the solid grids on the set models, and write what was found into the build's folder.
+    /// Fails when a limit is committed and the share of checked pairs that share a cube is above it.
+    Overlap {
+        /// The folder the grids and tables commands wrote into.
+        #[arg(long)]
+        build: PathBuf,
+        /// The folder holding the set models, as the sources release keeps them.
+        #[arg(long)]
+        models: PathBuf,
+        /// The pins file, which names the set models.
+        #[arg(long)]
+        pins: PathBuf,
+        /// The committed limits.
+        #[arg(long, default_value = overlap::LIMITS_FILE)]
+        limits: PathBuf,
+    },
 }
 
 #[derive(Subcommand)]
@@ -258,7 +276,51 @@ fn run(cli: Cli) -> Result<()> {
             out,
         } => package(&build, &ldraw, &shadow, &pins, &version, previous.as_deref(), &out),
         Command::References(command) => references(command),
+        Command::Overlap {
+            build,
+            models,
+            pins,
+            limits,
+        } => {
+            if overlap_check(&build, &models, &pins, &limits)?.fails() {
+                bail!("{ABOVE_LIMIT}");
+            }
+            Ok(())
+        }
     }
+}
+
+/// Why the build fails when the overlap check does (RUN-2).
+const ABOVE_LIMIT: &str = "the share of checked pairs that share a cube is above the committed limit";
+
+fn overlap_check(build: &Path, models: &Path, pins_file: &Path, limits: &Path) -> Result<overlap::Report> {
+    let names: Vec<String> = pins::read_pins(pins_file)?
+        .models
+        .files
+        .into_iter()
+        .map(|file| file.name)
+        .collect();
+    let report = overlap::check(build, models, &names, overlap::read_limits(limits)?)?;
+    overlap::write(&report, build)?;
+    for model in &report.models {
+        if let Some(problem) = &model.problem {
+            eprintln!("{}: not checked: {problem}", model.name);
+        }
+    }
+    let skipped = |counts: &BTreeMap<String, u64>| counts.values().sum::<u64>();
+    println!(
+        "{} models: {} of {} pairs checked share a cube, {:.2}%; {} pairs and {} parts skipped; {}",
+        report.models.len(),
+        report.overlapping_pairs(),
+        report.checked,
+        report.percent,
+        skipped(&report.skipped_pairs),
+        skipped(&report.skipped_parts),
+        report
+            .limit
+            .map_or_else(|| "no limit yet".to_owned(), |limit| format!("limit {limit}%"))
+    );
+    Ok(report)
 }
 
 fn references(command: ReferencesCommand) -> Result<()> {

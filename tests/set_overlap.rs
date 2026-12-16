@@ -1,0 +1,245 @@
+//! CHK-7: the grids checked on set models. Pairs whose boxes meet and whose grids line up are
+//! checked, the rest counted by why, and the share that share a cube fails the build only above a
+//! committed limit.
+
+use std::fs;
+use std::path::Path;
+use std::process::Command;
+
+use brick_part_data::checks::overlap::{
+    self, Limits, NO_GRID, NOT_ALIGNED, NOT_PUBLISHED, Overlap, Report, check, read_limits,
+};
+use serde_json::json;
+
+#[expect(dead_code, reason = "these tests write folders of files, never a zip archive")]
+mod common;
+use common::write_files;
+
+const NO_LIMIT: Limits = Limits { overlap_percent: None };
+
+/// A 1x1 brick's grid, as the fill leaves it: x and z from -9 to 9, y from 1 to 23.
+fn brick() -> Vec<u8> {
+    let size: [u32; 3] = [19, 23, 19];
+    let mut bytes: Vec<u8> = [-9i32, 1, -9].iter().flat_map(|value| value.to_le_bytes()).collect();
+    bytes.extend(size.iter().flat_map(|value| value.to_le_bytes()));
+    let cubes = usize::try_from(size.iter().product::<u32>()).unwrap();
+    let mut bits = vec![u8::MAX; cubes.div_ceil(8)];
+    *bits.last_mut().unwrap() = u8::MAX >> (8 - cubes % 8);
+    bytes.extend(bits);
+    bytes
+}
+
+/// A build whose grids command listed 3005, with a grid, and 3006, without; whose renames lead
+/// 3005old to 3005, 24 LDU lower; and a model kept as `model.ldr` that places `lines`.
+fn build(dir: &Path, lines: &str) {
+    let grids = json!({ "parts": [
+        { "name": "3005", "grid": { "file": "grids/3005.grid" } },
+        { "name": "3006", "missing": "its grid has no solid cube" },
+    ] });
+    let renames = json!({ "renames": [
+        { "name": "3005old", "kind": "redirect", "to": "3005", "position": [0.0, 24.0, 0.0],
+          "rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0] },
+    ] });
+    write_files(
+        dir,
+        &[
+            ("build/grids.json", &grids.to_string()),
+            ("build/renames.json", &renames.to_string()),
+            ("models/model.ldr", lines),
+        ],
+    );
+    fs::create_dir_all(dir.join("build/grids")).unwrap();
+    fs::write(dir.join("build/grids/3005.grid"), brick()).unwrap();
+}
+
+fn line(position: [i32; 3], rotation: &str, part: &str) -> String {
+    let [x, y, z] = position;
+    format!("1 4 {x} {y} {z} {rotation} {part}\n")
+}
+
+const IDENTITY: &str = "1 0 0 0 1 0 0 0 1";
+
+fn run(dir: &Path, limits: Limits) -> Report {
+    let models = ["model.ldr".to_owned()];
+    check(&dir.join("build"), &dir.join("models"), &models, limits).unwrap()
+}
+
+#[test]
+fn checks_the_pairs_whose_boxes_meet_and_counts_those_that_share_a_cube() {
+    let dir = tempfile::tempdir().unwrap();
+    let model = [
+        line([0, 0, 0], IDENTITY, "3005.dat"),
+        line([0, -24, 0], IDENTITY, "3005.dat"),
+        line([10, 0, 0], IDENTITY, "3005.dat"),
+        line([100, 0, 0], IDENTITY, "3005.dat"),
+    ]
+    .concat();
+    build(dir.path(), &model);
+    let report = run(dir.path(), NO_LIMIT);
+    assert_eq!(report.checked, 3, "the brick 100 LDU away meets none");
+    assert_eq!(
+        report.overlapping,
+        [Overlap {
+            model: "model.ldr".to_owned(),
+            parts: ["3005".to_owned(), "3005".to_owned()],
+            pairs: 1
+        }]
+    );
+    assert!((report.percent - 100.0 / 3.0).abs() < 1e-9);
+    assert_eq!(report.models[0].placed, 4);
+    assert_eq!(report.models[0].overlapping, 1);
+    assert!(!report.fails());
+}
+
+#[test]
+fn counts_by_why_the_pairs_and_parts_it_skips() {
+    let dir = tempfile::tempdir().unwrap();
+    let model = [
+        line([0, 0, 0], IDENTITY, "3005.dat"),
+        line([5, 0, 0], "0.7071 0 0.7071 0 1 0 -0.7071 0 0.7071", "3005.dat"),
+        line([0, -24, 0], IDENTITY, "3005p01.dat"),
+        line([0, 24, 0], IDENTITY, "3006.dat"),
+    ]
+    .concat();
+    build(dir.path(), &model);
+    let report = run(dir.path(), NO_LIMIT);
+    assert_eq!(report.checked, 0);
+    assert_eq!(report.percent, 0.0);
+    assert_eq!(report.skipped_pairs, [(NOT_ALIGNED.to_owned(), 1)].into());
+    assert_eq!(
+        report.skipped_parts,
+        [(NOT_PUBLISHED.to_owned(), 1), (NO_GRID.to_owned(), 1)].into()
+    );
+}
+
+#[test]
+fn a_renamed_part_is_checked_as_the_part_it_leads_to_where_the_rename_puts_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let model = [
+        line([0, 0, 0], IDENTITY, "3005.dat"),
+        line([0, -48, 0], IDENTITY, "3005OLD.DAT"),
+    ]
+    .concat();
+    build(dir.path(), &model);
+    let report = run(dir.path(), NO_LIMIT);
+    assert_eq!((report.checked, report.overlapping_pairs()), (1, 0), "{report:?}");
+    assert!(report.skipped_parts.is_empty());
+}
+
+#[test]
+fn lists_a_model_that_does_not_read_and_checks_the_rest() {
+    let dir = tempfile::tempdir().unwrap();
+    build(dir.path(), &line([0, 0, 0], IDENTITY, "3005.dat"));
+    let models = ["missing.ldr".to_owned(), "model.ldr".to_owned()];
+    let report = check(&dir.path().join("build"), &dir.path().join("models"), &models, NO_LIMIT).unwrap();
+    assert!(report.models[0].problem.as_ref().unwrap().starts_with("reading "));
+    assert_eq!(report.models[1].placed, 1);
+    assert_eq!(report.models[1].problem, None);
+}
+
+#[test]
+fn fails_only_above_a_committed_limit() {
+    let dir = tempfile::tempdir().unwrap();
+    let model = [
+        line([0, 0, 0], IDENTITY, "3005.dat"),
+        line([10, 0, 0], IDENTITY, "3005.dat"),
+    ]
+    .concat();
+    build(dir.path(), &model);
+    assert!(!run(dir.path(), NO_LIMIT).fails());
+    let report = run(
+        dir.path(),
+        Limits {
+            overlap_percent: Some(100.0),
+        },
+    );
+    assert!(!report.fails(), "a share equal to the limit passes");
+    let report = run(
+        dir.path(),
+        Limits {
+            overlap_percent: Some(99.9),
+        },
+    );
+    assert_eq!(report.limit, Some(99.9));
+    assert!(report.fails());
+    overlap::write(&report, &dir.path().join("build")).unwrap();
+    assert_eq!(overlap::read(&dir.path().join("build")).unwrap(), report);
+}
+
+#[test]
+fn reads_the_committed_limits_and_refuses_anything_else() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("limits.json");
+    fs::write(&path, r#"{ "overlap_percent": null }"#).unwrap();
+    assert_eq!(read_limits(&path).unwrap(), NO_LIMIT);
+    fs::write(&path, r#"{ "overlap_percent": 1.1 }"#).unwrap();
+    assert_eq!(read_limits(&path).unwrap().overlap_percent, Some(1.1));
+    fs::write(&path, r#"{ "overlap_share": 1.1 }"#).unwrap();
+    assert!(read_limits(&path).is_err());
+    fs::write(&path, "{}").unwrap();
+    assert!(
+        read_limits(&path).is_err(),
+        "the limit is stated, even when there is none"
+    );
+}
+
+#[test]
+fn the_committed_limits_set_no_limit_until_the_first_share_is_measured() {
+    let limits = read_limits(&Path::new(env!("CARGO_MANIFEST_DIR")).join(overlap::LIMITS_FILE)).unwrap();
+    assert_eq!(limits, NO_LIMIT);
+}
+
+#[test]
+fn the_overlap_command_writes_the_report_and_fails_above_the_limit() {
+    let dir = tempfile::tempdir().unwrap();
+    let model = [
+        line([0, 0, 0], IDENTITY, "3005.dat"),
+        line([10, 0, 0], IDENTITY, "3005.dat"),
+        line([0, -24, 0], IDENTITY, "3005p01.dat"),
+    ]
+    .concat();
+    build(dir.path(), &model);
+    let mut pins: serde_json::Value = serde_json::from_str(
+        &fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("sources/pins.json")).unwrap(),
+    )
+    .unwrap();
+    pins["models"]["files"] = json!([ { "name": "model.ldr", "sha256": "" } ]);
+    write_files(
+        dir.path(),
+        &[
+            ("pins.json", &pins.to_string()),
+            ("limits.json", r#"{ "overlap_percent": 50.0 }"#),
+        ],
+    );
+    let run = |limits: &str| {
+        Command::new(env!("CARGO_BIN_EXE_brick-part-data"))
+            .args([
+                "overlap",
+                "--build",
+                "build",
+                "--models",
+                "models",
+                "--pins",
+                "pins.json",
+            ])
+            .args(["--limits", limits])
+            .current_dir(dir.path())
+            .output()
+            .unwrap()
+    };
+    let output = run("limits.json");
+    assert!(!output.status.success());
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "1 models: 1 of 1 pairs checked share a cube, 100.00%; 0 pairs and 1 parts skipped; limit 50%\n"
+    );
+    assert!(
+        String::from_utf8_lossy(&output.stderr)
+            .contains("the share of checked pairs that share a cube is above the committed limit")
+    );
+    assert_eq!(overlap::read(&dir.path().join("build")).unwrap().checked, 1);
+    fs::write(dir.path().join("limits.json"), r#"{ "overlap_percent": null }"#).unwrap();
+    let output = run("limits.json");
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert!(String::from_utf8_lossy(&output.stdout).ends_with("; no limit yet\n"));
+}

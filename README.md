@@ -89,3 +89,17 @@ and places pairs of them as `references/placements.json` says to see whether the
 a cube. What it found goes in `<folder>/references.json`. It fails when a part differs from its
 reference, unless a source file the reference was made from has changed since: then the reference is
 stale, and is reported instead, until it is remade (see `references/README.md`).
+
+From the folder the `grids` and `tables` commands wrote into, the folder holding the set models from
+the sources release, and the pins file, which names them:
+
+```sh
+cargo run --release -- overlap --build <folder> --models <sources> --pins sources/pins.json
+```
+
+It places the parts of each set model where the model places them, through the renames table, and
+checks every pair whose boxes meet and whose solid grids line up cube for cube: one turned from the
+other by quarter turns, and moved by whole LDU. What it found goes in `<folder>/overlap.json`: the
+share of checked pairs that share a cube, the pairs that do, and the pairs and parts it skipped, by
+why. It fails only when `limits.json` sets a limit and the share is above it; `limits.json` sets none
+until the first release's share is measured.
