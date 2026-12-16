@@ -1,0 +1,141 @@
+# Builds a data release and makes it a draft for the owner to look over and publish (RUN-4, RUN-5).
+# Started by hand, with the release's version as its only input. The build only reads; only the job
+# that makes the draft can write (RUN-6). Both run on GitHub's standard Linux runner (RUN-7).
+name: Build a release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The release version, MAJOR.MINOR.PATCH
+        required: true
+        type: string
+
+permissions: {}
+
+# One build runs at a time and one more waits; starting another replaces the one waiting.
+concurrency:
+  group: build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and check the release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    outputs:
+      previous: ${{ steps.previous.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # A token that only reads sees no drafts: the release job checks for them.
+      - name: Check the version and find the release before
+        id: previous
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ inputs.version }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          [[ "$GITHUB_REF" == "refs/heads/$DEFAULT_BRANCH" ]] || { echo "a release is built only from $DEFAULT_BRANCH, not $GITHUB_REF"; exit 1; }
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "the version must be MAJOR.MINOR.PATCH in digits, like 1.0.0"; exit 1; }
+          releases="$(gh release list --limit 1000 --exclude-drafts --json tagName,isLatest)"
+          jq --exit-status --arg tag "v$VERSION" 'all(.tagName != $tag)' <<< "$releases" > /dev/null || { echo "v$VERSION already has a release"; exit 1; }
+          latest="$(jq --raw-output '.[] | select(.isLatest) | .tagName' <<< "$releases")"
+          [[ -z "$latest" || "$latest" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "the latest release, $latest, is not a data release"; exit 1; }
+          echo "tag=$latest" >> "$GITHUB_OUTPUT"
+
+      - name: Fetch the sources
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sources="$(jq --raw-output .release sources/pins.json)"
+          [[ "$sources" =~ ^sources-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]+$ ]] || { echo "the pins name no sources release: $sources"; exit 1; }
+          gh release download "$sources" --dir sources-release
+
+      - name: Fetch the release before
+        if: steps.previous.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PREVIOUS: ${{ steps.previous.outputs.tag }}
+        run: |
+          gh release download "$PREVIOUS" --pattern "part-data-${PREVIOUS#v}.zip" --pattern SHA256SUMS --dir previous
+          (cd previous && sha256sum --check --strict SHA256SUMS)
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.18.0
+          package-manager-cache: false
+
+      - name: Bundle the review page's viewer
+        run: |
+          npm ci --no-audit --no-fund
+          npm run viewer
+
+      - name: Build the converter
+        run: cargo build --release --locked
+
+      - name: Build the release
+        env:
+          VERSION: ${{ inputs.version }}
+          PREVIOUS: ${{ steps.previous.outputs.tag }}
+        run: |
+          converter=./target/release/brick-part-data
+          previous=()
+          if [[ -n "$PREVIOUS" ]]; then
+            "$converter" sources unpack --archive "previous/part-data-${PREVIOUS#v}.zip" --dest previous/unpacked
+            previous=(--previous "previous/unpacked/part-data-${PREVIOUS#v}")
+          fi
+          "$converter" build --sources sources-release --pins sources/pins.json --version "$VERSION" \
+            --work work --out out "${previous[@]}"
+
+      # Kept after a failed build too, so its run report can be read; the release job runs only after
+      # a build that passed.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: success() || failure()
+        with:
+          name: release
+          path: out/
+          if-no-files-found: warn
+          retention-days: 7
+
+  release:
+    name: Make the draft release
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: out
+
+      - name: Check the archive against its checksum
+        working-directory: out
+        run: sha256sum --check --strict SHA256SUMS
+
+      # GitHub lists drafts only to a token that can write, so this job is the one that sees them.
+      - name: Make the draft release
+        working-directory: out
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ inputs.version }}
+          PREVIOUS: ${{ needs.build.outputs.previous }}
+        run: |
+          releases="$(gh release list --limit 1000 --json tagName,isDraft,isLatest)"
+          drafts="$(jq --raw-output '[.[] | select(.isDraft and (.tagName | test("^v"))) | .tagName] | join(", ")' <<< "$releases")"
+          [[ -z "$drafts" ]] || { echo "a draft data release is waiting, $drafts: publish or delete it, then build again"; exit 1; }
+          jq --exit-status --arg tag "v$VERSION" 'all(.tagName != $tag)' <<< "$releases" > /dev/null || { echo "v$VERSION already has a release"; exit 1; }
+          latest="$(jq --raw-output '.[] | select(.isLatest) | .tagName' <<< "$releases")"
+          [[ "$latest" == "$PREVIOUS" ]] || { echo "the latest release is now ${latest:-none}, not ${PREVIOUS:-none} as when the build started: build again"; exit 1; }
+          gh release create "v$VERSION" --draft --target "$GITHUB_SHA" --title "Part data $VERSION" \
+            --notes "Part data $VERSION. Check the archive with: sha256sum --check SHA256SUMS. The archive's README.md says what is where and under which license, and its changes.json lists what changed since the release before; run-report.json says how the build went." \
+            "part-data-$VERSION.zip" SHA256SUMS run-report.json review.html

@@ -1,5 +1,6 @@
-//! CHK-9: the review page is one HTML file holding each sampled part's shape, connection points and
-//! grid, the color table and the viewer, with all text from the sources escaped.
+//! CHK-9 and RUN-5: the review page is one HTML file holding each sampled part's shape, connection
+//! points and grid, the color table, the files the draft release must hold, and the viewer, with all
+//! text from the sources escaped.
 
 use std::fs;
 use std::io::Read;
@@ -40,6 +41,7 @@ fn build(dir: &Path) {
             ("shapes/3002.glb", "glTF2"),
             ("connections/3001.json", &points.to_string()),
             ("grids/3001.grid", "cubes"),
+            ("SHA256SUMS", "5e1f  part-data-1.0.0.zip\n"),
         ],
     );
 }
@@ -75,6 +77,15 @@ fn writes_each_sampled_part_with_its_files_and_the_colors() {
     assert!(page.contains("<script>\nviewer();\n</script>"));
     let data = data(&page);
     assert_eq!(data["version"], "1.0.0");
+    assert_eq!(
+        data["assets"],
+        json!([
+            { "name": "part-data-1.0.0.zip", "sha256": "5e1f" },
+            { "name": "SHA256SUMS", "sha256": null },
+            { "name": "run-report.json", "sha256": null },
+            { "name": "review.html", "sha256": null },
+        ])
+    );
     assert_eq!(data["colors"][0]["code"], 4);
     assert_eq!(
         data["parts"][0],
@@ -126,6 +137,18 @@ fn refuses_a_color_table_with_no_colors() {
     write_files(dir.path(), &[("colors.json", "[]")]);
     let error = review::write(dir.path(), "1.0.0", &[sampled("3002", "")], "", dir.path()).unwrap_err();
     assert_eq!(error.to_string(), "colors.json holds no colors");
+}
+
+#[test]
+fn refuses_a_sums_file_that_is_not_checksums_and_names() {
+    let dir = tempfile::tempdir().unwrap();
+    build(dir.path());
+    write_files(dir.path(), &[("SHA256SUMS", "nonsense\n")]);
+    let error = review::write(dir.path(), "1.0.0", &[sampled("3002", "")], "", dir.path()).unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "SHA256SUMS holds a line that is not a checksum and a name: nonsense"
+    );
 }
 
 #[test]

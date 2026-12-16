@@ -4,7 +4,8 @@
 //! the color table, and the viewer, a bundle of three.js that the
 //! `npm run viewer` script makes from `review/viewer.ts`. Text from the sources reaches the page only
 //! inside its JSON, with every character that could end the script escaped, and the viewer writes it
-//! into the page as text, never as HTML.
+//! into the page as text, never as HTML. The page also lists the files the draft release must hold
+//! (RUN-5), so the owner can check the draft against it before publishing.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -18,7 +19,9 @@ use flate2::write::GzEncoder;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::checks::report::REPORT_FILE;
 use crate::checks::sample::Sampled;
+use crate::package::archive::SUMS_FILE;
 use crate::package::colors::COLORS_FILE;
 use crate::package::index::INDEX_FILE;
 
@@ -31,8 +34,16 @@ pub const VIEWER_FILE: &str = "target/review/viewer.js";
 #[derive(Serialize)]
 struct Data<'a> {
     version: &'a str,
+    assets: Vec<Asset>,
     colors: Value,
     parts: Vec<Part<'a>>,
+}
+
+/// A file the draft release must hold, with its SHA-256 when `SHA256SUMS` lists it.
+#[derive(Serialize)]
+struct Asset {
+    name: String,
+    sha256: Option<String>,
 }
 
 /// A sampled part, as the page holds it.
@@ -78,9 +89,11 @@ struct FileView {
 ///
 /// # Errors
 ///
-/// Fails when a sampled part is not in the index, a file of the build cannot be read, the viewer's
-/// script could end its script element, or the page cannot be written.
+/// Fails when `SHA256SUMS` in `out` cannot be read or holds a line that is not a checksum and a name,
+/// a sampled part is not in the index, a file of the build cannot be read, the viewer's script could
+/// end its script element, or the page cannot be written.
 pub fn write(build: &Path, version: &str, sample: &[Sampled], viewer: &str, out: &Path) -> Result<PathBuf> {
+    let assets = assets(out)?;
     let index: IndexView = serde_json::from_str(&read_text(&build.join(INDEX_FILE))?)
         .with_context(|| format!("reading {}", build.join(INDEX_FILE).display()))?;
     let mut by_name: BTreeMap<String, PartView> =
@@ -119,7 +132,12 @@ pub fn write(build: &Path, version: &str, sample: &[Sampled], viewer: &str, out:
         .get_mut("colors")
         .map(Value::take)
         .with_context(|| format!("{COLORS_FILE} holds no colors"))?;
-    let data = Data { version, colors, parts };
+    let data = Data {
+        version,
+        assets,
+        colors,
+        parts,
+    };
     let page = page(&serde_json::to_string(&data)?, viewer)?;
     let path = out.join(REVIEW_FILE);
     fs::write(&path, page).with_context(|| format!("writing {}", path.display()))?;
@@ -161,6 +179,8 @@ nav button { display: block; width: 100%; padding: 0.4rem 0.6rem; border: 0; bor
   background: none; text-align: left; font: inherit; cursor: pointer; }
 nav button[aria-current] { background: #dde8f5; }
 nav small { display: block; color: #555; }
+nav section { padding: 0 0.6rem; border-bottom: 1px solid #ccc; }
+nav li { overflow-wrap: anywhere; }
 main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 header { padding: 0.6rem 1rem; border-bottom: 1px solid #ccc; }
 header h1 { margin: 0 0 0.2rem; font-size: 1.1rem; }
@@ -222,6 +242,27 @@ pub fn base64(bytes: &[u8]) -> String {
         }
     }
     text
+}
+
+/// The files the draft release must hold (RUN-5): each file `SHA256SUMS` in `out` lists, with its
+/// SHA-256, then `SHA256SUMS` itself, the run report and the review page.
+fn assets(out: &Path) -> Result<Vec<Asset>> {
+    let sums = read_text(&out.join(SUMS_FILE))?;
+    let mut assets = Vec::new();
+    for line in sums.lines() {
+        let (sha256, name) = line
+            .split_once("  ")
+            .with_context(|| format!("{SUMS_FILE} holds a line that is not a checksum and a name: {line}"))?;
+        assets.push(Asset {
+            name: name.to_owned(),
+            sha256: Some(sha256.to_owned()),
+        });
+    }
+    assets.extend([SUMS_FILE, REPORT_FILE, REVIEW_FILE].map(|name| Asset {
+        name: name.to_owned(),
+        sha256: None,
+    }));
+    Ok(assets)
 }
 
 /// The file `file` of the build in `build`, gzipped, in base64.
