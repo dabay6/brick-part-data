@@ -6,7 +6,9 @@ corz
 cyli
 dabay
 dedup
+descr
 eprintln
+flate
 hexdigit
 idents
 invertnext

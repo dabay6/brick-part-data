@@ -12,6 +12,7 @@ use brick_part_data::ldraw::library::Library;
 use brick_part_data::shapes::convert;
 use brick_part_data::sources::archive::{self, Limits};
 use brick_part_data::sources::pins::{self, PinInputs};
+use brick_part_data::tables::{catalog, renames};
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
@@ -71,6 +72,24 @@ enum Command {
         /// given.
         #[arg(long = "part")]
         parts: Vec<String>,
+    },
+    /// Write the renames table and the catalog table, from the LDraw library and Rebrickable's files.
+    Tables {
+        /// The unpacked LDraw library: the folder holding `parts` and `p`.
+        #[arg(long)]
+        ldraw: PathBuf,
+        /// The folder holding Rebrickable's five files, as the sources release keeps them.
+        #[arg(long)]
+        rebrickable: PathBuf,
+        /// The list the `shapes` command wrote, which says which parts have a shape.
+        #[arg(long)]
+        shapes: PathBuf,
+        /// The previous release's renames table, whose renames are carried forward.
+        #[arg(long)]
+        previous: Option<PathBuf>,
+        /// The folder to write the tables into.
+        #[arg(long)]
+        out: PathBuf,
     },
 }
 
@@ -154,7 +173,44 @@ fn run(cli: Cli) -> Result<()> {
             parts,
         } => connections(&ldraw, &shadow, &pins, &out, &parts),
         Command::Grids { ldraw, out, parts } => grids(&ldraw, &out, &parts),
+        Command::Tables {
+            ldraw,
+            rebrickable,
+            shapes,
+            previous,
+            out,
+        } => tables(&ldraw, &rebrickable, &shapes, previous.as_deref(), &out),
     }
+}
+
+fn tables(ldraw: &Path, rebrickable: &Path, shapes: &Path, previous: Option<&Path>, out: &Path) -> Result<()> {
+    let library = Library::open(ldraw)?;
+    let previous = previous.map(renames::read).transpose()?.unwrap_or_default();
+    let table = renames::build(&library, &previous)?;
+    let catalog = catalog::build(
+        &catalog::CatalogFiles::read(rebrickable)?,
+        &table.renames,
+        &catalog::published(shapes)?,
+    );
+    fs::create_dir_all(out).with_context(|| format!("creating {}", out.display()))?;
+    renames::write(&table.renames, out)?;
+    catalog::write(&catalog, out)?;
+    renames::write_report(&table, out)?;
+    for left in &table.left_out {
+        eprintln!("{}: left out of the renames: {}", left.name, left.reason);
+    }
+    for dropped in &table.dropped {
+        eprintln!("{}: rename dropped: {} is gone", dropped.name, dropped.to);
+    }
+    let reached = catalog.parts.iter().filter(|part| part.file.is_some()).count();
+    println!(
+        "{} renames, {} left out, {} dropped; {reached} of {} catalog part numbers reach a shape",
+        table.renames.len(),
+        table.left_out.len(),
+        table.dropped.len(),
+        catalog.parts.len()
+    );
+    Ok(())
 }
 
 fn grids(ldraw: &Path, out: &Path, names: &[String]) -> Result<()> {
