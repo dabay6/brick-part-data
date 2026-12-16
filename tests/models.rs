@@ -1,7 +1,9 @@
 //! CHK-7: a set model gives every part it places, through its submodels, each placed in the model's
 //! own coordinates.
 
-use brick_part_data::checks::models::{Placed, read};
+use std::fmt::Write;
+
+use brick_part_data::checks::models::{PLACED_LIMIT, Placed, read};
 use brick_part_data::grids::overlap::Placement;
 
 const IDENTITY: [f64; 9] = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0];
@@ -65,6 +67,27 @@ fn refuses_a_submodel_that_places_itself() {
     assert_eq!(
         read(model).unwrap_err().to_string(),
         "a.ldr places itself, through main.ldr, a.ldr, b.ldr"
+    );
+}
+
+#[test]
+fn refuses_a_model_that_places_more_parts_than_allowed() {
+    // Twenty submodels, each placing the next twice: 2^20 parts, more than the limit.
+    let mut model = String::new();
+    for level in 0..20 {
+        let next = level + 1;
+        write!(
+            model,
+            "0 FILE m{level}.ldr\n1 16 0 0 0 1 0 0 0 1 0 0 0 1 m{next}.ldr\n\
+             1 16 0 0 0 1 0 0 0 1 0 0 0 1 m{next}.ldr\n"
+        )
+        .unwrap();
+    }
+    model.push_str("0 FILE m20.ldr\n1 16 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat\n");
+    const { assert!(1 << 20 > PLACED_LIMIT) };
+    assert_eq!(
+        read(&model).unwrap_err().to_string(),
+        format!("the model places more than the {PLACED_LIMIT} parts allowed")
     );
 }
 

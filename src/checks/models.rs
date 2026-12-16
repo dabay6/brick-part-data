@@ -10,6 +10,10 @@ use crate::grids::overlap::Placement;
 use crate::ldraw::file::{LdrawFile, Line};
 use crate::ldraw::library::{Library, part_name};
 
+/// The most parts a model may place, through its submodels, for it to be read: submodels that each
+/// place the next several times place a number of parts that grows without limit.
+pub const PLACED_LIMIT: usize = 1_000_000;
+
 /// Where the model's own file places its lines: at the origin, unturned.
 const ORIGIN: Placement = Placement {
     position: [0.0; 3],
@@ -34,7 +38,8 @@ pub struct Placed {
 ///
 /// # Errors
 ///
-/// Fails when a file of the model does not parse, or one places itself, directly or through others.
+/// Fails when a file of the model does not parse, or one places itself, directly or through others,
+/// or the model places more than `PLACED_LIMIT` parts.
 pub fn read(text: &str) -> Result<Vec<Placed>> {
     let files = split(text);
     let mut parsed = HashMap::new();
@@ -128,6 +133,9 @@ fn place(
         let child = Library::key(name);
         let part = part_name(&child);
         if part.len() < child.len() || !files.contains_key(&child) {
+            if placed.len() == PLACED_LIMIT {
+                bail!("the model places more than the {PLACED_LIMIT} parts allowed");
+            }
             placed.push(Placed {
                 name: part.to_owned(),
                 placement,
