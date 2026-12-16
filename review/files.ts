@@ -3,6 +3,7 @@
  */
 
 import type { Grid } from "./types/grid.type.ts";
+import type { OuterCubes } from "./types/outer-cubes.type.ts";
 
 /** The bytes of a grid file's header. */
 const HEADER_BYTES = 24;
@@ -66,7 +67,7 @@ const FACES = [
  * @param most - How many centers to give at most.
  * @returns The centers, three numbers a cube, and how many such cubes the grid holds.
  */
-export function outerCubes(grid: Grid, most: number): { centers: Int32Array; count: number } {
+export function outerCubes(grid: Grid, most: number): OuterCubes {
   const [sx, sy, sz] = grid.size;
   const found: number[] = [];
   let count = 0;
