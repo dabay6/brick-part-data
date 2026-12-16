@@ -19,7 +19,7 @@ mod common;
 use common::{write_files, write_gz};
 
 const IDENTITY: &str = "1 0 0 0 1 0 0 0 1";
-/// The committed limits, which set none yet.
+/// The committed limits. This build checks none of the set models, so its share stays under any limit.
 const LIMITS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/limits.json");
 
 /// The faces of a closed box from `low` to `high`, as LDraw quads.
