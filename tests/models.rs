@@ -87,7 +87,29 @@ fn refuses_a_model_that_places_more_parts_than_allowed() {
     const { assert!(1 << 20 > PLACED_LIMIT) };
     assert_eq!(
         read(&model).unwrap_err().to_string(),
-        format!("the model places more than the {PLACED_LIMIT} parts allowed")
+        format!("the model places more than the {PLACED_LIMIT} parts and submodels allowed")
+    );
+}
+
+#[test]
+fn refuses_a_model_whose_submodels_place_no_parts_but_pass_the_limit() {
+    // Twenty-one submodels, each placing the next twice, and the last placing nothing: no part is
+    // placed, but over 2^20 submodels are, more than the limit.
+    let mut model = String::new();
+    for level in 0..20 {
+        let next = level + 1;
+        write!(
+            model,
+            "0 FILE m{level}.ldr\n1 16 0 0 0 1 0 0 0 1 0 0 0 1 m{next}.ldr\n\
+             1 16 0 0 0 1 0 0 0 1 0 0 0 1 m{next}.ldr\n"
+        )
+        .unwrap();
+    }
+    model.push_str("0 FILE m20.ldr\n0 nothing placed here\n");
+    const { assert!(1 << 20 > PLACED_LIMIT) };
+    assert_eq!(
+        read(&model).unwrap_err().to_string(),
+        format!("the model places more than the {PLACED_LIMIT} parts and submodels allowed")
     );
 }
 
