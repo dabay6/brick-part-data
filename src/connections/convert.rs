@@ -8,7 +8,7 @@ use std::path::Path;
 
 use anyhow::{Context, Result};
 use rayon::prelude::*;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::connections::check::{OffPart, off_part};
 use crate::connections::inherit::{Connection, Inheritance};
@@ -59,7 +59,7 @@ pub struct Connections {
 }
 
 /// One point as its file holds it: positions to the nearest 1/64 LDU, orientations to six decimals.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Written {
     /// Its kind, such as `cyl`.
     #[serde(rename = "type")]

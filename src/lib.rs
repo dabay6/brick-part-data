@@ -4,6 +4,7 @@ pub mod connections;
 pub mod grids;
 pub mod ldraw;
 pub mod package;
+pub mod references;
 pub mod shapes;
 pub mod sources;
 pub mod tables;
