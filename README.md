@@ -72,9 +72,10 @@ cargo run --release -- package --build <folder> --ldraw <library>/ldraw --shadow
 
 It writes the index, the color table, the change list, the credits, a readme and the license texts
 into `<folder>`, then packs them with every part's files into `<release>/part-data-1.0.0.zip`, beside
-a `SHA256SUMS` that lists its checksum. The index gives every part's files with their checksums, its
-authors and licenses, and why it lacks any output; it also records the converter's commit, the Rust
-toolchain and the pins it was built from, and the check results the next release compares against:
+a `SHA256SUMS` that lists its checksum. The index gives every part's files with their checksums,
+whether its grid is suspect, its authors and licenses, and why it lacks any output; it also records
+the converter's commit, the Rust toolchain and the pins it was built from, and the check results the
+next release compares against:
 the overlap check's share and pairs, and the share of Rebrickable's part numbers that reach a shape. The version is `MAJOR.MINOR.PATCH`: MAJOR is the index's
 format version, MINOR goes up when the sources change, and PATCH when only the converter does. Given
 the previous release's index with `--previous`, the command checks the version follows it and lists

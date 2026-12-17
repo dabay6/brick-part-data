@@ -1,6 +1,7 @@
 //! The index: the format version, what the build came from, and every converted part with its
-//! description, its credits, each of its files with their checksums, and why it lacks any output,
-//! and the check results a later build compares against (OUT-1, OUT-1a, OUT-1b, OUT-1c, OUT-2).
+//! description, its credits, each of its files with their checksums, whether its grid is suspect, and
+//! why it lacks any output, and the check results a later build compares against (OUT-1, OUT-1a,
+//! OUT-1b, OUT-1c, OUT-2, OUT-8).
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -92,7 +93,7 @@ pub struct IndexPart {
     pub connections: Option<OutputFile>,
     /// Its solid grid, when it has one.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub grid: Option<OutputFile>,
+    pub grid: Option<GridOutput>,
     /// Why it lacks an output, by the output's name: `shape`, `connections` or `grid`.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub missing: BTreeMap<String, String>,
@@ -109,6 +110,18 @@ pub struct OutputFile {
     pub content_sha256: String,
 }
 
+/// A part's solid grid: its file, and whether the grid is suspect (OUT-8).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GridOutput {
+    /// Its file, with its checksums.
+    #[serde(flatten)]
+    pub file: OutputFile,
+    /// Whether the grid is suspect (OUT-5a). The index writes it always; the grids list, which it is
+    /// read from, leaves it out when it is false.
+    #[serde(default)]
+    pub suspect: bool,
+}
+
 /// A part as the `shapes`, `connections` and `grids` commands list it: only what the index takes.
 #[derive(Deserialize)]
 struct Listed {
@@ -121,7 +134,7 @@ struct Listed {
     category: String,
     shape: Option<ListedShape>,
     connections: Option<OutputFile>,
-    grid: Option<OutputFile>,
+    grid: Option<GridOutput>,
     missing: Option<String>,
 }
 
