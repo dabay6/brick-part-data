@@ -12,6 +12,11 @@ use crate::sources::pins::hex;
 /// The most cubes a part's bounding box may hold for the part to get a grid (OUT-5).
 pub const CUBE_LIMIT: u64 = 120_000_000;
 
+/// The share of its own box, in percent, that a grid's solid cubes fill at the least when the grid is
+/// not suspect (OUT-5a). It is part of what `suspect` means in the index, so the release's readme
+/// states it, and only an amendment to the spec changes it (OUT-8, OUT-10).
+pub const SUSPECT_PERCENT: u64 = 2;
+
 /// How far a triangle may miss a cube and still pass through it, in LDU, for the rounding in its
 /// corners.
 pub const TOUCH: f64 = 0.001;
@@ -90,11 +95,12 @@ impl Grid {
         self.bits.iter().map(|byte| u64::from(byte.count_ones())).sum()
     }
 
-    /// Whether the solid cubes fill less than 2% of the grid's box, so the grid is suspect (OUT-5a).
+    /// Whether the solid cubes fill less than `SUSPECT_PERCENT` percent of the grid's box, so the grid
+    /// is suspect (OUT-5a).
     #[must_use]
     pub fn suspect(&self) -> bool {
         let cubes: u64 = self.size.iter().map(|&size| u64::from(size)).product();
-        self.count() * 50 < cubes
+        self.count() * 100 < cubes * SUSPECT_PERCENT
     }
 
     /// The grid as its file holds it: `HEADER_BYTES` of origin and size, then one bit a cube, the

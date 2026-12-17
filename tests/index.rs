@@ -1,6 +1,7 @@
-//! OUT-1, OUT-1a, OUT-1c and OUT-2: the index gives the format version, what built it, and every part
-//! from the three lists, with its credits, its files and their checksums, and why it lacks any; a
-//! later build reads an earlier index's lasting fields whatever else it holds.
+//! OUT-1, OUT-1a, OUT-1c, OUT-2, OUT-8 and OUT-9: the index gives the format version, what built it,
+//! and every part from the three lists, with its credits, its files and their checksums, whether its
+//! grid is suspect, and why it lacks any; a later build reads an earlier index's lasting fields
+//! whatever else it holds.
 
 use std::path::Path;
 use std::process::Command;
@@ -83,8 +84,10 @@ fn lists_every_part_with_its_files_credits_and_what_it_lacks() {
                 "credits": { "CC BY 4.0": ["Alice"] },
                 "shape": { "file": "shapes/3001.glb", "sha256": "s1-file", "content_sha256": "s1" },
                 "connections": { "file": "connections/3001.json", "sha256": "c1-file", "content_sha256": "c1" },
-                "grid": { "file": "grids/3001.grid", "sha256": "g1-file", "content_sha256": "g1" } })
+                "grid": { "file": "grids/3001.grid", "sha256": "g1-file", "content_sha256": "g1",
+                          "suspect": false } })
     );
+    assert!(written["parts"][1].get("grid").is_none());
     assert_eq!(
         written["parts"][1]["missing"],
         json!({ "connections": "the Shadow Library gives it no connection points",
@@ -103,6 +106,28 @@ fn lists_every_part_with_its_files_credits_and_what_it_lacks() {
     );
     let previous = index::read_previous(&dir.path().join("index.json")).unwrap();
     assert_eq!(previous.checks, checks());
+}
+
+#[test]
+fn marks_every_grid_as_suspect_or_not_as_the_grids_list_has_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut thin = output("grids/3002.grid", "g2");
+    thin["suspect"] = true.into();
+    let grids = json!({ "parts": [
+        { "name": "3001", "grid": output("grids/3001.grid", "g1") },
+        { "name": "3002", "grid": thin },
+    ] });
+    lists(dir.path(), &grids);
+    let index = index::build(dir.path(), Version::parse("1.0.1").unwrap(), &pins(), checks()).unwrap();
+    index::write(&index, dir.path()).unwrap();
+    let written: Value =
+        serde_json::from_str(&std::fs::read_to_string(dir.path().join("index.json")).unwrap()).unwrap();
+    assert_eq!(written["format_version"], 1);
+    assert_eq!(written["parts"][0]["grid"]["suspect"], false);
+    assert_eq!(
+        written["parts"][1]["grid"],
+        json!({ "file": "grids/3002.grid", "sha256": "g2-file", "content_sha256": "g2", "suspect": true })
+    );
 }
 
 #[test]
@@ -179,7 +204,7 @@ fn reads_the_lasting_fields_of_an_earlier_index_whatever_else_it_holds() {
     let index = json!({ "format_version": 1, "version": "1.2.0", "sources": earlier.clone(), "added_later": true,
                         "checks": checks,
                         "parts": [ { "name": "3001", "shape": { "file": "a.glb", "content_sha256": "s1", "new": 1 },
-                                     "grid": { "content_sha256": "g1" } } ] });
+                                     "grid": { "content_sha256": "g1", "suspect": true } } ] });
     write_files(dir.path(), &[("index.json", &index.to_string())]);
     let previous = index::read_previous(&dir.path().join("index.json")).unwrap();
     assert_eq!(previous.version, "1.2.0");

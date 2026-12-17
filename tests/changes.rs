@@ -1,13 +1,13 @@
-//! PKG-4: the change list names the parts added, removed and renamed since the release before, the
-//! parts whose outputs changed by content checksum, and the carried renames dropped; the first release
-//! lists nothing.
+//! PKG-4 and OUT-9: the change list names the parts added, removed and renamed since the release
+//! before, the parts whose outputs changed by content checksum, and the carried renames dropped; a
+//! grid's suspect mark alone lists no part as changed; the first release lists nothing.
 
 use std::collections::BTreeMap;
 use std::path::Path;
 
 use brick_part_data::checks::results::Checks;
 use brick_part_data::package::changes::{self, Changed};
-use brick_part_data::package::index::{Build, Index, IndexPart, OutputFile, Previous};
+use brick_part_data::package::index::{Build, GridOutput, Index, IndexPart, OutputFile, Previous};
 use brick_part_data::sources::pins::read_pins;
 use brick_part_data::tables::renames::{Rename, RenameKind};
 use serde_json::json;
@@ -33,7 +33,10 @@ fn part(name: &str, shape: &str, connections: Option<&str>, grid: &str) -> Index
         credits: None,
         shape: Some(output(shape)),
         connections: connections.map(output),
-        grid: Some(output(grid)),
+        grid: Some(GridOutput {
+            file: output(grid),
+            suspect: false,
+        }),
         missing: BTreeMap::new(),
     }
 }
@@ -107,6 +110,18 @@ fn lists_parts_added_removed_renamed_and_changed_since_the_release_before() {
         ]
     );
     assert_eq!(changes.dropped_renames, dropped);
+}
+
+#[test]
+fn lists_no_part_as_changed_for_its_suspect_mark_alone() {
+    let mut marked = index();
+    for grid in marked.parts.iter_mut().filter_map(|part| part.grid.as_mut()) {
+        grid.suspect = true;
+    }
+    assert_eq!(
+        changes::compare(Some(&previous()), &marked, &[], &[]),
+        changes::compare(Some(&previous()), &index(), &[], &[])
+    );
 }
 
 #[test]

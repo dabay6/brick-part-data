@@ -113,6 +113,23 @@ fn a_grid_filling_less_than_2_percent_of_its_box_is_suspect() {
     assert!(grid.suspect());
 }
 
+/// A grid `long` cubes long, and one cube high and deep, whose first cube alone is solid.
+fn one_solid_cube_in(long: u32) -> Grid {
+    let mut bytes = vec![0; 12];
+    for size in [long, 1, 1] {
+        bytes.extend(size.to_le_bytes());
+    }
+    bytes.push(1);
+    bytes.resize(HEADER_BYTES + usize::try_from(long.div_ceil(8)).unwrap(), 0);
+    Grid::from_bytes(&bytes).unwrap()
+}
+
+#[test]
+fn a_grid_filling_exactly_2_percent_of_its_box_is_not_suspect() {
+    assert!(!one_solid_cube_in(50).suspect());
+    assert!(one_solid_cube_in(51).suspect());
+}
+
 #[test]
 fn a_part_too_big_gets_no_grid_and_says_how_big() {
     let huge = [Triangle {

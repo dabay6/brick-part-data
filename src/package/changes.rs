@@ -55,7 +55,8 @@ pub fn compare(previous: Option<&Previous>, index: &Index, renames: &[Rename], d
         .parts
         .iter()
         .map(|part| {
-            let outputs = [&part.shape, &part.connections, &part.grid].map(|output| content(output.as_ref()));
+            let grid = part.grid.as_ref().map(|grid| &grid.file);
+            let outputs = [part.shape.as_ref(), part.connections.as_ref(), grid].map(content);
             (part.name.as_str(), outputs)
         })
         .collect();
