@@ -1,0 +1,105 @@
+{
+  "release": "sources-2026-12-15-1",
+  "ldraw": {
+    "version": "2026-11",
+    "files": [
+      {
+        "name": "complete.zip",
+        "sha256": "5aa29ab0e89f8956922eb3ccee8bdc98b99c1b51f2766ca3419315b9ad210241"
+      }
+    ]
+  },
+  "shadow": {
+    "commit": "9b1131fb1991f8c0bfc072325e4e12f6271aba35",
+    "date": "2026-09-10",
+    "covers": "2026-08",
+    "files": [
+      {
+        "name": "shadow-library.zip",
+        "sha256": "eb62298a8f6aaff1d2ca143807d588f3477b3e83f886c8581afe960995be663a"
+      }
+    ]
+  },
+  "rebrickable": {
+    "version": "2026-12-15",
+    "files": [
+      {
+        "name": "parts.csv.gz",
+        "sha256": "49b0ff0b05a05d96649b479ceb220fe26c8d3a5bd95b05114d3b6907e4067b38"
+      },
+      {
+        "name": "colors.csv.gz",
+        "sha256": "5febee72495d1d3ee0fc30a410ae0312147d035152bf57220ef9a2ee5da3e60e"
+      },
+      {
+        "name": "part_mappings.csv.gz",
+        "sha256": "2a77005a3b02a2ebe112ea58335e708a7aa08cfb2b23532c2ce7414ececfb415"
+      },
+      {
+        "name": "color_mappings.csv.gz",
+        "sha256": "95c333eb7080e787d0475c6e09906074dd18ad06d22815882b4839abd9407b68"
+      },
+      {
+        "name": "part_relationships.csv.gz",
+        "sha256": "3252c6001a196752ef5f1bcb11dd868b807d0121c5d0d2000d6c321218c5a9fe"
+      }
+    ]
+  },
+  "models": {
+    "version": "2026-12-15",
+    "files": [
+      {
+        "name": "10030-1.mpd",
+        "sha256": "64b86baafbc4b5b1c1026017f354eaf4107fd255e07010c46f3921a05ddbdd19"
+      },
+      {
+        "name": "10143-1.mpd",
+        "sha256": "122f494539f58c80b8267b1d315b1a53e415768d0a9856ad503db1a92cbf6f9d"
+      },
+      {
+        "name": "10179-1.mpd",
+        "sha256": "7a8b109ed0f55093e4b45fa096b520f8523f77a72d06f2e44a17d54833350fd0"
+      },
+      {
+        "name": "10182-1.mpd",
+        "sha256": "5961e9f5882248305a87e0cbd415348f89ee6888cfb43028a7547d1d0704d86b"
+      },
+      {
+        "name": "10212-1.mpd",
+        "sha256": "6ad871f8a1ee8085d4448dd160e217f913f7fa26eb485036a9abe27e89344376"
+      },
+      {
+        "name": "10214-1.mpd",
+        "sha256": "aca263220cb835cb2e32447f3f4738243d77e168c753c218d1e58890db4965d6"
+      },
+      {
+        "name": "10256-1.mpd",
+        "sha256": "ed773f7ca97142fced0c64df58e31d5c3d7f7913c1c3f5ecf12c77b19bb5ee72"
+      },
+      {
+        "name": "21309-1.mpd",
+        "sha256": "eb56995265201179e0ecbad2865fb62fced524c44f3a4179badc964f844e5ba1"
+      },
+      {
+        "name": "21318-1.mpd",
+        "sha256": "0b4b4ff9d8a7da89b25ad987973c81b2b093e22cc27185bed11ee2022f9d8440"
+      },
+      {
+        "name": "21318-1_Autumn.mpd",
+        "sha256": "057df8b6db0b149f37e0613cf60c010a96fd54f14c7b36967762b2be2022a5f2"
+      },
+      {
+        "name": "42077-1.mpd",
+        "sha256": "f584646f15593e1838741971d5eefeb3c576b8d1998d28dc0fba6678612fee0a"
+      },
+      {
+        "name": "42083-1.mpd",
+        "sha256": "2fa9a581ed416989d6cc8d37b67285cb442729f24baf90a59ee2bf40ca342928"
+      },
+      {
+        "name": "42100-1.mpd",
+        "sha256": "539ec8474c1ebb4415860494b24dd9e81ac2acece56c966d831c6d86feb539c1"
+      }
+    ]
+  }
+}
