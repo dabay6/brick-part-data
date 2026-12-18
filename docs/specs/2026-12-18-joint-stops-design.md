@@ -56,7 +56,11 @@ as measured on 2026-12-18:
 - A **finger point** is a connection point of type `fgr`: a row of interlocking hinge fingers along the
   point's y direction, which is the line the hinge turns about. `seq` gives the width of each stretch
   along the row. The stretches are by turns a finger and a gap, and `genderofs` says which the first is:
-  `M` a finger, `F` a gap. The row is centered on the point unless `center` is `false`. `radius` is the
+  `M` a finger, `F` a gap. The stretches run in the order `seq` gives them toward -y, as LDCad says of a
+  `cyl` point's `secs`. The row is centered on the point unless `center` is `false`; then it starts at the
+  point and runs toward -y. LDCad's documentation does not say this of fingers; it was read off the shapes of
+  `4715` and `30263`, the only parts in 2.0.0 whose `seq` reads differently from its two ends. Two of
+  `30263`'s four points, at x 29 and 51, have their widths written backwards in the library. `radius` is the
   size of the fingers' tips, and `group`, when given, a name that limits which points join.
 - A **ball point** is a connection point of type `gen` whose `bounding` is `sph <radius>`: a ball
   (`gender` `M`) or its socket (`F`), centered on the point. `placement` `free` marks one that turns
@@ -129,7 +133,11 @@ as measured on 2026-12-18:
   entry only if its fingers are a hinge. Session's call.
 - **PNT-3** A point added by hand uses the values its matching parts use (`group`, `seq`, `radius` and
   `genderofs` for fingers; `group`, `bounding`, `gender` and `placement` for a ball), so that it pairs by
-  JNT-1 or JNT-2 with the parts it really joins. In the part's connection file it also has the field
+  JNT-1 or JNT-2 with the parts it really joins. Where those parts have no
+  point in the release, or ball points not marked `free`, there is nothing to pair with: the point then
+  gets the sizes measured from its own shape, `free` for a ball that turns, and a `group` of its own, the part's
+  name, so that it pairs with nothing by chance, and the entry says so. No other part gets a point, or
+  has one changed, for its sake. Session's call. In the part's connection file it also has the field
   `added: true`, so a reader can tell it from the Shadow Library's. It belongs to the part as a point of the
   part's own Shadow Library file would, so an assembly that uses the part inherits it, and it is written to
   be kept through a mirrored reference (`mirror` `cor`).
@@ -164,8 +172,11 @@ as measured on 2026-12-18:
   are not worked out (STP-6). FIX-1 can give `out` by hand. The two fields are part of the content checksum
   (OUT-2a), so the release that adds them lists every such part as having changed connection points, and its
   readme says that no point moved.
-- **JNT-4** A point that already has its other half within 1 LDU of it in the same part, as in an assembly
-  that holds both halves of a joint, makes no joint with another part.
+- **JNT-4** A joint already made inside one part, as in an assembly that holds both halves, is not open to
+  another part. Two points of one part that fit by JNT-1 or JNT-2 are such a joint when the places STP-3 or
+  STP-5 would put together, the middles of two rows, a finger's middle and its gap's, or two balls' centers,
+  are within 1 LDU of each other, and, for fingers, their y directions lie along one line. Neither point
+  then makes another joint, but for a row with several gaps, which loses only the gap that is filled.
 - **JNT-5** Points of one part that are alike in everything JNT-1 or JNT-2 compares, and within 1 LDU of each
   other (for fingers, along the same line too), count as one: the first in the connection file. `14417` holds
   its ball point twice in 2.0.0, and two other parts do the same. The connection file itself keeps both.
@@ -248,7 +259,7 @@ as measured on 2026-12-18:
 - **FIL-1** The archive gains one file, `joints/joints.json`, with the format version, the release
   version and every joint, keyed by the two parts' names, the first half's first. An entry names the two
   points by their place in each part's connection file, from 0; for JNT-1 item 2, which gap it is, counted
-  from 0 along the row's y direction; and its free ranges under `same` and `opposite` (STP-3a), its 16 tilts
+  from 0 in the order of `seq`; and its free ranges under `same` and `opposite` (STP-3a), its 16 tilts
   (STP-5), or the reason it has none (STP-6). A pair of points that makes no joint is not listed. Session's
   call.
 - **FIL-1a** A later build reads this file from the release before (VER-3), so its names and their meaning
@@ -300,7 +311,8 @@ as measured on 2026-12-18:
 - **VER-2** Tests hold: a mirrored finger point kept, one with `mirror` `none` dropped, and one that
   repeats a point left out; each rule of JNT-1 and JNT-2, with a pair that must not match; a
   range across 0 and one across 180; two ranges joined, one range whose own ends nearly meet, and
-  one dropped (STP-4); a ball that catches (STP-5b); a shape hollow only at its joint (STP-6); a point held twice (JNT-5); an end rounded to a right angle, and one 4 degrees away that is not; a correction
+  one dropped (STP-4); a ball that catches (STP-5b); a shape hollow only at its joint (STP-6); a point held twice (JNT-5); an assembly with one of a row's two gaps filled (JNT-4); the order of an
+  uneven `seq`, centered and not (`30263` at x -51, `4715`); an end rounded to a right angle, and one 4 degrees away that is not; a correction
   replacing a value; and an entry of PNT-2 giving way to the Shadow Library.
 - **VER-3** The run report gives: how many joints of each kind have stops, turn freely, or are not worked
   out, by reason; the stale, lost and unneeded entries of PNT-4, FIX-3 and FIX-4; the ball
