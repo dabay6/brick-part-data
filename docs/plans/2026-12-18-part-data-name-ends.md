@@ -382,7 +382,7 @@ Expected: the format and check report nothing to fix; the commit is made.
 
 **Interfaces:**
 - Consumes: `Kind::of`, `is_obsolete` and `plain_name` (Task 1); `ldraw::library::Library`; the renames table as `tables::renames::build` returns it (`Rename`, each led to the end of its chain, with TBL-5's carried renames); `connections::meta::{Matrix, multiply, turn}`.
-- Produces: `tables::names`, with `NAMES_FILE` (`names.json`); `Item` (`Obsolete`, `RenameTarget`, `PrintedOnly`; JSON `obsolete`, `rename_target`, `printed_only`); `Selected { key: String, by: Option<Item> }` with `pick() -> bool`; `Reason` (`Sticker`, `FlexibleSection`, `NotConverted`, `Failed`; JSON `sticker`, `flexible-section`, `not-converted`, `failed`); `Placed { part, position, rotation, color }`; `End` (`Exact`, `Renamed(Placed)`, `StandIn(Placed)`, `NoShape { reason }`; JSON tagged by `end`: `exact`, `renamed`, `stand_in`, `no_shape`); `Names { selected: Vec<Selected>, ends: BTreeMap<String, End> }` with `after_shapes(&BTreeSet<String>) -> BTreeMap<String, End>`; `work_out(&Library, &[Rename]) -> Result<Names>`; `write(&BTreeMap<String, End>, &Path) -> Result<()>`; `read(&Path) -> Result<BTreeMap<String, End>>`.
+- Produces: `tables::names`, with `NAMES_FILE` (`names.json`); `Item` (`Obsolete`, `RenameTarget`, `PrintedOnly`; JSON `obsolete`, `rename_target`, `printed_only`); `Selected { key: String, by: Option<Item> }` with `pick() -> bool`; `Reason` (`Sticker`, `FlexibleSection`, `NotConverted`, `Failed`; JSON `sticker`, `flexible-section`, `not-converted`, `failed`); `Placed { part, position, rotation, color }`; `End` (`Exact`, `Renamed(Placed)`, `StandIn(Placed)`, `NoShape { reason }`; JSON tagged by `end`: `exact`, `renamed`, `stand_in`, `no_shape`); `Names { selected: Vec<Selected>, ends: BTreeMap<String, End> }` with `after_shapes(&BTreeSet<String>) -> BTreeMap<String, End>`; `Counts { exact, renamed, stand_in, no_shape }` and `count(&BTreeMap<String, End>) -> Counts`; `work_out(&Library, &[Rename]) -> Result<Names>`; `write(&BTreeMap<String, End>, &Path) -> Result<()>`; `read(&Path) -> Result<BTreeMap<String, End>>`.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -396,7 +396,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use brick_part_data::ldraw::library::Library;
-use brick_part_data::tables::names::{self, End, Item, Names, Placed, Reason, Selected};
+use brick_part_data::tables::names::{self, Counts, End, Item, Names, Placed, Reason, Selected};
 use brick_part_data::tables::renames::{self, Rename, RenameKind};
 use serde_json::{Value, json};
 
@@ -705,6 +705,15 @@ fn ends_every_name_at_a_shape_a_stand_in_or_a_reason() {
     let expected: BTreeMap<String, End> = expected.into_iter().map(|(name, end)| (name.to_owned(), end)).collect();
     assert_eq!(ends, expected);
     assert!(!ends.contains_key("s/3001s01"), "a subpart is not a name");
+    assert_eq!(
+        names::count(&ends),
+        Counts {
+            exact: 10,
+            renamed: 4,
+            stand_in: 7,
+            no_shape: 7,
+        }
+    );
 }
 
 #[test]
@@ -946,6 +955,35 @@ impl Names {
     }
 }
 
+/// How many names end each way.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Counts {
+    /// At a part drawn as itself.
+    pub exact: usize,
+    /// At a part drawn in its place as a rename.
+    pub renamed: usize,
+    /// At the plain part of a print.
+    pub stand_in: usize,
+    /// At no shape.
+    pub no_shape: usize,
+}
+
+/// How many of `ends` end each way.
+#[must_use]
+pub fn count(ends: &BTreeMap<String, End>) -> Counts {
+    let mut counts = Counts::default();
+    for end in ends.values() {
+        let count = match end {
+            End::Exact => &mut counts.exact,
+            End::Renamed(_) => &mut counts.renamed,
+            End::StandIn(_) => &mut counts.stand_in,
+            End::NoShape { .. } => &mut counts.no_shape,
+        };
+        *count += 1;
+    }
+    counts
+}
+
 /// What selection reads of a file in `parts/`.
 struct Found {
     /// Its kind (KND-2).
@@ -988,7 +1026,7 @@ fn select(files: &HashMap<String, Found>, renames: &[Rename]) -> Names {
     let mut selected: HashMap<&str, Option<Item>> = HashMap::new();
     for (name, file) in files {
         match file.kind {
-            Kind::Plain | Kind::Assembly => {
+            kind if kind.is_converted() => {
                 selected.insert(name.as_str(), None);
             }
             Kind::Helper if file.obsolete => {
@@ -1648,7 +1686,7 @@ use clap::{Args, Parser, Subcommand};
 =======
 use brick_part_data::sources::pins::{self, PinInputs, Pins};
 use brick_part_data::tables::catalog;
-use brick_part_data::tables::names::{self, End, Selected};
+use brick_part_data::tables::names::{self, Selected};
 use brick_part_data::tables::renames::{self, Rename, Renames};
 use clap::{Args, Parser, Subcommand};
 >>>>>>> replace
@@ -1879,19 +1917,14 @@ fn grids(ldraw: &Path, out: &Path, names: &[String]) -> Result<()> {
 fn names_table(library: &Library, renames: &[Rename], shapes: &Path, out: &Path) -> Result<()> {
     let ends = names::work_out(library, renames)?.after_shapes(&catalog::published(shapes)?);
     names::write(&ends, out)?;
-    let mut counts = [0; 4];
-    for end in ends.values() {
-        counts[match end {
-            End::Exact => 0,
-            End::Renamed(_) => 1,
-            End::StandIn(_) => 2,
-            End::NoShape { .. } => 3,
-        }] += 1;
-    }
-    let [exact, by_rename, stand_in, no_shape] = counts;
+    let counts = names::count(&ends);
     println!(
-        "{} names: {exact} exact, {by_rename} renamed, {stand_in} stand-in, {no_shape} no shape",
-        ends.len()
+        "{} names: {} exact, {} renamed, {} stand-in, {} no shape",
+        ends.len(),
+        counts.exact,
+        counts.renamed,
+        counts.stand_in,
+        counts.no_shape
     );
     Ok(())
 }
