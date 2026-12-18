@@ -3,6 +3,7 @@
 //! part numbers that reach a published shape (CHK-8) (OUT-1b). Their names and meaning are kept in
 //! every format version (OUT-1c).
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 
@@ -11,6 +12,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::checks::overlap::{self, Overlap, percent};
 use crate::tables::catalog::CATALOG_FILE;
+use crate::tables::names::{self, End, NAMES_FILE};
 
 /// The check results of a build.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -48,7 +50,7 @@ pub struct Coverage {
 ///
 /// # Errors
 ///
-/// Fails when the overlap report or the catalog table cannot be read.
+/// Fails when the overlap report, the catalog table or the names' ends cannot be read.
 pub fn read(build: &Path) -> Result<Checks> {
     let report = overlap::read(build)?;
     Ok(Checks {
@@ -57,24 +59,31 @@ pub fn read(build: &Path) -> Result<Checks> {
             checked: report.checked,
             overlapping: report.overlapping,
         },
-        coverage: coverage(&build.join(CATALOG_FILE))?,
+        coverage: coverage(build)?,
     })
 }
 
-/// The share of the part numbers in the catalog table at `path` that reach a published shape: those
-/// the table gives a file.
+/// The share of the part numbers in the catalog table of the build in `build` that reach a published
+/// shape: those whose name draws a part.
 ///
 /// # Errors
 ///
-/// Fails when the file cannot be read or holds no list of parts.
-pub fn coverage(path: &Path) -> Result<Coverage> {
-    let text = fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
+/// Fails when the table or the names' ends cannot be read, or the table holds no list of parts.
+pub fn coverage(build: &Path) -> Result<Coverage> {
+    let path = build.join(CATALOG_FILE);
+    let ends: BTreeMap<String, End> = names::read(&build.join(NAMES_FILE))?;
+    let text = fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
     let table: serde_json::Value =
         serde_json::from_str(&text).with_context(|| format!("{} is not JSON", path.display()))?;
     let Some(parts) = table["parts"].as_array() else {
         bail!("{} has no list of parts", path.display());
     };
-    let reached = u64::try_from(parts.iter().filter(|part| part.get("file").is_some()).count())?;
+    let draws = |part: &&serde_json::Value| {
+        part["file"]
+            .as_str()
+            .is_some_and(|name| ends.get(name).is_some_and(|end| end.drawn(name).is_some()))
+    };
+    let reached = u64::try_from(parts.iter().filter(draws).count())?;
     let parts = u64::try_from(parts.len())?;
     Ok(Coverage {
         percent: percent(reached, parts),

@@ -90,6 +90,7 @@ fn build(dir: &Path) {
             ("changes.json", &changes.to_string()),
             ("references.json", &references.to_string()),
             ("catalog.json", &catalog.to_string()),
+            ("names.json", r#"{ "names": { "3001": { "end": "exact" } } }"#),
             ("shapes/3001.glb", "1234567890"),
             ("shapes/3002.glb", "12345678901234567890"),
             ("connections/3001.json", "{}"),

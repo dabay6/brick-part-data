@@ -170,6 +170,7 @@ fn the_readme_says_what_is_where_and_which_license_covers_it() {
         "A reader shows as having no shape a name the lookup does not hold, which this release does not know",
         "It takes a part's file paths only from\nthe entry of a name the lookup holds, never by building a path from a name in a design file.",
         "cache them by the release's `version`.",
+        "With `shown_plain`, that name is\nthe plain part of a printed part, which a reader shows as a stand-in.",
         "- `lookup.json`: every name a design can use, and what it draws (see above).",
         "each of its files with their checksums, whether its grid is suspect, and\n  why it lacks any.",
         "## Suspect grids\n",

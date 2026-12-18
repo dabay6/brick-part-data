@@ -1,7 +1,7 @@
 //! The command-line program: one command for every step, run the same way locally and in the
 //! workflows (RUN-1).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -21,7 +21,7 @@ use brick_part_data::shapes::convert;
 use brick_part_data::sources::archive::{self, Limits};
 use brick_part_data::sources::pins::{self, PinInputs, Pins};
 use brick_part_data::tables::catalog;
-use brick_part_data::tables::names::{self, Selected};
+use brick_part_data::tables::names::{self, End, Selected};
 use brick_part_data::tables::renames::{self, Rename, Renames};
 use clap::{Args, Parser, Subcommand};
 
@@ -97,8 +97,8 @@ enum Command {
         #[arg(long)]
         renames: Option<PathBuf>,
     },
-    /// Write the renames table, the catalog table and where every name a design can use ends, from
-    /// the LDraw library, Rebrickable's files and the shapes list.
+    /// Write the renames table, where every name a design can use ends and the catalog table, from the
+    /// LDraw library, Rebrickable's files and the shapes list.
     Tables {
         /// The unpacked LDraw library: the folder holding `parts` and `p`.
         #[arg(long)]
@@ -406,9 +406,8 @@ fn build_release(args: &BuildArgs) -> Result<()> {
     shapes(&ldraw, &build, &[], Some(&renames_file))?;
     connections(&ldraw, &shadow, &args.pins, &build, &[], Some(&renames_file))?;
     grids(&ldraw, &build, &[], Some(&renames_file))?;
-    let shape_list = build.join(convert::LIST_FILE);
-    catalog_table(&args.sources, &shape_list, &table, &build)?;
-    names_table(&files, &table.renames, &shape_list, &build)?;
+    let (ends, offered) = names_table(&files, &table.renames, &build.join(convert::LIST_FILE), &build)?;
+    catalog_table(&args.sources, &table, &ends, &offered, &build)?;
     let references = references_check(&build, &ldraw, &shadow, &args.references)?;
     let overlap = overlap_check(&build, &args.sources, &args.pins, &args.limits)?;
     let unreached = package(
@@ -635,8 +634,8 @@ fn package(
 fn tables(ldraw: &Path, rebrickable: &Path, shapes: &Path, previous: Option<&Path>, out: &Path) -> Result<()> {
     let library = Library::open(ldraw)?;
     let table = renames_table(&library, previous, out)?;
-    catalog_table(rebrickable, shapes, &table, out)?;
-    names_table(&library, &table.renames, shapes, out)
+    let (ends, offered) = names_table(&library, &table.renames, shapes, out)?;
+    catalog_table(rebrickable, &table, &ends, &offered, out)
 }
 
 /// Writes into `out` the renames table of `library`, with the renames of the previous release's table
@@ -656,30 +655,41 @@ fn renames_table(library: &Library, previous: Option<&Path>, out: &Path) -> Resu
     Ok(table)
 }
 
-/// Writes into `out` the catalog table, from Rebrickable's files in `rebrickable`, the renames
-/// `table` and the shapes list at `shapes` (TBL-1 to TBL-3).
-fn catalog_table(rebrickable: &Path, shapes: &Path, table: &Renames, out: &Path) -> Result<()> {
-    let catalog = catalog::build(
-        &catalog::CatalogFiles::read(rebrickable)?,
-        &table.renames,
-        &catalog::published(shapes)?,
-    );
+/// Writes into `out` the catalog table, from Rebrickable's files in `rebrickable`, where every name
+/// ends, `ends`, and the parts a parts picker offers, `offered` (TBL-1, TBL-3, PTP-3), and counts what
+/// it reached beside the renames `table`'s.
+fn catalog_table(
+    rebrickable: &Path,
+    table: &Renames,
+    ends: &BTreeMap<String, End>,
+    offered: &BTreeSet<String>,
+    out: &Path,
+) -> Result<()> {
+    let catalog = catalog::build(&catalog::CatalogFiles::read(rebrickable)?, ends, offered);
     catalog::write(&catalog, out)?;
-    let reached = catalog.parts.iter().filter(|part| part.file.is_some()).count();
+    let coverage = results::coverage(out)?;
     println!(
-        "{} renames, {} left out, {} dropped; {reached} of {} catalog part numbers reach a shape",
+        "{} renames, {} left out, {} dropped; {} of {} catalog part numbers reach a shape",
         table.renames.len(),
         table.left_out.len(),
         table.dropped.len(),
-        catalog.parts.len()
+        coverage.reached,
+        coverage.parts
     );
     Ok(())
 }
 
 /// Writes into `out` where every name of `library` and the renames `renames` ends, once the shapes
-/// list at `shapes` says which parts have a shape (NAM-1, NAM-2).
-fn names_table(library: &Library, renames: &[Rename], shapes: &Path, out: &Path) -> Result<()> {
-    let ends = names::work_out(library, renames)?.after_shapes(&catalog::published(shapes)?);
+/// list at `shapes` says which parts have a shape (NAM-1, NAM-2). Returns those ends, and the names of
+/// the converted parts a parts picker offers (KND-4).
+fn names_table(
+    library: &Library,
+    renames: &[Rename],
+    shapes: &Path,
+    out: &Path,
+) -> Result<(BTreeMap<String, End>, BTreeSet<String>)> {
+    let names = names::work_out(library, renames)?;
+    let ends = names.after_shapes(&catalog::published(shapes)?);
     names::write(&ends, out)?;
     let counts = names::count(&ends);
     println!(
@@ -690,7 +700,7 @@ fn names_table(library: &Library, renames: &[Rename], shapes: &Path, out: &Path)
         counts.stand_in,
         counts.no_shape
     );
-    Ok(())
+    Ok((ends, names.offered()))
 }
 
 /// The files to convert: those `names` names, or every file selected for conversion, with the renames

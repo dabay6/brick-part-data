@@ -25,7 +25,6 @@ use crate::package::version::Version;
 use crate::references::check::{self as references, REPORT_FILE as REFERENCES_FILE};
 use crate::shapes::convert as shapes;
 use crate::sources::pins::Pins;
-use crate::tables::catalog::CATALOG_FILE;
 use crate::tables::names::Item;
 use crate::tables::renames;
 
@@ -383,7 +382,7 @@ pub fn build(build: &Path, previous: Option<&Previous>, run: Run, archive: &Path
             made_by_python: [python, shapes],
         },
         coverage: CoverageAgainst {
-            coverage: results::coverage(&build.join(CATALOG_FILE))?,
+            coverage: results::coverage(build)?,
             previous_percent: previous.map(|previous| previous.checks.coverage.percent),
         },
         overlap: OverlapAgainst {

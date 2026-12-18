@@ -46,6 +46,12 @@ pub struct Selected {
 }
 
 impl Selected {
+    /// Its name: its key without `.dat`.
+    #[must_use]
+    pub fn name(&self) -> &str {
+        part_name(&self.key)
+    }
+
     /// Whether a parts picker offers it: false for a part converted by KND-1 items 1 or 2, true
     /// otherwise (KND-4).
     #[must_use]
@@ -135,6 +141,19 @@ pub enum End {
     },
 }
 
+impl End {
+    /// The part drawn for `name`, whose end this is: itself, the part a rename leads to or the plain
+    /// part of a print; none when it has no shape.
+    #[must_use]
+    pub fn drawn<'a>(&'a self, name: &'a str) -> Option<&'a str> {
+        match self {
+            Self::Exact => Some(name),
+            Self::Renamed(placed) | Self::StandIn(placed) => Some(&placed.part),
+            Self::NoShape { .. } => None,
+        }
+    }
+}
+
 /// The files selected for conversion, and where each name ends.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Names {
@@ -145,6 +164,16 @@ pub struct Names {
 }
 
 impl Names {
+    /// The names of the parts selected for conversion that a parts picker offers (KND-4).
+    #[must_use]
+    pub fn offered(&self) -> BTreeSet<String> {
+        self.selected
+            .iter()
+            .filter(|part| part.pick())
+            .map(|part| part.name().to_owned())
+            .collect()
+    }
+
     /// Every name's end once the shapes are built: a name whose end is a part with no shape ends at
     /// `failed`, whatever led to it (NAM-2). `published` holds the names of the parts with a shape.
     #[must_use]
@@ -152,12 +181,7 @@ impl Names {
         self.ends
             .iter()
             .map(|(name, end)| {
-                let part = match end {
-                    End::Exact => Some(name),
-                    End::Renamed(placed) | End::StandIn(placed) => Some(&placed.part),
-                    End::NoShape { .. } => None,
-                };
-                let end = if part.is_some_and(|part| !published.contains(part)) {
+                let end = if end.drawn(name).is_some_and(|part| !published.contains(part)) {
                     End::NoShape { reason: Reason::Failed }
                 } else {
                     end.clone()
