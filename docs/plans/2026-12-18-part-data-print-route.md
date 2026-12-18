@@ -2453,7 +2453,8 @@ fn the_prints_command_says_what_it_found_and_does_not_fail_for_it() {
 <<<<<<< find
 /// holds markup, with a shape only.
 =======
-/// holds markup, with a shape only; and of a print that does not sit on 3001.
+/// holds markup, with a shape only; and of two prints that do not sit on 3001,
+/// one apart from it and with no shape of its own.
 >>>>>>> replace
 <<<<<<< find
                                        "alpha": 255, "finish": "solid" } ] });
@@ -2462,6 +2463,8 @@ fn the_prints_command_says_what_it_found_and_does_not_fail_for_it() {
     let outliers = json!({ "compared": 1, "unresolved": {}, "outliers": [
         { "print": "3001p01", "plain": "3001", "beyond": 12.25, "apart": false, "description": "Brick with Pattern",
           "category": "Brick", "shape": "prints/shapes/3001p01.glb", "missing": null },
+        { "print": "3001p02", "plain": "3001", "beyond": 2.0, "apart": true, "description": "Brick with Pattern",
+          "category": "Brick", "shape": null, "missing": "it has no triangles" },
     ] });
 >>>>>>> replace
 <<<<<<< find
@@ -2487,10 +2490,21 @@ fn shows_a_print_that_does_not_sit_on_its_plain_part_with_its_own_shape() {
                 "missing": { "connections": why, "grid": why },
                 "shape": base64(&gzip(b"glTF3")), "points": null, "grid": null })
     );
+    let path = review::write(dir.path(), "1.0.0", &[sampled("3001p02", "a print")], "", dir.path()).unwrap();
+    let why = "it is drawn as its plain part, 3001, which it reaches 2.0 LDU beyond and lies apart from";
+    assert_eq!(
+        data(&fs::read_to_string(path).unwrap())["parts"][0]["missing"],
+        json!({ "connections": why, "grid": why, "shape": "it has no triangles" })
+    );
 }
 
 #[test]
 fn escapes_the_sources_text_so_it_cannot_end_the_script() {
+>>>>>>> replace
+<<<<<<< find
+fn refuses_a_part_not_in_the_index() {
+=======
+fn refuses_a_part_in_neither_the_index_nor_the_report_on_the_prints() {
 >>>>>>> replace
 <<<<<<< find
     assert_eq!(error.to_string(), "the sampled part 9999 is not in the index");
@@ -2906,8 +2920,9 @@ impl From<prints::Outlier> for PartView {
     /// A print that does not sit on its plain part, with its own shape. The plain part's connection
     /// points and grid are drawn for it, so it has none, and the page names that part.
     fn from(outlier: prints::Outlier) -> Self {
+        let apart = if outlier.apart { " and lies apart from" } else { "" };
         let why = format!(
-            "it is drawn as its plain part, {}, which it reaches {:.1} LDU beyond",
+            "it is drawn as its plain part, {}, which it reaches {:.1} LDU beyond{apart}",
             outlier.plain, outlier.beyond
         );
         let mut missing: BTreeMap<String, String> = ["connections", "grid"]
