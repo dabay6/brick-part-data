@@ -253,7 +253,7 @@ fn only_the_app_jobs_make_the_app_token_and_each_makes_it_first() {
 
 #[test]
 fn the_pins_pull_request_is_pushed_with_the_app_token_and_starts_no_workflow() {
-    let (_, workflow) = workflows().into_iter().find(|(name, _)| name == "sources.yml").unwrap();
+    let workflow = workflow("sources.yml");
     let steps = workflow["jobs"]["pull-request"]["steps"].as_vec().unwrap();
     let checkout = steps
         .iter()
