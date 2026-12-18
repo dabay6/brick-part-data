@@ -94,7 +94,7 @@ as measured on 2026-12-18:
 - A joint that cannot move, or stops well short of where it really does, because of a wrong stop. A joint
   with no stop is better than one with a wrong one.
 - A guessed stop published as if it had been worked out.
-- A stop that shows one half visibly inside the other.
+- A stop that shows one half visibly inside the other, but for the one case STP-5 accepts.
 - A reader that must understand this project's shapes or the Shadow Library to use a stop.
 
 ## Requirements
@@ -127,10 +127,13 @@ as measured on 2026-12-18:
   `genderofs` for fingers; `group`, `bounding`, `gender` and `placement` for a ball), so that it pairs by
   JNT-1 or JNT-2 with the parts it really joins. In the part's connection file it also has the field
   `added: true`, so a reader can tell it from the Shadow Library's.
-- **PNT-4** When the Shadow Library itself comes to give a part a point of that type, the entry is not
+- **PNT-4** When the Shadow Library itself comes to give a part a finger point, or a ball point, of its own, the part's entry for that kind is not
   applied, and the run report lists it as no longer needed. When a source file the entry records has
   changed, the entry is still applied, the run report lists it as stale, and the part joins the review
-  sample (CHK-9). An entry that names a part the build does not convert fails the build. Session's call.
+  sample (CHK-9). An entry that names a part the build does not convert fails the build when the library
+  still has the files the entry records, unchanged, since the entry is then a mistake. When they have
+  changed or gone, as when LDraw renames the part, the entry is left out and the run report lists it as lost,
+  so a sources update is never stopped by it. Session's call.
 
 ### Which points make a joint
 
@@ -186,7 +189,8 @@ as measured on 2026-12-18:
   and where its part then lies can change the stop. The tilt is worked out at two such turns a quarter
   apart, and the larger is kept: at the other turn the halves may then show slightly inside each other, which
   is chosen over holding back a ball that could go on. For `14417` in `14418` the two differ by 4 degrees at
-  most. Turning about the stem has no stop. Session's call on the form.
+  most, and VER-3 lists the joints where they differ by more than 10, for a correction (FIX-1) or a second
+  look. Turning about the stem has no stop. Session's call on the form.
 - **STP-5a** Directions about the socket's `out` are measured from a reference direction the entry gives, so
   a reader needs no rule of its own to place them.
 - **STP-6** A joint is **not worked out**, with a reason from a fixed list, when:
@@ -195,7 +199,9 @@ as measured on 2026-12-18:
     solid in STP-2 fills less than half the space its solid grid does. A drawn shape with a gap fills in
     hollow, and a hollow half would meet nothing and seem to turn freely;
   - the halves meet at every angle, no free range is left after STP-4, or a ball meets its socket before it
-    tilts 5 degrees in any direction (`blocked`).
+    tilts 5 degrees in any direction (`blocked`);
+  - its solid in STP-2 would be too big to fill in, or the owner left its kind out to save time (VER-6)
+    (`skipped`).
 
   Such a pair is listed with its reason and no stops. A reader treats it as free.
 
@@ -208,7 +214,9 @@ as measured on 2026-12-18:
   way in every entry: the finger-first or ball half first, and in a JNT-1 item 2 joint the single finger
   first. Session's call.
 - **FIL-1a** A later build reads this file from the release before (VER-3), so its names and their meaning
-  are kept as OUT-1c keeps the index's. The change list counts the joints added, removed and changed.
+  are kept as OUT-1c keeps the index's. The change list counts the joints added, removed and changed. A joint
+  is the same one in both releases when its parts' names are, and its points' positions are within 1 LDU; the
+  points' places in their lists, which can move, are not compared.
 - **FIL-2** A hinge joint with no stop has the one range 0 to 360, so "turns freely" and "not worked
   out" look different.
 - **FIL-3** Parts are named as `index.json` names them. A design's own name for a part is looked up in
@@ -236,7 +244,8 @@ as measured on 2026-12-18:
 - **FIX-2** A correction replaces the worked-out value, and the joint's entry says it was set by hand.
 - **FIX-3** Corrections follow the one upkeep rule PNT-4 has: each records the source files of its parts, and
   one whose files have changed still applies and is listed as stale.
-- **FIX-4** A correction that names a part or a point the build does not have fails the build.
+- **FIX-4** A correction that names a part or a point the build does not have is treated as PNT-4 treats such
+  an entry: a mistake fails the build, and one lost to changed source files is left out and listed.
 
 ### Checks
 
@@ -250,7 +259,8 @@ as measured on 2026-12-18:
   range across 360; an end rounded to a right angle, and one 4 degrees away that is not; a correction
   replacing a value; and an entry of PNT-2 giving way to the Shadow Library.
 - **VER-3** The run report gives: how many joints of each kind have stops, turn freely, or are not worked
-  out, by reason; the stale and unneeded entries of PNT-4 and FIX-3; the size of `joints.json` as it
+  out, by reason; the stale, lost and unneeded entries of PNT-4, FIX-3 and FIX-4; the ball
+  joints whose two tilts differ by more than 10 degrees in some direction (STP-5); the size of `joints.json` as it
   is and with gzip; the time this step took; and the joints whose stops changed by more than 5 degrees
   since the release before.
 - **VER-4** The review page's sample (CHK-9) takes every part given a point by hand in this work the first
