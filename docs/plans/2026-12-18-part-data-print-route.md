@@ -351,8 +351,12 @@ fn coverage_is_the_share_of_part_numbers_whose_name_draws_a_part() {
 ```rust edit path=tests/tables.rs
 <<<<<<< find
 //! TBL-1 to TBL-5, NAM-1 and NAM-2 from the command line: the tables command writes the renames table,
+//! the catalog table, what it left out and where every name ends, and carries forward the previous
+//! release's renames.
 =======
-//! TBL-1 to TBL-5, PTP-3, NAM-1 and NAM-2 from the command line: the tables command writes the renames table,
+//! TBL-1 to TBL-5, PTP-3, NAM-1 and NAM-2 from the command line: the tables command writes the
+//! renames table, the catalog table, what it left out and where every name ends, and carries forward
+//! the previous release's renames.
 >>>>>>> replace
 <<<<<<< find
         "1 renames, 1 left out, 0 dropped; 1 of 2 catalog part numbers reach a shape\n\
@@ -394,6 +398,70 @@ which may be an old name or a print: what it draws is where that name ends, so a
 part everywhere. Only a number whose mapped name draws nothing, or that has none, takes a name found
 another way: the name equal to its number, or the name of the part Rebrickable says it is a print of,
 marked `shown_plain`. `<folder>/tables.json` lists the files left out of the renames and the carried renames
+>>>>>>> replace
+<<<<<<< find
+It writes the index, the lookup, the color table, the change list, the credits, a readme and the
+license texts into `<folder>`, then packs them with every part's files into
+`<release>/part-data-2.0.0.zip`, beside a `SHA256SUMS` that lists its checksum. The lookup maps every
+name a design can use to what it draws, in a few characters: a part drawn as itself, with which
+files it has; a part drawn in its place, as a rename or as the plain part of a print, with how it is
+placed and colored; or no shape, with why. The command fails, once all is written, when the lookup
+lacks a name a design can use, holds a name that leads to no part drawn as itself, or does not agree
+with the index on a part's files. The index gives every part's files with their checksums,
+whether its grid is suspect, its authors and licenses, and why it lacks any output; it also records
+the converter's commit, the Rust toolchain and the pins it was built from, and the check results the
+next release compares against:
+the overlap check's share and pairs, and the share of Rebrickable's part numbers that reach a shape. The version is `MAJOR.MINOR.PATCH`: MAJOR is the index's
+format version, MINOR goes up when the sources change, and PATCH when only the converter does. Given
+the previous release's index with `--previous`, the command checks the version follows it and lists
+the parts added, removed, renamed and changed since; the first release of a format version is
+=======
+It writes the index, the lookup, the color table, the change list, the credits, a readme and the license
+texts into `<folder>`, then packs them with every part's files into `<release>/part-data-2.0.0.zip`,
+beside a `SHA256SUMS` that lists its checksum. The lookup maps every name a design can use to what it
+draws, in a few characters: a part drawn as itself, with which files it has; a part drawn in its place,
+as a rename or as the plain part of a print, with how it is placed and colored; or no shape, with why.
+The command fails, once all is written, when the lookup lacks a name a design can use, holds a name that
+leads to no part drawn as itself, or does not agree with the index on a part's files. The index gives
+every part's files with their checksums, whether its grid is suspect, its authors and licenses, and why
+it lacks any output; it also records the converter's commit, the Rust toolchain and the pins it was built
+from, and the check results the next release compares against: the overlap check's share and pairs, and
+the share of Rebrickable's part numbers that reach a shape. The version is `MAJOR.MINOR.PATCH`: MAJOR is
+the index's format version, MINOR goes up when the sources change, and PATCH when only the converter
+does. Given the previous release's index with `--previous`, the command checks the version follows it and
+lists the parts added, removed, renamed and changed since; the first release of a format version is
+>>>>>>> replace
+<<<<<<< find
+It checks every source against its pins and the version against the release before, unpacks the
+libraries into `<empty folder>`, runs each command above on every part, and packages the release into
+`<release>`, beside `run-report.json`: the sources, how many parts have each output, every part that
+failed one and why, what each check found set against the release before, the ten largest files, and
+the run's wall time, processor, threads and peak memory; and `review.html`, a page to open by
+double-clicking that draws a sample of the parts, their connection points and their solid grids, and
+lists the files the draft release must hold, for looking over before the release is published. Given the previous release's unpacked
+archive with `--previous`, it carries its renames forward and lists the changes since; given also the
+folder its archive and run report were downloaded into, with `--previous-assets`, the run report sets
+the archive's size and the wall time against that release's. The run report also gives the size of
+=======
+It checks every source against its pins and the version against the release before, unpacks the libraries
+into `<empty folder>`, runs each command above on every part, and packages the release into `<release>`,
+beside `run-report.json`: the sources, how many parts have each output, every part that failed one and
+why, what each check found set against the release before, the ten largest files, and the run's wall
+time, processor, threads and peak memory; and `review.html`, a page to open by double-clicking that draws
+a sample of the parts, their connection points and their solid grids, and lists the files the draft
+release must hold, for looking over before the release is published. Given the previous release's
+unpacked archive with `--previous`, it carries its renames forward and lists the changes since; given
+also the folder its archive and run report were downloaded into, with `--previous-assets`, the run report
+sets the archive's size and the wall time against that release's. The run report also gives the size of
+>>>>>>> replace
+<<<<<<< find
+connection points, and each printed part converted as its own shape. It fails, once
+all is written, when a part differs from a reference that is not stale, a placement is wrong, the
+share of overlapping pairs is above the limit, or the lookup's check fails.
+=======
+connection points, and each printed part converted as its own shape. It fails, once all is written, when
+a part differs from a reference that is not stale, a placement is wrong, the share of overlapping pairs
+is above the limit, or the lookup's check fails.
 >>>>>>> replace
 ```
 
@@ -602,8 +670,8 @@ use crate::tables::names::End;
 <<<<<<< find
     /// It has no `LD` row in `part_mappings`, and an LDraw part of the same name is published.
 =======
-    /// It has no `LD` row in `part_mappings`, and the LDraw name equal to it draws a part a parts picker
-    /// offers.
+    /// It has no `LD` row in `part_mappings`, and the LDraw name equal to it draws a part a parts
+    /// picker offers.
 >>>>>>> replace
 <<<<<<< find
 /// One of the catalog's part numbers, and the published LDraw part it reaches, if any.
@@ -614,8 +682,8 @@ use crate::tables::names::End;
     /// The published LDraw part it is drawn with, by name; none when it reaches no published shape
     /// (TBL-3).
 =======
-    /// The LDraw name it is drawn as, which may be an old name or a print: the lookup says what it draws,
-    /// or why it draws nothing. None when it has no name the lookup holds (TBL-3).
+    /// The LDraw name it is drawn as, which may be an old name or a print: the lookup says what it
+    /// draws, or why it draws nothing. None when it has no name the lookup holds (TBL-3).
 >>>>>>> replace
 <<<<<<< find
     /// How `file` was reached.
@@ -737,8 +805,8 @@ impl Selected {
 =======
 
 impl End {
-    /// The part drawn for `name`, whose end this is: itself, the part a rename leads to or the plain part
-    /// of a print; none when it has no shape.
+    /// The part drawn for `name`, whose end this is: itself, the part a rename leads to or the plain
+    /// part of a print; none when it has no shape.
     #[must_use]
     pub fn drawn<'a>(&'a self, name: &'a str) -> Option<&'a str> {
         match self {
@@ -815,9 +883,10 @@ Expected: the format and check report nothing to fix; the commit is made.
 //! before, the parts whose outputs changed by content checksum, and the carried renames dropped; a
 //! grid's suspect mark alone lists no part as changed; the first release lists nothing.
 =======
-//! PKG-4, PTP-4 and OUT-9: the change list names the parts added, removed and renamed since the release
-//! before, the parts whose outputs changed by content checksum, and the carried renames dropped, and
-//! counts the catalog's part numbers that draw another part; a grid's suspect mark alone lists no part as changed; the first release lists nothing.
+//! PKG-4, PTP-4 and OUT-9: the change list names the parts added, removed and renamed since the
+//! release before, the parts whose outputs changed by content checksum, and the carried renames
+//! dropped, and counts the catalog's part numbers that draw another part; a grid's suspect mark alone
+//! lists no part as changed; the first release lists nothing.
 >>>>>>> replace
 <<<<<<< find
 use brick_part_data::package::changes::{self, Changed};
@@ -983,8 +1052,16 @@ fn refuses_a_format_2_release_without_its_lookup() {
 ```rust edit path=tests/package.rs
 <<<<<<< find
 //! PKG-1, PKG-2, PKG-4, OUT-8, RUN-1, REP-2, LKP-1, FMT-1, CHK-10 and CHK-11 from the command line: the
+//! package command writes a build's index, lookup, color table, change list, credits, readme and
+//! license texts, packs them with every part's files into one archive beside its `SHA256SUMS`, marks
+//! in the index the grids the grids command found suspect, gives the same content checksums whatever
+//! the thread count, and fails, once all is written, when the lookup lacks a name.
 =======
-//! PKG-1, PKG-2, PKG-4, PTP-4, OUT-8, RUN-1, REP-2, LKP-1, FMT-1, CHK-10 and CHK-11 from the command line: the
+//! PKG-1, PKG-2, PKG-4, PTP-4, OUT-8, RUN-1, REP-2, LKP-1, FMT-1, CHK-10 and CHK-11 from the command
+//! line: the package command writes a build's index, lookup, color table, change list, credits,
+//! readme and license texts, packs them with every part's files into one archive beside its
+//! `SHA256SUMS`, marks in the index the grids the grids command found suspect, gives the same content
+//! checksums whatever the thread count, and fails, once all is written, when the lookup lacks a name.
 >>>>>>> replace
 <<<<<<< find
     fs::copy(dir.path().join("out/index.json"), dir.path().join("previous.json")).unwrap();
@@ -1031,8 +1108,12 @@ fn refuses_a_format_2_release_without_its_lookup() {
 ```rust edit path=tests/run_report.rs
 <<<<<<< find
 //! RUN-3 and CHK-14: the run report gives the sources, the counts, every failed part, what each check
+//! found against the release before, the largest files, how much the release grew, and how the run
+//! went.
 =======
-//! RUN-3, PTP-4 and CHK-14: the run report gives the sources, the counts, every failed part, what each check
+//! RUN-3, PTP-4 and CHK-14: the run report gives the sources, the counts, every failed part, what
+//! each check found against the release before, the largest files, how much the release grew, and how
+//! the run went.
 >>>>>>> replace
 <<<<<<< find
             ("grids/3001.grid", "12345"),
@@ -1061,18 +1142,41 @@ Expected: FAIL: unresolved import `brick_part_data::package::drawn`.
 
 ```markdown edit path=README.md
 <<<<<<< find
-the previous release's index with `--previous`, the command checks the version follows it and lists
-the parts added, removed, renamed and changed since; the first release of a format version is
+does. Given the previous release's index with `--previous`, the command checks the version follows it and
+lists the parts added, removed, renamed and changed since; the first release of a format version is
+`<format>.0.0`, and this format's is `2.0.0`.
 =======
-the previous release's index with `--previous`, in its unpacked archive, the command checks the version
-follows it and lists the parts added, removed, renamed and changed since, and counts Rebrickable's part
-numbers that draw another part, which `<folder>/redrawn.json` and the run report list; the first release of a format version is
+does. Given the previous release's index with `--previous`, in its unpacked archive, the command checks
+the version follows it and lists the parts added, removed, renamed and changed since, and counts
+Rebrickable's part numbers that draw another part, which `<folder>/redrawn.json` and the run report list;
+the first release of a format version is `<format>.0.0`, and this format's is `2.0.0`.
 >>>>>>> replace
 <<<<<<< find
-failed one and why, what each check found set against the release before, the ten largest files, and
+why, what each check found set against the release before, the ten largest files, and the run's wall
+time, processor, threads and peak memory; and `review.html`, a page to open by double-clicking that draws
+a sample of the parts, their connection points and their solid grids, and lists the files the draft
+release must hold, for looking over before the release is published. Given the previous release's
+unpacked archive with `--previous`, it carries its renames forward and lists the changes since; given
+also the folder its archive and run report were downloaded into, with `--previous-assets`, the run report
+sets the archive's size and the wall time against that release's. The run report also gives the size of
+`lookup.json` as it is, with gzip and with brotli, how many parts are converted because they are
+obsolete, a helper file a rename leads to, or printed with no plain part, and how many of those have
+connection points, and each printed part converted as its own shape. It fails, once all is written, when
+a part differs from a reference that is not stale, a placement is wrong, the share of overlapping pairs
+is above the limit, or the lookup's check fails.
 =======
-failed one and why, what each check found set against the release before, each of Rebrickable's part numbers that draws
-another part than in that release, the ten largest files, and
+why, what each check found set against the release before, each of Rebrickable's part numbers that draws
+another part than in that release, the ten largest files, and the run's wall time, processor, threads and
+peak memory; and `review.html`, a page to open by double-clicking that draws a sample of the parts, their
+connection points and their solid grids, and lists the files the draft release must hold, for looking
+over before the release is published. Given the previous release's unpacked archive with `--previous`, it
+carries its renames forward and lists the changes since; given also the folder its archive and run report
+were downloaded into, with `--previous-assets`, the run report sets the archive's size and the wall time
+against that release's. The run report also gives the size of `lookup.json` as it is, with gzip and with
+brotli, how many parts are converted because they are obsolete, a helper file a rename leads to, or
+printed with no plain part, and how many of those have connection points, and each printed part converted
+as its own shape. It fails, once all is written, when a part differs from a reference that is not stale,
+a placement is wrong, the share of overlapping pairs is above the limit, or the lookup's check fails.
 >>>>>>> replace
 ```
 
@@ -1398,13 +1502,15 @@ Expected: the format and check report nothing to fix; the commit is made.
 ```rust edit path=tests/build.rs
 <<<<<<< find
 //! RUN-1, RUN-2, RUN-3, CHK-9, CHK-14 and LKP-1: the build command makes a release from the kept sources in one run,
-=======
-//! RUN-1, RUN-2, RUN-3, CHK-9, CHK-12, CHK-14 and LKP-1: the build command makes a release from the kept sources in one run,
->>>>>>> replace
-<<<<<<< find
+//! writes the run report and the review page beside its archive, and fails only once all is written,
 //! when a reference check or the overlap check fails; it refuses sources that do not match their pins,
+//! or a missing viewer, before any work.
 =======
-//! when a reference check or the overlap check fails, or 3660 does not end at an exact shape; it refuses sources that do not match their pins,
+//! RUN-1, RUN-2, RUN-3, CHK-9, CHK-12, CHK-14 and LKP-1: the build command makes a release from the
+//! kept sources in one run, writes the run report and the review page beside its archive, and fails
+//! only once all is written, when a reference check or the overlap check fails, or 3660 does not end
+//! at an exact shape; it refuses sources that do not match their pins, or a missing viewer, before
+//! any work.
 >>>>>>> replace
 <<<<<<< find
 /// library of a 2x2 brick, a 1x2 brick and a redirect to the 2x2; a Shadow Library that gives the
@@ -1521,7 +1627,8 @@ fn carried(name: &str, position: [f64; 3], rotation: [f64; 9]) -> Placed {
 <<<<<<< find
 //! the catalog's part numbers whose name draws a part.
 =======
-//! the catalog's part numbers whose name draws a part, and the set models' names with no shape (CHK-12).
+//! the catalog's part numbers whose name draws a part, and the set models' names with no shape
+//! (CHK-12).
 >>>>>>> replace
 <<<<<<< find
 use brick_part_data::checks::overlap::{self, Overlap, Report};
@@ -1546,9 +1653,13 @@ use brick_part_data::checks::overlap::{self, NoShape, Overlap, Report};
 
 ```rust edit path=tests/run_report.rs
 <<<<<<< find
-//! RUN-3, PTP-4 and CHK-14: the run report gives the sources, the counts, every failed part, what each check
+//! RUN-3, PTP-4 and CHK-14: the run report gives the sources, the counts, every failed part, what
+//! each check found against the release before, the largest files, how much the release grew, and how
+//! the run went.
 =======
-//! RUN-3, PTP-4, CHK-12 and CHK-14: the run report gives the sources, the counts, every failed part, what each check
+//! RUN-3, PTP-4, CHK-12 and CHK-14: the run report gives the sources, the counts, every failed part,
+//! what each check found against the release before, the largest files, how much the release grew,
+//! and how the run went.
 >>>>>>> replace
 <<<<<<< find
 use brick_part_data::checks::overlap::{self, Overlap, Report};
@@ -1590,10 +1701,10 @@ use brick_part_data::checks::overlap::{self, NoShape, Overlap, Report};
 //! checked, the rest counted by why, and the share that share a cube fails the build only above a
 //! committed limit.
 =======
-//! CHK-7, CHK-12 and CHK-17: the grids checked on set models. Each placed part is the part its name ends
-//! at; pairs whose boxes meet and whose grids line up are checked, the rest counted by why, and the
-//! share that share a cube fails the build only above a committed limit. Names with no shape are counted
-//! by why, and a part the model carries is not one.
+//! CHK-7, CHK-12 and CHK-17: the grids checked on set models. Each placed part is the part its name
+//! ends at; pairs whose boxes meet and whose grids line up are checked, the rest counted by why, and
+//! the share that share a cube fails the build only above a committed limit. Names with no shape are
+//! counted by why, and a part the model carries is not one.
 >>>>>>> replace
 <<<<<<< find
     self, Limits, NO_GRID, NOT_ALIGNED, NOT_PUBLISHED, Overlap, Report, check, read_limits,
@@ -1724,31 +1835,47 @@ Expected: FAIL: unresolved imports `CARRIED`, `NoShape` and `UNKNOWN`, and `Plac
 
 ```markdown edit path=README.md
 <<<<<<< find
-the overlap check's share and pairs, and the share of Rebrickable's part numbers that reach a shape. The version is `MAJOR.MINOR.PATCH`: MAJOR is the index's
+from, and the check results the next release compares against: the overlap check's share and pairs, and
+the share of Rebrickable's part numbers that reach a shape. The version is `MAJOR.MINOR.PATCH`: MAJOR is
+the index's format version, MINOR goes up when the sources change, and PATCH when only the converter
+does. Given the previous release's index with `--previous`, in its unpacked archive, the command checks
+the version follows it and lists the parts added, removed, renamed and changed since, and counts
+Rebrickable's part numbers that draw another part, which `<folder>/redrawn.json` and the run report list;
+the first release of a format version is `<format>.0.0`, and this format's is `2.0.0`.
 =======
-the overlap check's share and pairs, the set models' names with no shape, and the share of Rebrickable's
-part numbers that reach a shape. The version is `MAJOR.MINOR.PATCH`: MAJOR is the index's
+from, and the check results the next release compares against: the overlap check's share and pairs, the
+set models' names with no shape, and the share of Rebrickable's part numbers that reach a shape. The
+version is `MAJOR.MINOR.PATCH`: MAJOR is the index's format version, MINOR goes up when the sources
+change, and PATCH when only the converter does. Given the previous release's index with `--previous`, in
+its unpacked archive, the command checks the version follows it and lists the parts added, removed,
+renamed and changed since, and counts Rebrickable's part numbers that draw another part, which
+`<folder>/redrawn.json` and the run report list; the first release of a format version is `<format>.0.0`,
+and this format's is `2.0.0`.
 >>>>>>> replace
 <<<<<<< find
 It places the parts of each set model where the model places them, through the renames table, and
 checks every pair whose boxes meet and whose solid grids line up cube for cube: one turned from the
-=======
-It places the parts of each set model where the model places them, each as the part its name ends at in
-`<folder>/names.json`, a print as its plain part, and checks every pair whose boxes meet and whose solid grids line up cube for cube: one turned from the
->>>>>>> replace
-<<<<<<< find
+other by quarter turns, and moved by whole LDU. What it found goes in `<folder>/overlap.json`: the
 share of checked pairs that share a cube, the pairs that do, and the pairs and parts it skipped, by
 why. It fails only when `limits.json` sets a limit and the share is above it. The limit is 0.5568%:
+release 1.0.0's measured share, 0.3068%, plus 0.25 percentage points, and it changes only by a pull
+request that gives the reason.
 =======
-share of checked pairs that share a cube, the pairs that do, the pairs and parts it skipped, by why,
-and how many of the names the models place have no shape, by why. The index records those counts for the
-next release to compare with. A part a model carries itself is skipped, and is not one of them. It fails only when `limits.json` sets a limit and the share is above it. The limit is 0.5568%:
+It places the parts of each set model where the model places them, each as the part its name ends at in
+`<folder>/names.json`, a print as its plain part, and checks every pair whose boxes meet and whose solid
+grids line up cube for cube: one turned from the other by quarter turns, and moved by whole LDU. What it
+found goes in `<folder>/overlap.json`: the share of checked pairs that share a cube, the pairs that do,
+the pairs and parts it skipped, by why, and how many of the names the models place have no shape, by why.
+The index records those counts for the next release to compare with. A part a model carries itself is
+skipped, and is not one of them. It fails only when `limits.json` sets a limit and the share is above it.
+The limit is 0.5568%: release 1.0.0's measured share, 0.3068%, plus 0.25 percentage points, and it
+changes only by a pull request that gives the reason.
 >>>>>>> replace
 <<<<<<< find
-share of overlapping pairs is above the limit, or the lookup's check fails.
+a placement is wrong, the share of overlapping pairs is above the limit, or the lookup's check fails.
 =======
-share of overlapping pairs is above the limit, the lookup's check fails, or `3660`, a common old part
-that once led nowhere, does not end at an exact shape.
+a placement is wrong, the share of overlapping pairs is above the limit, the lookup's check fails, or
+`3660`, a common old part that once led nowhere, does not end at an exact shape.
 >>>>>>> replace
 ```
 
@@ -1961,7 +2088,8 @@ use crate::checks::overlap::{self, NoShape, Overlap};
 <<<<<<< find
 /// What the overlap check found, and what is new since the release before.
 =======
-/// What the overlap check found, names with no shape included, and what is new since the release before.
+/// What the overlap check found, names with no shape included, and what is new since the release
+/// before.
 >>>>>>> replace
 <<<<<<< find
     pub new: Vec<Overlap>,
@@ -2013,9 +2141,11 @@ use crate::checks::overlap::{self, NoShape, Overlap, percent};
 ```rust edit path=src/main.rs
 <<<<<<< find
     /// Check the solid grids on the set models, and write what was found into the build's folder.
+    /// Fails when a limit is committed and the share of checked pairs that share a cube is above it.
 =======
-    /// Check the solid grids on the set models, count the names they place that have no shape, and write
-    /// what was found into the build's folder.
+    /// Check the solid grids on the set models, count the names they place that have no shape, and
+    /// write what was found into the build's folder. Fails when a limit is committed and the share of
+    /// checked pairs that share a cube is above it.
 >>>>>>> replace
 <<<<<<< find
     /// placement is wrong, the share of overlapping pairs is above the committed limit, or the lookup
@@ -2112,14 +2242,19 @@ Expected: the format and check report nothing to fix; the commit is made.
 
 ```rust edit path=tests/build.rs
 <<<<<<< find
-//! RUN-1, RUN-2, RUN-3, CHK-9, CHK-12, CHK-14 and LKP-1: the build command makes a release from the kept sources in one run,
+//! RUN-1, RUN-2, RUN-3, CHK-9, CHK-12, CHK-14 and LKP-1: the build command makes a release from the
 =======
-//! RUN-1, RUN-2, RUN-3, CHK-9, CHK-12 to CHK-15 and LKP-1: the build command makes a release from the kept sources in one run,
+//! RUN-1, RUN-2, RUN-3, CHK-9, CHK-12 to CHK-15 and LKP-1: the build command makes a release from the
 >>>>>>> replace
 <<<<<<< find
 /// library of a 2x2 brick, a 1x2 brick and 3660, a redirect to the 2x2; a Shadow Library that gives the
+/// 2x2 a stud; Rebrickable's files; and a set model that stacks two 2x2 bricks, one through the
+/// redirect, and puts the 1x2 inside the lower one. Also empty references, no limit and a viewer.
 =======
-/// library of a 2x2 brick, a 1x2 brick, a print of it 10 LDU longer and 3660, a redirect to the 2x2; a Shadow Library that gives the
+/// library of a 2x2 brick, a 1x2 brick, a print of it 10 LDU longer and 3660, a redirect to the 2x2;
+/// a Shadow Library that gives the 2x2 a stud; Rebrickable's files; and a set model that stacks two
+/// 2x2 bricks, one through the redirect, and puts the 1x2 inside the lower one. Also empty
+/// references, no limit and a viewer.
 >>>>>>> replace
 <<<<<<< find
     let small = small();
@@ -2162,9 +2297,9 @@ Expected: the format and check report nothing to fix; the commit is made.
 ```
 
 ```rust path=tests/prints.rs
-//! CHK-13: each print that stands in as a plain part is compared with it, where its end places the plain
-//! part; one that reaches more than 4 LDU beyond it on any side, or lies apart from it, is listed, with
-//! its own shape; and the command never fails for what it finds.
+//! CHK-13: each print that stands in as a plain part is compared with it, where its end places the
+//! plain part; one that reaches more than 4 LDU beyond it on any side, or lies apart from it, is
+//! listed, with its own shape; and the command never fails for what it finds.
 
 use std::path::Path;
 use std::process::Command;
@@ -2308,9 +2443,12 @@ fn the_prints_command_says_what_it_found_and_does_not_fail_for_it() {
 <<<<<<< find
 //! CHK-9 and RUN-5: the review page is one HTML file holding each sampled part's shape, connection
 //! points and grid, the color table, the files the draft release must hold, and the viewer, with all
+//! text from the sources escaped.
 =======
 //! CHK-9, CHK-13 and RUN-5: the review page is one HTML file holding each sampled part's shape,
-//! connection points and grid, the own shape of a print that does not sit on its plain part, the color table, the files the draft release must hold, and the viewer, with all
+//! connection points and grid, the own shape of a print that does not sit on its plain part, the
+//! color table, the files the draft release must hold, and the viewer, with all text from the sources
+//! escaped.
 >>>>>>> replace
 <<<<<<< find
 /// holds markup, with a shape only.
@@ -2334,11 +2472,9 @@ fn the_prints_command_says_what_it_found_and_does_not_fail_for_it() {
             ("prints/shapes/3001p01.glb", "glTF3"),
 >>>>>>> replace
 <<<<<<< find
-    assert_eq!(data["parts"][1]["missing"]["grid"], "its grid has no solid cube");
+#[test]
+fn escapes_the_sources_text_so_it_cannot_end_the_script() {
 =======
-    assert_eq!(data["parts"][1]["missing"]["grid"], "its grid has no solid cube");
-}
-
 #[test]
 fn shows_a_print_that_does_not_sit_on_its_plain_part_with_its_own_shape() {
     let dir = tempfile::tempdir().unwrap();
@@ -2351,14 +2487,26 @@ fn shows_a_print_that_does_not_sit_on_its_plain_part_with_its_own_shape() {
                 "missing": { "connections": why, "grid": why },
                 "shape": base64(&gzip(b"glTF3")), "points": null, "grid": null })
     );
+}
+
+#[test]
+fn escapes_the_sources_text_so_it_cannot_end_the_script() {
+>>>>>>> replace
+<<<<<<< find
+    assert_eq!(error.to_string(), "the sampled part 9999 is not in the index");
+=======
+    assert_eq!(
+        error.to_string(),
+        "the sampled part 9999 is in neither the index nor the report on the prints"
+    );
 >>>>>>> replace
 ```
 
 ```rust edit path=tests/run_report.rs
 <<<<<<< find
-//! RUN-3, PTP-4, CHK-12 and CHK-14: the run report gives the sources, the counts, every failed part, what each check
+//! RUN-3, PTP-4, CHK-12 and CHK-14: the run report gives the sources, the counts, every failed part,
 =======
-//! RUN-3, PTP-4, CHK-12 to CHK-14: the run report gives the sources, the counts, every failed part, what each check
+//! RUN-3, PTP-4, CHK-12 to CHK-14: the run report gives the sources, the counts, every failed part,
 >>>>>>> replace
 <<<<<<< find
             ("grids/3001.grid", "12345"),
@@ -2384,9 +2532,10 @@ fn shows_a_print_that_does_not_sit_on_its_plain_part_with_its_own_shape() {
 //! parts at random, up to 40 whose shape changed and up to 20 of each of the run report's lists, picked
 //! the same way again for the same version.
 =======
-//! CHK-9, CHK-13 and CHK-15: the review sample holds every part on the reference lists and with a stale
-//! reference, 60 parts at random, up to 40 whose shape changed, up to 20 of each of the run report's
-//! lists and up to 10 converted by each of KND-1's items, picked the same way again for the same version.
+//! CHK-9, CHK-13 and CHK-15: the review sample holds every part on the reference lists and with a
+//! stale reference, 60 parts at random, up to 40 whose shape changed, up to 20 of each of the run
+//! report's lists and up to 10 converted by each of KND-1's items, picked the same way again for the
+//! same version.
 >>>>>>> replace
 <<<<<<< find
 use brick_part_data::checks::sample::{CHANGED, Candidates, LISTED, RANDOM, Sampled, pick, why};
@@ -2449,38 +2598,43 @@ cargo run --release -- prints --build <folder> --ldraw <library>/ldraw
 It compares the bounding box of each print with that of the plain part it stands in as, to catch a plain
 part picked wrongly from the print's name. `<folder>/prints.json` lists each print that reaches more than
 4 LDU beyond its plain part on any side, or lies apart from it, and its own shape goes in
-`<folder>/prints/` for the review page. It never fails for what it finds, and the release's archive holds neither.
+`<folder>/prints/` for the review page. It never fails for what it finds, and the release's archive holds
+neither.
 
 To build a whole release in one run, from the folder holding the kept sources, as the sources release
 >>>>>>> replace
 <<<<<<< find
-connection points, and each printed part converted as its own shape. It fails, once
+printed with no plain part, and how many of those have connection points, and each printed part converted
+as its own shape. It fails, once all is written, when a part differs from a reference that is not stale,
+a placement is wrong, the share of overlapping pairs is above the limit, the lookup's check fails, or
 =======
-connection points, each printed part converted as its own shape, and each print that does not sit on its
-plain part. The page's sample takes some of each of these. It fails, once
+printed with no plain part, and how many of those have connection points, each printed part converted as
+its own shape, and each print that does not sit on its plain part. The page's sample takes some of each
+of these. It fails, once all is written, when a part differs from a reference that is not stale, a
+placement is wrong, the share of overlapping pairs is above the limit, the lookup's check fails, or
 >>>>>>> replace
 ````
 
-```rust edit path=src/checks.rs
-<<<<<<< find
-//! The checks of a whole build: the solid grids on real set models (CHK-7), the results a later
-=======
-//! The checks of a whole build: the solid grids on real set models (CHK-7), whether each print sits on
-//! the plain part it stands in as (CHK-13), the results a later
->>>>>>> replace
-<<<<<<< find
-pub mod overlap;
-=======
+```rust path=src/checks.rs
+//! The checks of a whole build: the solid grids on real set models (CHK-7), whether each print sits
+//! on the plain part it stands in as (CHK-13), the results a later build compares against (OUT-1b,
+//! CHK-8), the run report (RUN-3), and the owner's review page and the sample it shows (CHK-9).
+
+pub mod models;
 pub mod overlap;
 pub mod prints;
->>>>>>> replace
+pub mod report;
+pub mod results;
+pub mod review;
+pub mod sample;
 ```
 
 ```rust path=src/checks/prints.rs
 //! CHK-13: whether each print sits on the plain part it stands in as. The print code is cut from the
-//! name alone (PTP-2), so each print's bounding box is compared with its plain part's, where the print's
-//! end places it: a print that reaches beyond its plain part, or lies apart from it, may have the wrong
-//! one. It is reported, with the print's own shape for the review page, and does not fail the build.
+//! name alone (PTP-2), so each print's bounding box is compared with its plain part's, where the
+//! print's end places it: a print that reaches beyond its plain part, or lies apart from it, may have
+//! the wrong one. It is reported, with the print's own shape for the review page, and does not fail
+//! the build.
 
 use std::collections::{BTreeMap, HashSet};
 use std::fs;
@@ -2722,11 +2876,18 @@ use crate::checks::prints;
 
 ```rust edit path=src/checks/review.rs
 <<<<<<< find
-//! server, to look over the sample before publishing the release. It holds each sampled part's shape
-//! and solid grid files, gzipped, since a suspect grid is mostly empty cubes, its connection points,
+//! the color table, and the viewer, a bundle of three.js that the
+//! `npm run viewer` script makes from `review/viewer.ts`. Text from the sources reaches the page only
+//! inside its JSON, with every character that could end the script escaped, and the viewer writes it
+//! into the page as text, never as HTML. The page also lists the files the draft release must hold
+//! (RUN-5), so the owner can check the draft against it before publishing.
 =======
-//! server, to look over the sample before publishing the release. It holds each sampled part's shape, a
-//! print's own when it does not sit on its plain part (CHK-13), and solid grid files, gzipped, since a suspect grid is mostly empty cubes, its connection points,
+//! the color table, and the viewer, a bundle of three.js that the `npm run viewer` script makes from
+//! `review/viewer.ts`. A print that does not sit on its plain part has its own shape there, and no
+//! grid or connection points (CHK-13). Text from the sources reaches the page only inside its JSON,
+//! with every character that could end the script escaped, and the viewer writes it into the page as
+//! text, never as HTML. The page also lists the files the draft release must hold (RUN-5), so the
+//! owner can check the draft against it before publishing.
 >>>>>>> replace
 <<<<<<< find
 
@@ -2769,8 +2930,10 @@ impl From<prints::Outlier> for PartView {
 >>>>>>> replace
 <<<<<<< find
 /// a sampled part is not in the index, a file of the build cannot be read, the viewer's script could
+/// end its script element, or the page cannot be written.
 =======
-/// a sampled part is in neither the index nor the report on the prints, a file of the build cannot be read, the viewer's script could
+/// a sampled part is in neither the index nor the report on the prints, a file of the build cannot be
+/// read, the viewer's script could end its script element, or the page cannot be written.
 >>>>>>> replace
 <<<<<<< find
     let mut by_name: BTreeMap<String, PartView> =
@@ -2784,6 +2947,18 @@ impl From<prints::Outlier> for PartView {
         .map(|part| (part.name.clone(), part))
         .collect();
 >>>>>>> replace
+<<<<<<< find
+        let part = by_name
+            .remove(&sampled.name)
+            .with_context(|| format!("the sampled part {} is not in the index", sampled.name))?;
+=======
+        let part = by_name.remove(&sampled.name).with_context(|| {
+            format!(
+                "the sampled part {} is in neither the index nor the report on the prints",
+                sampled.name
+            )
+        })?;
+>>>>>>> replace
 ```
 
 ```rust edit path=src/checks/sample.rs
@@ -2791,12 +2966,14 @@ impl From<prints::Outlier> for PartView {
 //! random; every part with a stale reference (CHK-2a); and up to 20 each, at random, of the parts with
 //! a suspect grid (OUT-5a), a connection point off the part (CHK-4) and connection points out of step
 //! with their shape (CHK-4a). The release version seeds every random pick, so a build picks the same
+//! parts again.
 =======
 //! random; every part with a stale reference (CHK-2a); up to 20 each, at random, of the parts with a
-//! suspect grid (OUT-5a), a connection point off the part (CHK-4) and connection points out of step with
-//! their shape (CHK-4a), and of the prints that do not sit on their plain part (CHK-13); and up to 10
-//! each, at random, of the obsolete parts, the helper files a rename leads to and the printed parts with
-//! no plain part (CHK-15). The release version seeds every random pick, so a build picks the same
+//! suspect grid (OUT-5a), a connection point off the part (CHK-4) and connection points out of step
+//! with their shape (CHK-4a), and of the prints that do not sit on their plain part (CHK-13); and up
+//! to 10 each, at random, of the obsolete parts, the helper files a rename leads to and the printed
+//! parts with no plain part (CHK-15). The release version seeds every random pick, so a build picks
+//! the same parts again.
 >>>>>>> replace
 <<<<<<< find
 use crate::package::index::INDEX_FILE;
@@ -2858,8 +3035,8 @@ struct ChangesView {
 <<<<<<< find
     /// from its index, the changed shapes from its change list, and the rest from the run report.
 =======
-    /// from its index, the changed shapes from its change list, the parts KND-1 converts from its shapes
-    /// list, and the rest from the run report.
+    /// from its index, the changed shapes from its change list, the parts KND-1 converts from its
+    /// shapes list, and the rest from the run report.
 >>>>>>> replace
 <<<<<<< find
     /// Fails when the index or the change list is missing or does not read.
