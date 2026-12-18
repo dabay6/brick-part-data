@@ -240,7 +240,9 @@ would. This work makes one format change (format version 2) that fixes both.
   `shown_plain: true`, because its name is the plain part of a different Rebrickable part, so a
   reader can say it is shown plain, as a stand-in from the lookup says. The build reads the previous
   release's Rebrickable table, as it reads its index and renames table (OUT-1c, TBL-5), for PTP-4. A part whose
-  name is not in the lookup, or with no name, is listed with no name (TBL-3). TBL-2 is replaced by
+  name is not in the lookup, or with no name, is listed with no name (TBL-3). A part whose mapped
+  name ends at no shape, and for which no other name is found, keeps its mapped name: the lookup then
+  gives the reason it has no shape. Session's call. TBL-2 is replaced by
   this rule. Owner's decision on one route; session's call on doing it through the lookup:
   Rebrickable's rows cross moulds (`925p0z` goes to `3008`, but `925` is a different 1 x 8 brick),
   and two routes could send one print to two plain parts.
@@ -257,7 +259,10 @@ would. This work makes one format change (format version 2) that fixes both.
 - **LKP-1** Each build writes `lookup.json` at the top of the archive (PKG-2 gains it). It holds the
   format version (OUT-1), the release version, and a map from every name of NAM-1 to an entry
   (LKP-2). Owner's decision on the layout (a JSON map with short entries, file paths derived from
-  the name, no checksums), from the measured sizes under Alternatives considered.
+  the name, no checksums), from the measured sizes under Alternatives considered. The release stays
+  one archive (PKG-1). As the converter spec's intent says, a reader's deploy unpacks one release
+  and serves its files, so `lookup.json` and each part's files are then fetched one by one, like any
+  other file of the release. Serving stays a non-goal here.
 - **LKP-2** An entry is one of:
   - for an **exact** part, a string that always starts with `s` (it has a shape), then `c` if it has connection points,
     then `g` if it has a solid grid, then `-` if it is not for picking (KND-4). For example
