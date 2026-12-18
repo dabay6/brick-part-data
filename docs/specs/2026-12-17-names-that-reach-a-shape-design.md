@@ -10,11 +10,11 @@ No issue.
 
 **Amends:** `docs/specs/2026-12-14-part-data-converter-design.md`: its non-goals (printed files and
 helper files are no longer all left out), CNV-2 (which files are converted), OUT-1 (the reader's
-rule for what it does not know), OUT-2 (each index entry gains `pick`, KND-4), TBL-1 and TBL-3 (what
+rule for what it does not know, with OUT-9), OUT-2 (each index entry gains `pick`, KND-4), TBL-1 and TBL-3 (what
 the Rebrickable table holds, PTP-3), TBL-2 (replaced by PTP-3), PKG-2 (a new file in the archive),
 PKG-3 (FMT-2), PKG-4 (PTP-4), OUT-1b and OUT-1c (CHK-12, PTP-4), RUN-2 (CHK-10, CHK-11 and CHK-12
 fail the build), CHK-7 (CHK-17), CHK-9 (CHK-13, CHK-15), and the checks (new ones below). Every other requirement there stands. Where
-this spec and that one disagree, this one wins.
+this spec and that one disagree, this one wins. That spec's amendment of 2026-12-16 (OUT-8 to OUT-10, suspect grids) stands; release 1.0.1 followed it, so the release before this work's first is 1.0.1.
 
 **Whose decisions these are:** the owner is the person who owns this repository and approves this
 spec. A choice marked **session's call** was made by the assistant session that wrote this spec, not
@@ -246,7 +246,8 @@ would. This work makes one format change (format version 2) that fixes both.
   and two routes could send one print to two plain parts.
 - **PTP-4** The run report lists each Rebrickable part whose drawn part differs from the previous
   release's, so the switch to one route is visible. The drawn part is the exact part its name ends
-  at in the lookup; in 1.0.0, it is the table's `file`, which was already the drawn part. To make this
+  at in the lookup; in a format-1 release (1.0.0, 1.0.1), it is the table's `file`, which was already the drawn
+  part. To make this
   possible for later releases, OUT-1c's protected list gains the Rebrickable table's part numbers and
   `file` names and the lookup's names and entries. The change list (PKG-4) says only that the
   Rebrickable table changed and how many parts, pointing to the run report.
@@ -296,8 +297,9 @@ would. This work makes one format change (format version 2) that fixes both.
 ### The format
 
 - **FMT-1** The format version goes to 2, so the first release of this work is `2.0.0` (PKG-3).
-- **FMT-2** OUT-1 gains a rule: a reader ignores fields it does not know in any JSON file of the
-  package, and connection points of types it does not know. Adding a field, a connection-point type,
+- **FMT-2** OUT-9 (the converter spec's 2026-12-16 amendment) already says a reader ignores fields
+  it does not know in every JSON file of a release. This spec adds: a reader also ignores connection
+  points of types it does not know. Adding a field, a connection-point type,
   a stand-in kind or a no-shape reason is then not a format change, and a release that only adds one
   is a MINOR or PATCH release. In the lookup, this means: an entry whose first element is a letter
   the reader does not know, or a no-shape reason it does not know, is shown as having no shape; a
