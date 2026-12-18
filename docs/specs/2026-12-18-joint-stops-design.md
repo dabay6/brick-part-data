@@ -97,7 +97,8 @@ as measured on 2026-12-18:
 - A joint that cannot move, or stops well short of where it really does, because of a wrong stop. A joint
   with no stop is better than one with a wrong one.
 - A guessed stop published as if it had been worked out.
-- A stop that shows one half visibly inside the other, but for the one case STP-5a accepts.
+- A stop that shows one half visibly inside the other, but for the small cases STP-4 and STP-5a
+  accept.
 - A reader that must understand this project's shapes or the Shadow Library to use a stop.
 
 ## Requirements
@@ -129,7 +130,9 @@ as measured on 2026-12-18:
 - **PNT-3** A point added by hand uses the values its matching parts use (`group`, `seq`, `radius` and
   `genderofs` for fingers; `group`, `bounding`, `gender` and `placement` for a ball), so that it pairs by
   JNT-1 or JNT-2 with the parts it really joins. In the part's connection file it also has the field
-  `added: true`, so a reader can tell it from the Shadow Library's.
+  `added: true`, so a reader can tell it from the Shadow Library's. It belongs to the part as a point of the
+  part's own Shadow Library file would, so an assembly that uses the part inherits it, and it is written to
+  be kept through a mirrored reference (`mirror` `cor`).
 - **PNT-4** When the Shadow Library itself comes to give a part a finger point, or a ball point, of its own, the part's entry for that kind is not
   applied, and the run report lists it as no longer needed. When a source file the entry records has
   changed, the entry is still applied, the run report lists it as stale, and the part joins the review
@@ -147,10 +150,11 @@ as measured on 2026-12-18:
      width is within 0.5 LDU of it. Locking hinges are written this way. Each such gap is a joint of
      its own.
 
-  Measured on 2.0.0: about 2,700 pairs of parts, 1,300 of them locking hinges.
+  Two points that fit both are joined by item 1. Measured on 2.0.0: about 2,700 pairs of parts, 1,300 of them
+  locking hinges; counted by point and gap, 4,730 joints.
 - **JNT-2** Two ball points make a ball joint when they have the same `group` (or neither has one) and
   the same `bounding`, opposite `gender`, and both have `placement` `free`. Measured on 2.0.0: about 2,160
-  pairs of parts. Points not marked free are mostly fixed fittings, such as train magnets and horse
+  pairs of parts, 3,122 joints. Points not marked free are mostly fixed fittings, such as train magnets and horse
   bodies. Session's call.
 - **JNT-3** Each ball point in JNT-2 gains two fields, each a direction in the part's coordinates. `out` is
   the way a ball's stem leaves it, or a socket opens. `up` is the part's own up (LDraw's -y) made square to
@@ -160,6 +164,9 @@ as measured on 2026-12-18:
   are not worked out (STP-6). FIX-1 can give `out` by hand.
 - **JNT-4** A point that already has its other half within 1 LDU of it in the same part, as in an assembly
   that holds both halves of a joint, makes no joint with another part.
+- **JNT-5** Points of one part that are alike in everything JNT-1 or JNT-2 compares, and within 1 LDU of each
+  other (for fingers, along the same line too), count as one: the first in the connection file. `14417` holds
+  its ball point twice in 2.0.0, and two other parts do the same. The connection file itself keeps both.
 
 ### Working out the stops
 
@@ -170,13 +177,16 @@ as measured on 2026-12-18:
   passes through, and all that a flood from outside does not reach. It is filled as the solid grid is
   (OUT-5), except that no layer is taken off. How deep a cube is in a solid is the distance from its center to
   the center of the nearest cube outside the solid, less one cube (0.125 LDU), so a cube on the surface is
-  about 0 deep. The trial measured it this way, and the allowances depend on it. The halves
-  **meet** when some place is deeper than the allowance in both at once. The allowance is 0.15 LDU for a
+  about 0 deep. The trial measured it this way, and the allowances depend on it. Cubes are centered on whole
+  multiples of 0.125 LDU in the part's own coordinates. The halves
+  **meet** when a cube of either half that is deeper than the allowance has its center, once the halves are
+  placed, nearest to a cube of the other that is deeper than it too. The allowance is 0.15 LDU for a
   hinge joint (owner's decision) and 0.25 LDU for a ball joint. The owner first chose 0.15 for both, and looked
   at the ball's stops on screen; a closer measurement then showed that the drawn ball rubs its socket
   at about 0.15, so it sticks or turns by chance there. From 0.2 up it turns, and its stops hardly change.
   The build may use coarser solids or fewer steps to find where a stop is near, as long as each published
-  stop is the one this rule gives.
+  stop, before STP-4, is within 1 degree of the one this rule gives when every whole degree is tried. A test
+  holds that for a fixed list of joints.
 - **STP-3** For a hinge joint, the **first half** is the one whose row starts with a finger, or the single
   finger of JNT-1 item 2. The halves are put together with their points' y directions along one line and the
   middles of their rows at one place; a single finger's middle goes to the middle of its gap instead. With
@@ -189,8 +199,13 @@ as measured on 2026-12-18:
   (`opposite`). `same` is always worked out. `opposite` is too when the row reads the same from either end,
   in widths and in fingers and gaps, and always for a single finger. Each way has its own free ranges. For
   `4275b` with `4276b`, once PNT-1 gives them their points, lying flat is `opposite` at 0.
-- **STP-4** An end of a free range within 3 degrees of a multiple of 90 is set to exactly that angle. Owner's decision. Then a range narrower than 5 degrees is dropped, since it is a chance gap
-  between drawn shapes (session's call).
+- **STP-4** The ranges found are then tidied, in this order:
+  1. Two free ranges whose nearer ends are 6 degrees or less apart are joined. So narrow a stretch is a bump in
+     the drawn shapes, or a click the real joint turns past. Session's call.
+  2. A free range 6 degrees wide or less is dropped, as a chance gap between drawn shapes. Session's call.
+  3. An end within 3 degrees of a multiple of 90 is set to exactly that angle. Owner's decision. The two steps
+     before it mean this can neither close a stop nor empty a range.
+  4. A range that now starts at 180 is written from -180, its end 360 less.
 - **STP-5** For a ball joint, the ball is the first half. The halves start with the two `out` directions the
   same way and the two `up` directions the same way. The entry gives how far the ball can tilt from there
   before the halves meet, in whole degrees, in 16 directions. Direction 0 is toward the socket's `up`, and the
@@ -227,7 +242,8 @@ as measured on 2026-12-18:
   (STP-5), or the reason it has none (STP-6). A pair of points that makes no joint is not listed. Session's
   call.
 - **FIL-1a** A later build reads this file from the release before (VER-3), so its names and their meaning
-  are kept as OUT-1c keeps the index's. The change list counts the joints added, removed and changed. A joint
+  are kept as OUT-1c keeps the index's. The first release with this file
+  has nothing to compare, and both say so. The change list counts the joints added, removed and changed. A joint
   is the same one in both releases when its parts' names are, its points' positions are within 1 LDU, and its gap
   is the same; the points' places in their lists, which can move, are not compared.
 - **FIL-2** A hinge joint with no stop, in one way of going together, has the one range 0 to 360 for it, so "turns freely" and "not worked
@@ -266,12 +282,14 @@ as measured on 2026-12-18:
 - **VER-1** The build fails when one of these is wrong: `3938` on `3937`, `same`, has the one free
   range 0 to 90, exactly; `4275b` with `4276b`, `opposite`, has the one free range -108 to 108, each end give
   or take 2; `14417` in `14418` tilts 99 degrees in directions 0 and 8 (up and down) and 38 in directions 4 and
-  12 (side to side), give or take 3. The
+  12 (side to side), give or take 3. The values are the build's own, before any correction. Each check
+  records the source files of its two parts, and when one has changed, a wrong value is reported as stale
+  and does not fail the build, as CHK-2a does for a reference, so a sources update is not stopped. The
   first is the owner's. The others are the trial's figures, which the owner looked at on screen and called
   close enough.
 - **VER-2** Tests hold: a mirrored finger point kept, one with `mirror` `none` dropped, and one that
   repeats a point left out; each rule of JNT-1 and JNT-2, with a pair that must not match; a
-  range across 0 and one across 180; an end rounded to a right angle, and one 4 degrees away that is not; a correction
+  range across 0 and one across 180; two ranges joined and one dropped (STP-4); a point held twice (JNT-5); an end rounded to a right angle, and one 4 degrees away that is not; a correction
   replacing a value; and an entry of PNT-2 giving way to the Shadow Library.
 - **VER-3** The run report gives: how many joints of each kind have stops, turn freely, or are not worked
   out, by reason; the stale, lost and unneeded entries of PNT-4, FIX-3 and FIX-4; the ball
@@ -285,11 +303,14 @@ as measured on 2026-12-18:
   values in the same order (REP-1).
 - **VER-6** Working out the stops takes at most 60 minutes on GitHub's standard runner (4 threads), which
   leaves the build well inside its 180-minute limit, and stays within its memory. Release 2.0.0's whole build
-  took 3 minutes there. A trial at the full detail of STP-2, trying every degree for hinges and every second
-  degree for balls, took about 1 second of one thread for a hinge pair, 6 for a ball pair and 2 to fill in
-  a part, on a laptop. It tested only each solid's outermost places deeper than the allowance, and
-  stopped at the first that met. For every pair that is about 5 hours of one thread, or 75 minutes on four,
-  before any searching for an end in fewer steps. The builder measures the step on the runner before
+  took 3 minutes there. The trial, on one thread of a
+  laptop, took about 1 second for a hinge joint one way round at every whole degree, 6 for a ball joint at
+  every second degree, and 2 to fill in a part. Looking first every 4 degrees on cubes of 0.25 LDU, and then
+  at full detail near each change, gave the same stops for both hinge pairs in a quarter to half of that; it was
+  not tried for a ball. 2.0.0 has 4,730 hinge joints, each worked out both ways at most, 3,122 ball joints and
+  582 parts to fill in. If the search saves a ball joint as much as it saved the better hinge, that is about
+  3 hours of one thread, or 45 minutes on four; with no search it is about 8 hours, or 2 on four. So the limit is
+  within reach but not shown. The builder measures the step on the runner before
   building what depends on it. If it cannot fit, the owner decides which joints to leave out;
   accuracy is not traded for it.
 
@@ -315,7 +336,7 @@ as measured on 2026-12-18:
   | Allowance (LDU) | `3938` on `3937` | `4275b` with `4276b` | `14417` in `14418`, up and down | side to side |
   |---|---|---|---|---|
   | 0.1 | -1 to 91 | 103 each way | 5 each way | 5 each way |
-  | 0.15 (chosen for hinges) | -2 to 92 | 108 each way | sticks at 10 to 14 | sticks at 14 |
+  | 0.15 (chosen for hinges) | -2 to 92 | 108 each way | sticks at 10 | sticks at 14 |
   | 0.25 (chosen for balls) | -4 to 93 | 112 each way | 99 each way | 38 each way |
   | 0.3 | -4 to 93 | 113 each way | 99 each way | 39 each way |
 - **No rounding to right angles.** Rejected by the owner, who wants the hinge brick to stop at exactly 0 and 90.
