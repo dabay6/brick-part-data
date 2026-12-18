@@ -19,8 +19,9 @@ use crate::shapes::convert as shapes;
 use crate::sources::pins::Pins;
 
 /// The format version. It changes only when a reader written for the old one would read the new
-/// files wrongly; a reader refuses an index whose format version it does not know (OUT-1).
-pub const FORMAT_VERSION: u32 = 1;
+/// files wrongly; a reader refuses an index whose format version it does not know (OUT-1). Format 2
+/// adds the lookup, through which a reader opens a design (FMT-1).
+pub const FORMAT_VERSION: u32 = 2;
 /// The index, inside the output folder.
 pub const INDEX_FILE: &str = "index.json";
 

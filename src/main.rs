@@ -8,14 +8,14 @@ use std::process::ExitCode;
 use std::time::Instant;
 
 use anyhow::{Context, Result, bail};
-use brick_part_data::checks::report::{self as run_report, Run};
+use brick_part_data::checks::report::{self as run_report, Before, Run};
 use brick_part_data::checks::sample::{self, Candidates};
 use brick_part_data::checks::{overlap, results, review};
 use brick_part_data::connections::convert::{self as connections_convert, NO_POINTS};
 use brick_part_data::grids::convert as grids_convert;
 use brick_part_data::ldraw::library::Library;
 use brick_part_data::package::version::{self, Version};
-use brick_part_data::package::{archive as release, changes, colors, credits, index};
+use brick_part_data::package::{archive as release, changes, colors, credits, index, lookup};
 use brick_part_data::references::check as references_check;
 use brick_part_data::shapes::convert;
 use brick_part_data::sources::archive::{self, Limits};
@@ -116,8 +116,10 @@ enum Command {
         #[arg(long)]
         out: PathBuf,
     },
-    /// Package a build as a release: write its index, color table, change list, credits, readme and
-    /// license texts into the build's folder, then the archive and its `SHA256SUMS`.
+    /// Package a build as a release: write its index, lookup, color table, change list, credits,
+    /// readme and license texts into the build's folder, then the archive and its `SHA256SUMS`. Fails,
+    /// once all is written, when the lookup lacks a name a design can use, holds an entry that leads
+    /// nowhere, or does not agree with the index.
     Package {
         /// The folder the shapes, connections, grids and tables commands wrote into.
         #[arg(long)]
@@ -163,7 +165,8 @@ enum Command {
     /// Build a release from the kept sources: check them against their pins, unpack them, run every
     /// step and check, package the release, and write the run report and the review page beside it.
     /// Fails, once all is written, when a part differs from a reference that is not stale, a
-    /// placement is wrong, or the share of overlapping pairs is above the committed limit.
+    /// placement is wrong, the share of overlapping pairs is above the committed limit, or the lookup
+    /// lacks a name, leads one nowhere, or does not agree with the index.
     Build(BuildArgs),
 }
 
@@ -182,6 +185,10 @@ struct BuildArgs {
     /// table. None for the first release.
     #[arg(long)]
     previous: Option<PathBuf>,
+    /// The folder the release before's files were downloaded into, holding its archive and its run
+    /// report, whose sizes and wall time this build's run report is set against.
+    #[arg(long, requires = "previous")]
+    previous_assets: Option<PathBuf>,
     /// The folder of references.
     #[arg(long, default_value = "references")]
     references: PathBuf,
@@ -342,7 +349,12 @@ fn run(cli: Cli) -> Result<()> {
             version,
             previous,
             out,
-        } => package(&build, &ldraw, &shadow, &pins, &version, previous.as_deref(), &out),
+        } => {
+            if !package(&build, &ldraw, &shadow, &pins, &version, previous.as_deref(), &out)?.is_empty() {
+                bail!("{UNREACHED}");
+            }
+            Ok(())
+        }
         Command::References(command) => references(command),
         Command::Overlap {
             build,
@@ -363,6 +375,8 @@ fn run(cli: Cli) -> Result<()> {
 const ABOVE_LIMIT: &str = "the share of checked pairs that share a cube is above the committed limit";
 /// Why the build fails when the reference checks do (RUN-2).
 const DIFFERS: &str = "a part differs from its reference, or a placement is wrong";
+/// Why the build fails when the lookup's check does (CHK-10, CHK-11).
+const UNREACHED: &str = "the lookup lacks a name, leads a name nowhere, or does not agree with the index";
 
 fn build_release(args: &BuildArgs) -> Result<()> {
     let started = Instant::now();
@@ -370,7 +384,11 @@ fn build_release(args: &BuildArgs) -> Result<()> {
     pins.verify(&args.sources)?;
     let previous_index = args.previous.as_ref().map(|folder| folder.join(index::INDEX_FILE));
     let previous = previous_index.as_deref().map(index::read_previous).transpose()?;
-    release_version(&args.version, &pins, previous.as_ref())?;
+    let version = release_version(&args.version, &pins, previous.as_ref())?;
+    let before = match (&args.previous_assets, &previous) {
+        (Some(assets), Some(previous)) => run_report::before(assets, &previous.version)?,
+        _ => Before::default(),
+    };
     let viewer = read(&args.viewer).context("the review page's viewer is made by `npm run viewer`")?;
     if args.work.exists() && fs::read_dir(&args.work)?.next().is_some() {
         bail!("{} is not empty", args.work.display());
@@ -393,7 +411,7 @@ fn build_release(args: &BuildArgs) -> Result<()> {
     names_table(&files, &table.renames, &shape_list, &build)?;
     let references = references_check(&build, &ldraw, &shadow, &args.references)?;
     let overlap = overlap_check(&build, &args.sources, &args.pins, &args.limits)?;
-    package(
+    let unreached = package(
         &build,
         &ldraw,
         &shadow,
@@ -402,7 +420,8 @@ fn build_release(args: &BuildArgs) -> Result<()> {
         previous_index.as_deref(),
         &args.out,
     )?;
-    let report = run_report::build(&build, previous.as_ref(), Run::measure(started))?;
+    let archive = args.out.join(release::file_name(version));
+    let report = run_report::build(&build, previous.as_ref(), Run::measure(started), &archive, before)?;
     run_report::write(&report, &args.out)?;
     let sampled = sample::pick(&report.version, &Candidates::gather(&build, &report)?);
     let page = review::write(&build, &report.version, &sampled, &viewer, &args.out)?;
@@ -417,11 +436,23 @@ fn build_release(args: &BuildArgs) -> Result<()> {
         ),
         args.out.join(run_report::REPORT_FILE).display()
     );
+    let lookup = report.growth.lookup;
+    println!(
+        "{}: {} bytes, {} with gzip, {} with brotli",
+        lookup::LOOKUP_FILE,
+        lookup.raw,
+        lookup.gzip,
+        lookup.brotli
+    );
     println!("{} parts to review in {}", sampled.len(), page.display());
-    let failures: Vec<&str> = [(references.fails(), DIFFERS), (overlap.fails(), ABOVE_LIMIT)]
-        .into_iter()
-        .filter_map(|(fails, why)| fails.then_some(why))
-        .collect();
+    let failures: Vec<&str> = [
+        (references.fails(), DIFFERS),
+        (overlap.fails(), ABOVE_LIMIT),
+        (!unreached.is_empty(), UNREACHED),
+    ]
+    .into_iter()
+    .filter_map(|(fails, why)| fails.then_some(why))
+    .collect();
     if !failures.is_empty() {
         bail!("the build fails: {}", failures.join("; "));
     }
@@ -547,6 +578,8 @@ fn references_check(build: &Path, ldraw: &Path, shadow: &Path, references: &Path
     Ok(report)
 }
 
+/// Packages the build in `build` and returns each problem the lookup's check found (CHK-10, CHK-11),
+/// once the archive is written.
 fn package(
     build: &Path,
     ldraw: &Path,
@@ -555,7 +588,7 @@ fn package(
     version: &str,
     previous: Option<&Path>,
     out: &Path,
-) -> Result<()> {
+) -> Result<Vec<String>> {
     let pins = pins::read_pins(pins_file)?;
     let previous = previous.map(index::read_previous).transpose()?;
     let version = release_version(version, &pins, previous.as_ref())?;
@@ -563,8 +596,12 @@ fn package(
     let renames = renames::read(&build.join(renames::RENAMES_FILE))?;
     let dropped = changes::read_dropped(&build.join(renames::REPORT_FILE))?;
     let changes = changes::compare(previous.as_ref(), &index, &renames, &dropped);
-    let authors = credits::authors(&index, &Library::open(ldraw)?, &renames, ldraw)?;
+    let library = Library::open(ldraw)?;
+    let authors = credits::authors(&index, &library, &renames, ldraw)?;
+    let lookup = lookup::build(&names::read(&build.join(names::NAMES_FILE))?, &index, version);
+    let unreached = lookup::check(&lookup, &lookup::names(&library, &renames), &index);
     index::write(&index, build)?;
+    lookup::write(&lookup, build)?;
     colors::write(&colors::read(ldraw)?, build)?;
     changes::write(&changes, build)?;
     credits::write_licenses(ldraw, shadow, build)?;
@@ -582,13 +619,17 @@ fn package(
         ),
         None => println!("{} parts; the first release", index.parts.len()),
     }
+    println!("{} names in {}", lookup.names.len(), lookup::LOOKUP_FILE);
     println!(
         "{}: {} files, SHA-256 {}",
         archive.path.display(),
         archive.files,
         archive.sha256
     );
-    Ok(())
+    for problem in &unreached {
+        eprintln!("{problem}");
+    }
+    Ok(unreached)
 }
 
 fn tables(ldraw: &Path, rebrickable: &Path, shapes: &Path, previous: Option<&Path>, out: &Path) -> Result<()> {

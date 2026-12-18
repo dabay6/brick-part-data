@@ -65,7 +65,8 @@ jobs:
           GH_REPO: ${{ github.repository }}
           PREVIOUS: ${{ steps.previous.outputs.tag }}
         run: |
-          gh release download "$PREVIOUS" --pattern "part-data-${PREVIOUS#v}.zip" --pattern SHA256SUMS --dir previous
+          gh release download "$PREVIOUS" --pattern "part-data-${PREVIOUS#v}.zip" --pattern SHA256SUMS \
+            --pattern run-report.json --dir previous
           (cd previous && sha256sum --check --strict SHA256SUMS)
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -90,7 +91,7 @@ jobs:
           previous=()
           if [[ -n "$PREVIOUS" ]]; then
             "$converter" sources unpack --archive "previous/part-data-${PREVIOUS#v}.zip" --dest previous/unpacked
-            previous=(--previous "previous/unpacked/part-data-${PREVIOUS#v}")
+            previous=(--previous "previous/unpacked/part-data-${PREVIOUS#v}" --previous-assets previous)
           fi
           "$converter" build --sources sources-release --pins sources/pins.json --version "$VERSION" \
             --work work --out out "${previous[@]}"

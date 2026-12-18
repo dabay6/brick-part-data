@@ -122,8 +122,8 @@ pub fn credits(pins: &Pins, authors: &Credits) -> String {
         "- The LDraw Parts Library, https://library.ldraw.org, up to update {}. Each file is under CC BY \
          4.0, CC BY 2.0, or both, as its header says (`licenses/CC-BY-4.0.txt`, \
          `licenses/CC-BY-2.0.txt`). These licenses cover `shapes/`, `grids/`, `colors.json`, \
-         `renames.json`, `changes.json` and `index.json`. Each part's authors and licenses are in \
-         `index.json` and in its shape's copyright field.",
+         `renames.json`, `lookup.json`, `changes.json` and `index.json`. Each part's authors and \
+         licenses are in `index.json` and in its shape's copyright field.",
         pins.ldraw.version
     );
     let _ = writeln!(
@@ -154,8 +154,9 @@ pub fn credits(pins: &Pins, authors: &Credits) -> String {
 }
 
 /// The readme: what is where in the release, which license covers each file and folder, how a reader
-/// treats the format version and the fields it does not know, and what a suspect grid is, with the
-/// threshold this release used (PKG-2, OUT-8, OUT-9, OUT-10).
+/// treats the format version and what it does not know, how a reader opening a design goes through
+/// the lookup, and what a suspect grid is, with the threshold this release used (PKG-2, OUT-8, OUT-9,
+/// OUT-10, NAM-4, NAM-5, LKP-5, LKP-6, FMT-2).
 #[must_use]
 pub fn readme(version: Version) -> String {
     format!(
@@ -166,10 +167,46 @@ by brick-part-data, https://github.com/dabay6/brick-part-data. Lengths are in LD
 LDU is 0.4 mm. Every part's files are named by its LDraw file name without `.dat`, in lower case.
 
 This is format version {FORMAT_VERSION}. A reader ignores fields it does not know, in the index and
-in every other JSON file of the release, and refuses only a `format_version` it does not know.
+in every other JSON file of the release, and connection points of types it does not know, and
+refuses only a `format_version` it does not know.
+
+## Opening a design
+
+A reader opening a design file goes through `lookup.json`, and needs neither `index.json` nor
+`renames.json`, which are for builds, change lists, parts pickers and credits. A part the design file
+carries itself is drawn from the design file; only a part reference it does not carry is looked up.
+To turn a part reference into a name, write it in lower case, read `\\` as `/`, and remove a trailing
+`.dat`. A reference that still holds a `/`, such as `s/3001s01`, is not a part a design can use, and
+is not in the lookup.
+
+`lookup.json` holds `format_version`, `version` and `names`, which maps every name a design can use
+to one entry:
+
+- A string, for a part drawn as itself: `s`, as it has a shape, then `c` if it has connection
+  points, `g` if it has a solid grid, and `-` if a parts picker should not offer it, as for an
+  obsolete part. Its files are `shapes/<name>.glb`, and `connections/<name>.json` and
+  `grids/<name>.grid` when its entry says it has them.
+- `[\"r\", part]`, for an old name drawn as another part, and `[\"p\", part]`, for a printed part
+  drawn as its plain part: a stand-in, which a reader shows as one. Either may add where the part
+  sits in the name's coordinates, as twelve numbers: its position x, y and z in LDU, then its
+  rotation matrix row by row; then the color number the part is fixed in. With a color, the twelve
+  numbers are always there. `part` always names a part drawn as itself, so a reader looks up at most
+  one more entry.
+- `[\"n\", reason]`, for a name with no shape: `sticker`, `flexible-section` (a piece of a bendable
+  part), `not-converted` (a helper fragment or another file left out on purpose) or `failed` (its
+  build failed).
+
+A reader shows as having no shape a name the lookup does not hold, which this release does not know
+(a part the design file should carry, or a typing error), an entry whose first element is a letter
+it does not know, and a reason it does not know. It ignores a letter it does not know in a string
+entry, and elements after the ones it knows in a list entry. It takes a part's file paths only from
+the entry of a name the lookup holds, never by building a path from a name in a design file. The
+`file` of a part number in `catalog.json` is looked up the same way. A release's files never change:
+cache them by the release's `version`.
 
 ## What is where
 
+- `lookup.json`: every name a design can use, and what it draws (see above).
 - `index.json`: the format version, what the build came from, and every part with its description,
   its authors and licenses, each of its files with their checksums, whether its grid is suspect, and
   why it lacks any.
@@ -196,8 +233,9 @@ trip, not that the grid is right: a hollow grid with thick enough walls passes i
 
 ## Licenses
 
-- `shapes/`, `grids/`, `colors.json`, `renames.json`, `changes.json` and `index.json`: CC BY 4.0, or
-  CC BY 2.0, or both, as the LDraw files they come from are; `index.json` gives each part's.
+- `shapes/`, `grids/`, `colors.json`, `renames.json`, `lookup.json`, `changes.json` and
+  `index.json`: CC BY 4.0, or CC BY 2.0, or both, as the LDraw files they come from are;
+  `index.json` gives each part's.
 - `connections/`: CC BY-SA 4.0, as the LDCad Shadow Library is.
 - `catalog.json`: data sourced from Rebrickable, under its terms.
 "

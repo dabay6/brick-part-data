@@ -15,6 +15,7 @@ use crate::package::changes::CHANGES_FILE;
 use crate::package::colors::COLORS_FILE;
 use crate::package::credits::{CREDITS_FILE, LICENSES_FOLDER, README_FILE};
 use crate::package::index::{INDEX_FILE, Index, IndexPart, OutputFile};
+use crate::package::lookup::LOOKUP_FILE;
 use crate::package::version::Version;
 use crate::shapes::convert::SHAPES_FOLDER;
 use crate::sources::pins::sha256_file;
@@ -25,10 +26,11 @@ use crate::tables::renames::RENAMES_FILE;
 pub const SUMS_FILE: &str = "SHA256SUMS";
 /// What the archive holds, from the output folder, in this order: each file, each folder whole, and
 /// of the shapes, connections and grids folders only the files the index names.
-pub const CONTENTS: [&str; 11] = [
+pub const CONTENTS: [&str; 12] = [
     README_FILE,
     CREDITS_FILE,
     INDEX_FILE,
+    LOOKUP_FILE,
     COLORS_FILE,
     CATALOG_FILE,
     RENAMES_FILE,

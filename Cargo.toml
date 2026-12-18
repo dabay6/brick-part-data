@@ -23,6 +23,9 @@ csv = "=1.4.0"
 # Decompresses Rebrickable's files, which come gzip-compressed (spec TBL-1). The backend is the one the
 # zip crate already builds flate2 with.
 flate2 = { version = "=1.1.11", default-features = false, features = ["zlib-rs"] }
+# Measures the lookup's size compressed with brotli, as a web server can send it, for the run report
+# (spec CHK-14).
+brotli = "=9.1.6"
 # Describes the pins file's fields, so they can be read and written.
 serde = { version = "=1.0.230", features = ["derive"] }
 # Reads and writes the pins file, which is JSON.

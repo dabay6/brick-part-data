@@ -1,10 +1,10 @@
 //! RUN-4 to RUN-7 and SRC-7: every workflow grants nothing by default, each job names its permissions,
 //! only the jobs that make or delete a release may write with the job's own token, and no command has a
 //! workflow value pasted into it. Every action is pinned to a full commit, its version in a comment beside it.
-//! A build is started by hand with the version alone, one at a time, on a standard hosted runner, and
-//! its draft release is made only after it, with every asset. The pins pull request is pushed and
-//! opened with the pins App's token, which only the two jobs that name the `pins` environment make,
-//! and it starts no workflow by hand.
+//! A build is started by hand with the version alone, one at a time, on a standard hosted runner, is
+//! given the release before's archive and run report (CHK-14), and its draft release is made only
+//! after it, with every asset. The pins pull request is pushed and opened with the pins App's token,
+//! which only the two jobs that name the `pins` environment make, and it starts no workflow by hand.
 
 use std::fs;
 use std::path::Path;
@@ -136,6 +136,22 @@ fn the_draft_release_is_made_after_the_build_with_every_asset() {
 }
 
 #[test]
+fn the_build_is_given_the_release_before_with_its_run_report() {
+    let build = workflow("build.yml");
+    let commands: String = build["jobs"]["build"]["steps"]
+        .as_vec()
+        .unwrap()
+        .iter()
+        .filter_map(|step| step["run"].as_str())
+        .collect();
+    assert!(
+        commands.contains("--pattern run-report.json --dir previous"),
+        "{commands}"
+    );
+    assert!(commands.contains("--previous-assets previous"), "{commands}");
+}
+
+#[test]
 fn every_workflow_grants_nothing_by_default() {
     for (name, workflow) in workflows() {
         let permissions = workflow["permissions"].as_hash();
@@ -237,7 +253,7 @@ fn only_the_app_jobs_make_the_app_token_and_each_makes_it_first() {
 
 #[test]
 fn the_pins_pull_request_is_pushed_with_the_app_token_and_starts_no_workflow() {
-    let (_, workflow) = workflows().into_iter().find(|(name, _)| name == "sources.yml").unwrap();
+    let workflow = workflow("sources.yml");
     let steps = workflow["jobs"]["pull-request"]["steps"].as_vec().unwrap();
     let checkout = steps
         .iter()

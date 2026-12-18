@@ -60,8 +60,8 @@ with Node's own test runner. three.js and its types, `@types/three`, move togeth
 
 A data release is built by the **Build a release** workflow, started by hand from the Actions tab on the
 default branch with the release's version, `MAJOR.MINOR.PATCH`, as its only input. MAJOR is the index's format
-version; MINOR goes up when the pins change, and PATCH when only the converter does; the first release is
-`1.0.0`. The workflow refuses a version that already has a release or does not follow the latest published
+version; MINOR goes up when the pins change, and PATCH when only the converter does; the first release of a
+format version is `<format>.0.0`, and this format's is `2.0.0`. The workflow refuses a version that already has a release or does not follow the latest published
 release, and makes nothing while a draft data release is waiting. One build runs at a time; one more may
 wait, and starting a third replaces the one waiting.
 

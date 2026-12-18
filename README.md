@@ -67,26 +67,35 @@ a printed part's plain part where it needs to, or none, and each of its color nu
 color. `<folder>/tables.json` lists the files left out of the renames and the carried renames
 dropped, each with the reason. `<folder>/names.json` says where every name a design can use ends:
 at a part drawn as itself, at a part drawn in its place as a rename or as the plain part of a
-print, with how it is placed and colored, or at no shape, with why.
+print, with how it is placed and colored, or at no shape, with why. The `package` command below
+turns it into the release's `lookup.json`, which is what a program opening a design reads: the
+renames table and the index are for builds, change lists, parts pickers and credits. The archive's
+readme says how a reader goes through the lookup.
 
 From the folder those four commands and the `overlap` command below wrote into, the unpacked LDraw
 library and Shadow Library, the pins file, and the release's version:
 
 ```sh
 cargo run --release -- package --build <folder> --ldraw <library>/ldraw --shadow <shadow library> \
-  --pins sources/pins.json --version 1.0.0 --out <release>
+  --pins sources/pins.json --version 2.0.0 --out <release>
 ```
 
-It writes the index, the color table, the change list, the credits, a readme and the license texts
-into `<folder>`, then packs them with every part's files into `<release>/part-data-1.0.0.zip`, beside
-a `SHA256SUMS` that lists its checksum. The index gives every part's files with their checksums,
+It writes the index, the lookup, the color table, the change list, the credits, a readme and the
+license texts into `<folder>`, then packs them with every part's files into
+`<release>/part-data-2.0.0.zip`, beside a `SHA256SUMS` that lists its checksum. The lookup maps every
+name a design can use to what it draws, in a few characters: a part drawn as itself, with which
+files it has; a part drawn in its place, as a rename or as the plain part of a print, with how it is
+placed and colored; or no shape, with why. The command fails, once all is written, when the lookup
+lacks a name a design can use, holds a name that leads to no part drawn as itself, or does not agree
+with the index on a part's files. The index gives every part's files with their checksums,
 whether its grid is suspect, its authors and licenses, and why it lacks any output; it also records
 the converter's commit, the Rust toolchain and the pins it was built from, and the check results the
 next release compares against:
 the overlap check's share and pairs, and the share of Rebrickable's part numbers that reach a shape. The version is `MAJOR.MINOR.PATCH`: MAJOR is the index's
 format version, MINOR goes up when the sources change, and PATCH when only the converter does. Given
 the previous release's index with `--previous`, the command checks the version follows it and lists
-the parts added, removed, renamed and changed since; the first release is `1.0.0`.
+the parts added, removed, renamed and changed since; the first release of a format version is
+`<format>.0.0`, and this format's is `2.0.0`.
 
 From the folder the `shapes`, `connections` and `grids` commands wrote into, and the unpacked LDraw
 library and Shadow Library:
@@ -122,7 +131,7 @@ keeps them, and the pins file, once the review page's viewer is bundled:
 ```sh
 npm ci
 npm run viewer
-cargo run --release -- build --sources <sources> --pins sources/pins.json --version 1.0.0 \
+cargo run --release -- build --sources <sources> --pins sources/pins.json --version 2.0.0 \
   --work <empty folder> --out <release>
 ```
 
@@ -133,9 +142,14 @@ failed one and why, what each check found set against the release before, the te
 the run's wall time, processor, threads and peak memory; and `review.html`, a page to open by
 double-clicking that draws a sample of the parts, their connection points and their solid grids, and
 lists the files the draft release must hold, for looking over before the release is published. Given the previous release's unpacked
-archive with `--previous`, it carries its renames forward and lists the changes since. It fails, once
-all is written, when a part differs from a reference that is not stale, a placement is wrong, or the
-share of overlapping pairs is above the limit.
+archive with `--previous`, it carries its renames forward and lists the changes since; given also the
+folder its archive and run report were downloaded into, with `--previous-assets`, the run report sets
+the archive's size and the wall time against that release's. The run report also gives the size of
+`lookup.json` as it is, with gzip and with brotli, how many parts are converted because they are
+obsolete, a helper file a rename leads to, or printed with no plain part, and how many of those have
+connection points, and each printed part converted as its own shape. It fails, once
+all is written, when a part differs from a reference that is not stale, a placement is wrong, the
+share of overlapping pairs is above the limit, or the lookup's check fails.
 
 A release is built on GitHub by the **Build a release** workflow, started by hand with the release's
 version as its only input. It fetches the sources release the pins name and the latest published
