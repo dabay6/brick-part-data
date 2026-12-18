@@ -1,4 +1,4 @@
-//! RUN-1, RUN-2, RUN-3, CHK-9, CHK-12, CHK-14 and LKP-1: the build command makes a release from the
+//! RUN-1, RUN-2, RUN-3, CHK-9, CHK-12 to CHK-15 and LKP-1: the build command makes a release from the
 //! kept sources in one run, writes the run report and the review page beside its archive, and fails
 //! only once all is written, when a reference check or the overlap check fails, or 3660 does not end
 //! at an exact shape; it refuses sources that do not match their pins, or a missing viewer, before
@@ -53,20 +53,23 @@ fn part(description: &str, body: &str) -> String {
 }
 
 /// The kept sources in `dir/sources`, as a sources release keeps them, with their pins: an LDraw
-/// library of a 2x2 brick, a 1x2 brick and 3660, a redirect to the 2x2; a Shadow Library that gives the
-/// 2x2 a stud; Rebrickable's files; and a set model that stacks two 2x2 bricks, one through the
-/// redirect, and puts the 1x2 inside the lower one. Also empty references, no limit and a viewer.
+/// library of a 2x2 brick, a 1x2 brick, a print of it 10 LDU longer and 3660, a redirect to the 2x2;
+/// a Shadow Library that gives the 2x2 a stud; Rebrickable's files; and a set model that stacks two
+/// 2x2 bricks, one through the redirect, and puts the 1x2 inside the lower one. Also empty
+/// references, no limit and a viewer.
 fn sources(dir: &Path) {
     let sources = dir.join("sources");
     fs::create_dir_all(&sources).unwrap();
     let brick = part("Brick  2 x  2", &cuboid([-20, 0, -20], [20, 24, 20]));
     let small = small();
+    let print = part("Brick  1 x  2 with Pattern", &cuboid([-20, 0, -10], [30, 24, 10]));
     let moved = part("~Moved to 3003", &format!("1 16 0 0 0 {IDENTITY} 3003.dat\n"));
     write_zip(
         &sources.join("complete.zip"),
         &[
             Entry::File("ldraw/parts/3003.dat", brick.as_bytes()),
             Entry::File("ldraw/parts/3004.dat", small.as_bytes()),
+            Entry::File("ldraw/parts/3004p01.dat", print.as_bytes()),
             Entry::File("ldraw/parts/3660.dat", moved.as_bytes()),
             Entry::Folder("ldraw/p/"),
             Entry::File(
@@ -166,10 +169,15 @@ fn builds_a_release_and_its_run_report_from_the_kept_sources() {
         "{stdout}"
     );
     assert!(stdout.contains("2.0.0: built in "), "{stdout}");
-    assert!(stdout.contains("2 parts to review in "), "{stdout}");
+    assert!(
+        stdout.contains("1 prints compared with their plain parts; 1 do not sit on theirs\n"),
+        "{stdout}"
+    );
+    assert!(stdout.contains("3 parts to review in "), "{stdout}");
     let page = fs::read_to_string(release.join("review.html")).unwrap();
     assert!(page.contains("\"name\":\"3003\""), "{page}");
     assert!(page.contains("\"name\":\"3004\""), "{page}");
+    assert!(page.contains("\"name\":\"3004p01\""), "{page}");
     assert!(page.contains("<script>\nviewer();\n</script>"), "{page}");
     let index = json(&dir.path().join("work/build/index.json"));
     assert_eq!(index["parts"][0]["pick"], true);
@@ -179,7 +187,7 @@ fn builds_a_release_and_its_run_report_from_the_kept_sources() {
     let lookup = json(&dir.path().join("work/build/lookup.json"));
     assert_eq!(
         lookup["names"],
-        json!({ "3003": "scg", "3004": "sg", "3660": ["r", "3003"] })
+        json!({ "3003": "scg", "3004": "sg", "3004p01": ["p", "3004"], "3660": ["r", "3003"] })
     );
     assert_eq!(index["checks"]["overlap"]["checked"], 3);
     assert_eq!(
@@ -197,6 +205,7 @@ fn builds_a_release_and_its_run_report_from_the_kept_sources() {
         json!({ "parts": 2, "shapes": 2, "connections": 1, "grids": 2 })
     );
     assert_eq!(report["failed"], json!([]));
+    assert_eq!(report["prints"]["outliers"][0]["print"], "3004p01");
     assert_eq!(report["overlap"]["percent"], index["checks"]["overlap"]["percent"]);
     assert_eq!(report["run"]["threads"], 2);
     let zip = fs::metadata(release.join("part-data-2.0.0.zip")).unwrap().len();

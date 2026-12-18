@@ -1,4 +1,4 @@
-//! RUN-3, PTP-4, CHK-12 and CHK-14: the run report gives the sources, the counts, every failed part,
+//! RUN-3, PTP-4, CHK-12 to CHK-14: the run report gives the sources, the counts, every failed part,
 //! what each check found against the release before, the largest files, how much the release grew,
 //! and how the run went.
 
@@ -95,6 +95,10 @@ fn build(dir: &Path) {
             ("shapes/3002.glb", "12345678901234567890"),
             ("connections/3001.json", "{}"),
             ("grids/3001.grid", "12345"),
+            (
+                "prints.json",
+                r#"{ "compared": 7, "outliers": [], "unresolved": { "3001p05": "a reference loop" } }"#,
+            ),
             (
                 "redrawn.json",
                 r#"[ { "number": "925pr0001", "previous": "3008", "now": "925" } ]"#,
@@ -207,6 +211,8 @@ fn reports_what_each_check_found() {
         [("3001".to_owned(), "2026-11".to_owned())].into()
     );
     assert_eq!(report.renames_left_out[0]["name"], "4000");
+    assert_eq!(report.prints.compared, 7);
+    assert_eq!(report.prints.unresolved["3001p05"], "a reference loop");
     assert_eq!(report.changes["added"], 1);
     assert_eq!(report.changes["changed"], 1);
     assert_eq!(report.changes["removed"], 0);

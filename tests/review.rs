@@ -1,6 +1,7 @@
-//! CHK-9 and RUN-5: the review page is one HTML file holding each sampled part's shape, connection
-//! points and grid, the color table, the files the draft release must hold, and the viewer, with all
-//! text from the sources escaped.
+//! CHK-9, CHK-13 and RUN-5: the review page is one HTML file holding each sampled part's shape,
+//! connection points and grid, the own shape of a print that does not sit on its plain part, the
+//! color table, the files the draft release must hold, and the viewer, with all text from the sources
+//! escaped.
 
 use std::fs;
 use std::io::Read;
@@ -16,7 +17,8 @@ mod common;
 use common::write_files;
 
 /// A build of two parts: 3001 with a shape, connection points and a grid, and 3002, whose description
-/// holds markup, with a shape only.
+/// holds markup, with a shape only; and of two prints that do not sit on 3001,
+/// one apart from it and with no shape of its own.
 fn build(dir: &Path) {
     let index = json!({ "parts": [
         { "name": "3001", "description": "Brick  2 x  4", "category": "Brick",
@@ -32,9 +34,17 @@ fn build(dir: &Path) {
     ] });
     let colors = json!({ "colors": [ { "code": 4, "name": "Red", "value": "#B40000", "edge": "#333333",
                                        "alpha": 255, "finish": "solid" } ] });
+    let outliers = json!({ "compared": 1, "unresolved": {}, "outliers": [
+        { "print": "3001p01", "plain": "3001", "beyond": 12.25, "apart": false, "description": "Brick with Pattern",
+          "category": "Brick", "shape": "prints/shapes/3001p01.glb", "missing": null },
+        { "print": "3001p02", "plain": "3001", "beyond": 2.0, "apart": true, "description": "Brick with Pattern",
+          "category": "Brick", "shape": null, "missing": "it has no triangles" },
+    ] });
     write_files(
         dir,
         &[
+            ("prints.json", &outliers.to_string()),
+            ("prints/shapes/3001p01.glb", "glTF3"),
             ("index.json", &index.to_string()),
             ("colors.json", &colors.to_string()),
             ("shapes/3001.glb", "glTF"),
@@ -102,6 +112,26 @@ fn writes_each_sampled_part_with_its_files_and_the_colors() {
 }
 
 #[test]
+fn shows_a_print_that_does_not_sit_on_its_plain_part_with_its_own_shape() {
+    let dir = tempfile::tempdir().unwrap();
+    build(dir.path());
+    let path = review::write(dir.path(), "1.0.0", &[sampled("3001p01", "a print")], "", dir.path()).unwrap();
+    let why = "it is drawn as its plain part, 3001, which it reaches 12.2 LDU beyond";
+    assert_eq!(
+        data(&fs::read_to_string(path).unwrap())["parts"][0],
+        json!({ "name": "3001p01", "description": "Brick with Pattern", "category": "Brick", "why": ["a print"],
+                "missing": { "connections": why, "grid": why },
+                "shape": base64(&gzip(b"glTF3")), "points": null, "grid": null })
+    );
+    let path = review::write(dir.path(), "1.0.0", &[sampled("3001p02", "a print")], "", dir.path()).unwrap();
+    let why = "it is drawn as its plain part, 3001, which it reaches 2.0 LDU beyond and lies apart from";
+    assert_eq!(
+        data(&fs::read_to_string(path).unwrap())["parts"][0]["missing"],
+        json!({ "connections": why, "grid": why, "shape": "it has no triangles" })
+    );
+}
+
+#[test]
 fn escapes_the_sources_text_so_it_cannot_end_the_script() {
     let dir = tempfile::tempdir().unwrap();
     build(dir.path());
@@ -114,11 +144,14 @@ fn escapes_the_sources_text_so_it_cannot_end_the_script() {
 }
 
 #[test]
-fn refuses_a_part_not_in_the_index() {
+fn refuses_a_part_in_neither_the_index_nor_the_report_on_the_prints() {
     let dir = tempfile::tempdir().unwrap();
     build(dir.path());
     let error = review::write(dir.path(), "1.0.0", &[sampled("9999", "")], "", dir.path()).unwrap_err();
-    assert_eq!(error.to_string(), "the sampled part 9999 is not in the index");
+    assert_eq!(
+        error.to_string(),
+        "the sampled part 9999 is in neither the index nor the report on the prints"
+    );
 }
 
 #[test]

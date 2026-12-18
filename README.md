@@ -131,6 +131,18 @@ skipped, and is not one of them. It fails only when `limits.json` sets a limit a
 The limit is 0.5568%: release 1.0.0's measured share, 0.3068%, plus 0.25 percentage points, and it
 changes only by a pull request that gives the reason.
 
+From the folder the `tables` command wrote into, and the unpacked LDraw library:
+
+```sh
+cargo run --release -- prints --build <folder> --ldraw <library>/ldraw
+```
+
+It compares the bounding box of each print with that of the plain part it stands in as, to catch a plain
+part picked wrongly from the print's name. `<folder>/prints.json` lists each print that reaches more than
+4 LDU beyond its plain part on any side, or lies apart from it, and its own shape goes in
+`<folder>/prints/` for the review page. It never fails for what it finds, and the release's archive holds
+neither.
+
 To build a whole release in one run, from the folder holding the kept sources, as the sources release
 keeps them, and the pins file, once the review page's viewer is bundled:
 
@@ -153,9 +165,10 @@ carries its renames forward and lists the changes since; given also the folder i
 were downloaded into, with `--previous-assets`, the run report sets the archive's size and the wall time
 against that release's. The run report also gives the size of `lookup.json` as it is, with gzip and with
 brotli, how many parts are converted because they are obsolete, a helper file a rename leads to, or
-printed with no plain part, and how many of those have connection points, and each printed part converted
-as its own shape. It fails, once all is written, when a part differs from a reference that is not stale,
-a placement is wrong, the share of overlapping pairs is above the limit, the lookup's check fails, or
+printed with no plain part, and how many of those have connection points, each printed part converted as
+its own shape, and each print that does not sit on its plain part. The page's sample takes some of each
+of these. It fails, once all is written, when a part differs from a reference that is not stale, a
+placement is wrong, the share of overlapping pairs is above the limit, the lookup's check fails, or
 `3660`, a common old part that once led nowhere, does not end at an exact shape.
 
 A release is built on GitHub by the **Build a release** workflow, started by hand with the release's

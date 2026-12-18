@@ -14,6 +14,7 @@ use flate2::write::GzEncoder;
 use serde::{Deserialize, Serialize};
 
 use crate::checks::overlap::{self, NoShape, Overlap};
+use crate::checks::prints;
 use crate::checks::results::{self, Coverage};
 use crate::connections::convert::{self as connections, NO_POINTS};
 use crate::grids::convert as grids;
@@ -81,6 +82,8 @@ pub struct RunReport {
     pub redrawn: Vec<Redrawn>,
     /// What the overlap check found, against the release before (CHK-7).
     pub overlap: OverlapAgainst,
+    /// Whether each print sits on the plain part it stands in as (CHK-13).
+    pub prints: prints::Report,
     /// The largest of the parts' files.
     pub largest: Vec<Largest>,
     /// How much the release grew (CHK-14).
@@ -399,6 +402,7 @@ pub fn build(build: &Path, previous: Option<&Previous>, run: Run, archive: &Path
             previous_no_shape: previous.and_then(|previous| previous.checks.no_shape.clone()),
             report: overlap,
         },
+        prints: prints::read(build)?,
         largest: Vec::new(),
         growth: Growth {
             lookup,

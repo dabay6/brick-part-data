@@ -1,11 +1,12 @@
 //! The review page (CHK-9): one self-contained HTML file the owner opens by double-clicking, with no
 //! server, to look over the sample before publishing the release. It holds each sampled part's shape
 //! and solid grid files, gzipped, since a suspect grid is mostly empty cubes, its connection points,
-//! the color table, and the viewer, a bundle of three.js that the
-//! `npm run viewer` script makes from `review/viewer.ts`. Text from the sources reaches the page only
-//! inside its JSON, with every character that could end the script escaped, and the viewer writes it
-//! into the page as text, never as HTML. The page also lists the files the draft release must hold
-//! (RUN-5), so the owner can check the draft against it before publishing.
+//! the color table, and the viewer, a bundle of three.js that the `npm run viewer` script makes from
+//! `review/viewer.ts`. A print that does not sit on its plain part has its own shape there, and no
+//! grid or connection points (CHK-13). Text from the sources reaches the page only inside its JSON,
+//! with every character that could end the script escaped, and the viewer writes it into the page as
+//! text, never as HTML. The page also lists the files the draft release must hold (RUN-5), so the
+//! owner can check the draft against it before publishing.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -19,6 +20,7 @@ use flate2::write::GzEncoder;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::checks::prints;
 use crate::checks::report::REPORT_FILE;
 use crate::checks::sample::Sampled;
 use crate::package::archive::SUMS_FILE;
@@ -84,25 +86,58 @@ struct FileView {
     file: String,
 }
 
+impl From<prints::Outlier> for PartView {
+    /// A print that does not sit on its plain part, with its own shape. The plain part's connection
+    /// points and grid are drawn for it, so it has none, and the page names that part.
+    fn from(outlier: prints::Outlier) -> Self {
+        let apart = if outlier.apart { " and lies apart from" } else { "" };
+        let why = format!(
+            "it is drawn as its plain part, {}, which it reaches {:.1} LDU beyond{apart}",
+            outlier.plain, outlier.beyond
+        );
+        let mut missing: BTreeMap<String, String> = ["connections", "grid"]
+            .map(|output| (output.to_owned(), why.clone()))
+            .into();
+        missing.extend(outlier.missing.map(|reason| ("shape".to_owned(), reason)));
+        Self {
+            name: outlier.print,
+            description: outlier.description,
+            category: outlier.category,
+            shape: outlier.shape.map(|file| FileView { file }),
+            connections: None,
+            grid: None,
+            missing,
+        }
+    }
+}
+
 /// Writes the review page of the build in `build`, release `version`, for `sample`, into `out`, with
 /// `viewer`, the viewer's script. Returns the page's path.
 ///
 /// # Errors
 ///
 /// Fails when `SHA256SUMS` in `out` cannot be read or holds a line that is not a checksum and a name,
-/// a sampled part is not in the index, a file of the build cannot be read, the viewer's script could
-/// end its script element, or the page cannot be written.
+/// a sampled part is in neither the index nor the report on the prints, a file of the build cannot be
+/// read, the viewer's script could end its script element, or the page cannot be written.
 pub fn write(build: &Path, version: &str, sample: &[Sampled], viewer: &str, out: &Path) -> Result<PathBuf> {
     let assets = assets(out)?;
     let index: IndexView = serde_json::from_str(&read_text(&build.join(INDEX_FILE))?)
         .with_context(|| format!("reading {}", build.join(INDEX_FILE).display()))?;
-    let mut by_name: BTreeMap<String, PartView> =
-        index.parts.into_iter().map(|part| (part.name.clone(), part)).collect();
+    let outliers = prints::read(build)?.outliers.into_iter().map(PartView::from);
+    let mut by_name: BTreeMap<String, PartView> = index
+        .parts
+        .into_iter()
+        .chain(outliers)
+        .map(|part| (part.name.clone(), part))
+        .collect();
     let mut parts = Vec::with_capacity(sample.len());
     for sampled in sample {
-        let part = by_name
-            .remove(&sampled.name)
-            .with_context(|| format!("the sampled part {} is not in the index", sampled.name))?;
+        let part = by_name.remove(&sampled.name).with_context(|| {
+            format!(
+                "the sampled part {} is in neither the index nor the report on the prints",
+                sampled.name
+            )
+        })?;
         let points = match &part.connections {
             Some(file) => {
                 let text = read_text(&build.join(&file.file))?;

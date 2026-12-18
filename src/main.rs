@@ -10,7 +10,7 @@ use std::time::Instant;
 use anyhow::{Context, Result, bail};
 use brick_part_data::checks::report::{self as run_report, Before, Run};
 use brick_part_data::checks::sample::{self, Candidates};
-use brick_part_data::checks::{overlap, results, review};
+use brick_part_data::checks::{overlap, prints, results, review};
 use brick_part_data::connections::convert::{self as connections_convert, NO_POINTS};
 use brick_part_data::grids::convert as grids_convert;
 use brick_part_data::ldraw::library::Library;
@@ -163,6 +163,16 @@ enum Command {
         /// The committed limits.
         #[arg(long, default_value = overlap::LIMITS_FILE)]
         limits: PathBuf,
+    },
+    /// Compare each print's bounding box with that of the plain part it stands in as, and write the
+    /// prints that do not sit on theirs, with their own shapes, into the build's folder.
+    Prints {
+        /// The folder the tables command wrote into.
+        #[arg(long)]
+        build: PathBuf,
+        /// The unpacked LDraw library: the folder holding `parts` and `p`.
+        #[arg(long)]
+        ldraw: PathBuf,
     },
     /// Build a release from the kept sources: check them against their pins, unpack them, run every
     /// step and check, package the release, and write the run report and the review page beside it.
@@ -370,6 +380,7 @@ fn run(cli: Cli) -> Result<()> {
             }
             Ok(())
         }
+        Command::Prints { build, ldraw } => prints_check(&build, &Library::open(&ldraw)?),
         Command::Build(args) => build_release(&args),
     }
 }
@@ -418,6 +429,7 @@ fn build_release(args: &BuildArgs) -> Result<()> {
     catalog_table(&args.sources, &table, &ends, &offered, &build)?;
     let references = references_check(&build, &ldraw, &shadow, &args.references)?;
     let overlap = overlap_check(&build, &args.sources, &args.pins, &args.limits)?;
+    prints_check(&build, &files)?;
     let unreached = package(
         &build,
         &ldraw,
@@ -526,6 +538,31 @@ fn overlap_check(build: &Path, models: &Path, pins_file: &Path, limits: &Path) -
         println!("no shape, {why}: {} names, placed {} times", count.names, count.placed);
     }
     Ok(report)
+}
+
+/// Compares the prints of `library` with their plain parts, by the build in `build`, and writes what it
+/// found there (CHK-13).
+fn prints_check(build: &Path, library: &Library) -> Result<()> {
+    let report = prints::check(build, library)?;
+    prints::write(&report, build)?;
+    for outlier in &report.outliers {
+        eprintln!(
+            "{}: reaches {:.1} LDU beyond its plain part, {}{}",
+            outlier.print,
+            outlier.beyond,
+            outlier.plain,
+            if outlier.apart { ", and lies apart from it" } else { "" }
+        );
+    }
+    for (print, problem) in &report.unresolved {
+        eprintln!("{print}: not compared with its plain part: {problem}");
+    }
+    println!(
+        "{} prints compared with their plain parts; {} do not sit on theirs",
+        report.compared,
+        report.outliers.len()
+    );
+    Ok(())
 }
 
 fn references(command: ReferencesCommand) -> Result<()> {

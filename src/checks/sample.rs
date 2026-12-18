@@ -1,9 +1,11 @@
 //! The review sample: the parts the owner looks at before publishing a release (CHK-9). Every part on
 //! the reference lists; 60 parts at random; up to 40 whose shape changed since the release before, at
-//! random; every part with a stale reference (CHK-2a); and up to 20 each, at random, of the parts with
-//! a suspect grid (OUT-5a), a connection point off the part (CHK-4) and connection points out of step
-//! with their shape (CHK-4a). The release version seeds every random pick, so a build picks the same
-//! parts again.
+//! random; every part with a stale reference (CHK-2a); up to 20 each, at random, of the parts with a
+//! suspect grid (OUT-5a), a connection point off the part (CHK-4) and connection points out of step
+//! with their shape (CHK-4a), and of the prints that do not sit on their plain part (CHK-13); and up
+//! to 10 each, at random, of the obsolete parts, the helper files a rename leads to and the printed
+//! parts with no plain part (CHK-15). The release version seeds every random pick, so a build picks
+//! the same parts again.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -15,7 +17,9 @@ use serde::{Deserialize, Serialize};
 use crate::checks::report::RunReport;
 use crate::package::changes::CHANGES_FILE;
 use crate::package::index::INDEX_FILE;
+use crate::shapes::convert::LIST_FILE;
 use crate::sources::pins::sha256_bytes;
+use crate::tables::names::Item;
 
 /// How many parts are picked at random from every part with a shape.
 pub const RANDOM: usize = 60;
@@ -23,6 +27,8 @@ pub const RANDOM: usize = 60;
 pub const CHANGED: usize = 40;
 /// How many parts each of the run report's lists adds, at most.
 pub const LISTED: usize = 20;
+/// How many of the parts each of KND-1's items converts are picked, at most.
+pub const CONVERTED: usize = 10;
 
 pub mod why {
     //! Why a part is in the sample: one of these, or several.
@@ -41,6 +47,14 @@ pub mod why {
     pub const OFF_PART: &str = "a connection point is off the part";
     /// The part was updated after the update the Shadow Library covers (CHK-4a).
     pub const UPDATED: &str = "LDraw changed it after the Shadow Library";
+    /// The part is a print that does not sit on the plain part it stands in as (CHK-13).
+    pub const PRINT: &str = "a print that does not sit on its plain part";
+    /// The part is an obsolete file (KND-1 item 1).
+    pub const OBSOLETE: &str = "an obsolete part";
+    /// The part is a helper file a rename leads to (KND-1 item 2).
+    pub const RENAME_TARGET: &str = "a helper file a rename leads to";
+    /// The part is printed, with no plain part (KND-1 item 3).
+    pub const PRINTED_ONLY: &str = "a printed part with no plain part";
 }
 
 /// The parts the sample is picked from.
@@ -60,6 +74,10 @@ pub struct Candidates {
     pub off_part: Vec<String>,
     /// The parts with connection points whose own file LDraw updated after the Shadow Library.
     pub updated: Vec<String>,
+    /// The prints that do not sit on their plain part, which have a shape only for the review page.
+    pub prints: Vec<String>,
+    /// The parts with a shape that each of KND-1's items converts.
+    pub converted: BTreeMap<Item, Vec<String>>,
 }
 
 /// A part in the sample, with every reason it is there.
@@ -83,6 +101,18 @@ struct PartView {
 }
 
 #[derive(Deserialize)]
+struct ShapesView {
+    parts: Vec<ShapeView>,
+}
+
+#[derive(Deserialize)]
+struct ShapeView {
+    name: String,
+    converted_by: Option<Item>,
+    shape: Option<serde_json::Value>,
+}
+
+#[derive(Deserialize)]
 struct ChangesView {
     changed: Vec<ChangedView>,
 }
@@ -95,14 +125,22 @@ struct ChangedView {
 
 impl Candidates {
     /// The candidates of the build in `build`, whose run report is `report`: the parts with a shape
-    /// from its index, the changed shapes from its change list, and the rest from the run report.
+    /// from its index, the changed shapes from its change list, the parts KND-1 converts from its
+    /// shapes list, and the rest from the run report.
     ///
     /// # Errors
     ///
-    /// Fails when the index or the change list is missing or does not read.
+    /// Fails when the index, the change list or the shapes list is missing or does not read.
     pub fn gather(build: &Path, report: &RunReport) -> Result<Self> {
         let index: IndexView = read(&build.join(INDEX_FILE))?;
         let changes: ChangesView = read(&build.join(CHANGES_FILE))?;
+        let shapes: ShapesView = read(&build.join(LIST_FILE))?;
+        let mut converted: BTreeMap<Item, Vec<String>> = BTreeMap::new();
+        for part in shapes.parts.into_iter().filter(|part| part.shape.is_some()) {
+            if let Some(item) = part.converted_by {
+                converted.entry(item).or_default().push(part.name);
+            }
+        }
         let references = &report.references.report;
         let on_lists: BTreeSet<String> = references
             .shapes
@@ -129,6 +167,13 @@ impl Candidates {
             suspect: report.suspect_grids.clone(),
             off_part: off_part.into_iter().collect(),
             updated: report.updated_after_shadow.keys().cloned().collect(),
+            prints: report
+                .prints
+                .outliers
+                .iter()
+                .map(|outlier| outlier.print.clone())
+                .collect(),
+            converted,
         })
     }
 }
@@ -137,7 +182,8 @@ impl Candidates {
 /// reason it is there.
 #[must_use]
 pub fn pick(version: &str, candidates: &Candidates) -> Vec<Sampled> {
-    let groups: [(&str, &[String], Option<usize>); 7] = [
+    let converted = |item| candidates.converted.get(&item).map_or(&[][..], Vec::as_slice);
+    let groups: [(&str, &[String], Option<usize>); 11] = [
         (why::REFERENCE, &candidates.references, None),
         (why::RANDOM, &candidates.shapes, Some(RANDOM)),
         (why::CHANGED, &candidates.changed, Some(CHANGED)),
@@ -145,6 +191,10 @@ pub fn pick(version: &str, candidates: &Candidates) -> Vec<Sampled> {
         (why::SUSPECT, &candidates.suspect, Some(LISTED)),
         (why::OFF_PART, &candidates.off_part, Some(LISTED)),
         (why::UPDATED, &candidates.updated, Some(LISTED)),
+        (why::PRINT, &candidates.prints, Some(LISTED)),
+        (why::OBSOLETE, converted(Item::Obsolete), Some(CONVERTED)),
+        (why::RENAME_TARGET, converted(Item::RenameTarget), Some(CONVERTED)),
+        (why::PRINTED_ONLY, converted(Item::PrintedOnly), Some(CONVERTED)),
     ];
     let mut sample: BTreeMap<&str, Vec<String>> = BTreeMap::new();
     for (reason, names, most) in groups {
