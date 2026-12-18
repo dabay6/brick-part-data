@@ -1,7 +1,8 @@
 //! OUT-1b and CHK-8: a build's check results are the overlap check's pairs and share and the share of
-//! the catalog's part numbers whose name draws a part.
+//! the catalog's part numbers whose name draws a part, and the set models' names with no shape
+//! (CHK-12).
 
-use brick_part_data::checks::overlap::{self, Overlap, Report};
+use brick_part_data::checks::overlap::{self, NoShape, Overlap, Report};
 use brick_part_data::checks::results::{self, Checks, Coverage, OverlapResult, coverage};
 use serde_json::json;
 
@@ -70,6 +71,7 @@ fn reads_what_the_overlap_check_and_the_tables_command_wrote() {
         checked: 4,
         overlapping: vec![overlap("10030-1.mpd", "3001", "3003")],
         limit: Some(1.1),
+        no_shape: [("sticker".to_owned(), NoShape { names: 1, placed: 2 })].into(),
         ..Report::default()
     };
     overlap::write(&report, dir.path()).unwrap();
@@ -96,6 +98,7 @@ fn reads_what_the_overlap_check_and_the_tables_command_wrote() {
                 reached: 1,
                 parts: 1
             },
+            no_shape: Some([("sticker".to_owned(), NoShape { names: 1, placed: 2 })].into()),
         }
     );
 }

@@ -249,7 +249,7 @@ fn packs_a_build_into_one_archive_beside_its_checksum() {
     assert_eq!(
         index["checks"],
         json!({ "overlap": { "percent": 0.0, "checked": 0, "overlapping": [] },
-                "coverage": { "percent": 100.0, "reached": 1, "parts": 1 } })
+                "coverage": { "percent": 100.0, "reached": 1, "parts": 1 }, "no_shape": {} })
     );
     assert_eq!(
         index["parts"][1]["missing"],

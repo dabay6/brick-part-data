@@ -1,10 +1,10 @@
-//! RUN-3, PTP-4 and CHK-14: the run report gives the sources, the counts, every failed part, what
-//! each check found against the release before, the largest files, how much the release grew, and how
-//! the run went.
+//! RUN-3, PTP-4, CHK-12 and CHK-14: the run report gives the sources, the counts, every failed part,
+//! what each check found against the release before, the largest files, how much the release grew,
+//! and how the run went.
 
 use std::path::{Path, PathBuf};
 
-use brick_part_data::checks::overlap::{self, Overlap, Report};
+use brick_part_data::checks::overlap::{self, NoShape, Overlap, Report};
 use brick_part_data::checks::report::{
     self, Before, Failed, Largest, NewParts, OffPoint, Run, Sizes, peak_memory, processor,
 };
@@ -110,6 +110,7 @@ fn build(dir: &Path) {
             overlap("10030-1.mpd", "3001", "3001"),
             overlap("10030-1.mpd", "3001", "3002"),
         ],
+        no_shape: [("sticker".to_owned(), NoShape { names: 1, placed: 1 })].into(),
         ..Report::default()
     };
     overlap::write(&report, dir).unwrap();
@@ -120,7 +121,8 @@ fn previous() -> Previous {
         "format_version": 1, "version": "1.0.0", "sources": pins(), "parts": [],
         "checks": { "overlap": { "percent": 25.0, "checked": 4,
                                  "overlapping": [ { "model": "10030-1.mpd", "parts": ["3001", "3001"], "pairs": 1 } ] },
-                    "coverage": { "percent": 40.0, "reached": 2, "parts": 5 } }
+                    "coverage": { "percent": 40.0, "reached": 2, "parts": 5 },
+                    "no_shape": { "sticker": { "names": 2, "placed": 3 } } }
     }))
     .unwrap()
 }
@@ -234,7 +236,11 @@ fn sets_the_coverage_and_the_overlaps_against_the_release_before() {
     assert_eq!(report.overlap.report.percent, 50.0);
     assert_eq!(report.overlap.previous_percent, Some(25.0));
     assert_eq!(report.overlap.new, [overlap("10030-1.mpd", "3001", "3002")]);
+    let sticker = |names, placed| [("sticker".to_owned(), NoShape { names, placed })].into();
+    assert_eq!(report.overlap.report.no_shape, sticker(1, 1));
+    assert_eq!(report.overlap.previous_no_shape, Some(sticker(2, 3)));
     let first = report::build(dir.path(), None, run(), &archive(dir.path()), Before::default()).unwrap();
+    assert_eq!(first.overlap.previous_no_shape, None);
     assert_eq!(first.previous, None);
     assert_eq!(first.coverage.previous_percent, None);
     assert!(

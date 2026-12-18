@@ -1,6 +1,7 @@
 //! The check results a build records in its index, for the next build to compare against: the
-//! pairs that share a cube on the set models and their share (CHK-7), and the share of the catalog's
-//! part numbers that reach a published shape (CHK-8) (OUT-1b). Their names and meaning are kept in
+//! pairs that share a cube on the set models and their share (CHK-7), the share of the catalog's part
+//! numbers that reach a published shape (CHK-8), and the names the set models place that have no shape
+//! (CHK-12) (OUT-1b). Their names and meaning are kept in
 //! every format version (OUT-1c).
 
 use std::collections::BTreeMap;
@@ -10,7 +11,7 @@ use std::path::Path;
 use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 
-use crate::checks::overlap::{self, Overlap, percent};
+use crate::checks::overlap::{self, NoShape, Overlap, percent};
 use crate::tables::catalog::CATALOG_FILE;
 use crate::tables::names::{self, End, NAMES_FILE};
 
@@ -21,6 +22,10 @@ pub struct Checks {
     pub overlap: OverlapResult,
     /// The catalog's part numbers that reach a published shape (CHK-8).
     pub coverage: Coverage,
+    /// The names the set models place that have no shape, counted by why (CHK-12); none in an index
+    /// written before they were counted.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub no_shape: Option<BTreeMap<String, NoShape>>,
 }
 
 /// What CHK-7 found, as a later build compares it.
@@ -60,6 +65,7 @@ pub fn read(build: &Path) -> Result<Checks> {
             overlapping: report.overlapping,
         },
         coverage: coverage(build)?,
+        no_shape: Some(report.no_shape),
     })
 }
 

@@ -1,13 +1,14 @@
-//! CHK-7: the grids checked on set models. Pairs whose boxes meet and whose grids line up are
-//! checked, the rest counted by why, and the share that share a cube fails the build only above a
-//! committed limit.
+//! CHK-7, CHK-12 and CHK-17: the grids checked on set models. Each placed part is the part its name
+//! ends at; pairs whose boxes meet and whose grids line up are checked, the rest counted by why, and
+//! the share that share a cube fails the build only above a committed limit. Names with no shape are
+//! counted by why, and a part the model carries is not one.
 
 use std::fs;
 use std::path::Path;
 use std::process::Command;
 
 use brick_part_data::checks::overlap::{
-    self, Limits, NO_GRID, NOT_ALIGNED, NOT_PUBLISHED, Overlap, Report, check, read_limits,
+    self, CARRIED, Limits, NO_GRID, NOT_ALIGNED, NoShape, Overlap, Report, UNKNOWN, check, read_limits,
 };
 use serde_json::json;
 
@@ -29,22 +30,29 @@ fn brick() -> Vec<u8> {
     bytes
 }
 
-/// A build whose grids command listed 3005, with a grid, and 3006, without; whose renames lead
-/// 3005old to 3005, 24 LDU lower; and a model kept as `model.ldr` that places `lines`.
+/// A build whose grids command listed 3005, with a grid, and 3006, without; where 3005old is drawn as
+/// 3005, 24 LDU lower, its print 3005p01 stands in as 3005, and a sticker, a helper file and a part
+/// whose build failed have no shape; and a model kept as `model.ldr` that places `lines`.
 fn build(dir: &Path, lines: &str) {
     let grids = json!({ "parts": [
         { "name": "3005", "grid": { "file": "grids/3005.grid" } },
         { "name": "3006", "missing": "its grid has no solid cube" },
     ] });
-    let renames = json!({ "renames": [
-        { "name": "3005old", "kind": "redirect", "to": "3005", "position": [0.0, 24.0, 0.0],
-          "rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0] },
-    ] });
+    let unturned = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0];
+    let names = json!({ "names": {
+        "3005": { "end": "exact" },
+        "3005old": { "end": "renamed", "part": "3005", "position": [0.0, 24.0, 0.0], "rotation": unturned },
+        "3005p01": { "end": "stand_in", "part": "3005", "position": [0.0, 0.0, 0.0], "rotation": unturned },
+        "3005d01": { "end": "no_shape", "reason": "sticker" },
+        "3006": { "end": "exact" },
+        "3007": { "end": "no_shape", "reason": "failed" },
+        "3008s": { "end": "no_shape", "reason": "not-converted" },
+    } });
     write_files(
         dir,
         &[
             ("build/grids.json", &grids.to_string()),
-            ("build/renames.json", &renames.to_string()),
+            ("build/names.json", &names.to_string()),
             ("models/model.ldr", lines),
         ],
     );
@@ -97,7 +105,7 @@ fn counts_by_why_the_pairs_and_parts_it_skips() {
     let model = [
         line([0, 0, 0], IDENTITY, "3005.dat"),
         line([5, 0, 0], "0.7071 0 0.7071 0 1 0 -0.7071 0 0.7071", "3005.dat"),
-        line([0, -24, 0], IDENTITY, "3005p01.dat"),
+        line([0, -24, 0], IDENTITY, "3005d01.dat"),
         line([0, 24, 0], IDENTITY, "3006.dat"),
     ]
     .concat();
@@ -108,7 +116,7 @@ fn counts_by_why_the_pairs_and_parts_it_skips() {
     assert_eq!(report.skipped_pairs, [(NOT_ALIGNED.to_owned(), 1)].into());
     assert_eq!(
         report.skipped_parts,
-        [(NOT_PUBLISHED.to_owned(), 1), (NO_GRID.to_owned(), 1)].into()
+        [("sticker".to_owned(), 1), (NO_GRID.to_owned(), 1)].into()
     );
 }
 
@@ -124,6 +132,54 @@ fn a_renamed_part_is_checked_as_the_part_it_leads_to_where_the_rename_puts_it() 
     let report = run(dir.path(), NO_LIMIT);
     assert_eq!((report.checked, report.overlapping_pairs()), (1, 0), "{report:?}");
     assert!(report.skipped_parts.is_empty());
+}
+
+#[test]
+fn a_print_is_checked_as_its_plain_part() {
+    let dir = tempfile::tempdir().unwrap();
+    let model = [
+        line([0, 0, 0], IDENTITY, "3005.dat"),
+        line([10, 0, 0], IDENTITY, "3005p01.dat"),
+    ]
+    .concat();
+    build(dir.path(), &model);
+    let report = run(dir.path(), NO_LIMIT);
+    assert_eq!(report.checked, 1);
+    assert_eq!(report.overlapping[0].parts, ["3005", "3005"]);
+    assert!(report.no_shape.is_empty(), "{report:?}");
+}
+
+#[test]
+fn counts_the_names_with_no_shape_by_why_and_not_the_parts_the_model_carries() {
+    let dir = tempfile::tempdir().unwrap();
+    let model = [
+        "0 FILE main.ldr\n".to_owned(),
+        line([0, 0, 0], IDENTITY, "3005d01.dat"),
+        line([0, 0, 0], IDENTITY, "3005D01.DAT"),
+        line([0, 0, 0], IDENTITY, "3007.dat"),
+        line([0, 0, 0], IDENTITY, "3008s.dat"),
+        line([0, 0, 0], IDENTITY, "nowhere.dat"),
+        line([0, 0, 0], IDENTITY, "4-4cyli.dat"),
+        line([0, 0, 0], IDENTITY, "u1234.dat"),
+        "0 FILE u1234.dat\n0 A part the model carries\n".to_owned(),
+    ]
+    .concat();
+    build(dir.path(), &model);
+    let report = run(dir.path(), NO_LIMIT);
+    let count = |why: &str, names, placed| (why.to_owned(), NoShape { names, placed });
+    assert_eq!(
+        report.no_shape,
+        [
+            count("failed", 1, 1),
+            count("not-converted", 1, 1),
+            count("sticker", 1, 2),
+            count(UNKNOWN, 2, 2),
+        ]
+        .into()
+    );
+    assert_eq!((report.models[0].placed, report.models[0].no_shape), (7, 6));
+    assert_eq!(report.skipped_parts[CARRIED], 1);
+    assert_eq!(report.skipped_parts["sticker"], 2);
 }
 
 #[test]
@@ -201,7 +257,7 @@ fn the_overlap_command_writes_the_report_and_fails_above_the_limit() {
     let model = [
         line([0, 0, 0], IDENTITY, "3005.dat"),
         line([10, 0, 0], IDENTITY, "3005.dat"),
-        line([0, -24, 0], IDENTITY, "3005p01.dat"),
+        line([0, -24, 0], IDENTITY, "3005d01.dat"),
     ]
     .concat();
     build(dir.path(), &model);
@@ -237,7 +293,8 @@ fn the_overlap_command_writes_the_report_and_fails_above_the_limit() {
     assert!(!output.status.success());
     assert_eq!(
         String::from_utf8_lossy(&output.stdout),
-        "1 models: 1 of 1 pairs checked share a cube, 100.00%; 0 pairs and 1 parts skipped; limit 50%\n"
+        "1 models: 1 of 1 pairs checked share a cube, 100.00%; 0 pairs and 1 parts skipped; limit 50%\n\
+         no shape, sticker: 1 names, placed 1 times\n"
     );
     assert!(
         String::from_utf8_lossy(&output.stderr)
@@ -247,5 +304,5 @@ fn the_overlap_command_writes_the_report_and_fails_above_the_limit() {
     fs::write(dir.path().join("limits.json"), r#"{ "overlap_percent": null }"#).unwrap();
     let output = run("limits.json");
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
-    assert!(String::from_utf8_lossy(&output.stdout).ends_with("; no limit yet\n"));
+    assert!(String::from_utf8_lossy(&output.stdout).contains("; no limit yet\n"));
 }

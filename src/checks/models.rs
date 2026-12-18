@@ -29,6 +29,9 @@ pub struct Placed {
     pub name: String,
     /// Where the part is placed, in the model's coordinates.
     pub placement: Placement,
+    /// Whether the model carries the part's file itself, so a reader draws it from the model and never
+    /// looks its name up (LKP-6).
+    pub carried: bool,
 }
 
 /// Every part the model in `text` places, in the order its lines place them. The model is one LDraw
@@ -146,10 +149,12 @@ fn place(
         *walked += 1;
         let child = Library::key(name);
         let part = part_name(&child);
-        if part.len() < child.len() || !files.contains_key(&child) {
+        let carried = files.contains_key(&child);
+        if part.len() < child.len() || !carried {
             placed.push(Placed {
                 name: part.to_owned(),
                 placement,
+                carried,
             });
         } else if open.contains(&child) {
             bail!("{child} places itself, through {}", open.join(", "));

@@ -13,7 +13,7 @@ use flate2::Compression;
 use flate2::write::GzEncoder;
 use serde::{Deserialize, Serialize};
 
-use crate::checks::overlap::{self, Overlap};
+use crate::checks::overlap::{self, NoShape, Overlap};
 use crate::checks::results::{self, Coverage};
 use crate::connections::convert::{self as connections, NO_POINTS};
 use crate::grids::convert as grids;
@@ -242,7 +242,8 @@ pub struct CoverageAgainst {
     pub previous_percent: Option<f64>,
 }
 
-/// What the overlap check found, and what is new since the release before.
+/// What the overlap check found, names with no shape included, and what is new since the release
+/// before.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct OverlapAgainst {
     /// What it found.
@@ -252,6 +253,9 @@ pub struct OverlapAgainst {
     pub previous_percent: Option<f64>,
     /// The overlapping pairs the release before did not have; none for the first release.
     pub new: Vec<Overlap>,
+    /// The release before's names with no shape on the set models, counted by why, when it counted them
+    /// (CHK-12).
+    pub previous_no_shape: Option<BTreeMap<String, NoShape>>,
 }
 
 /// One of the largest files.
@@ -392,6 +396,7 @@ pub fn build(build: &Path, previous: Option<&Previous>, run: Run, archive: &Path
         overlap: OverlapAgainst {
             new: previous.map_or_else(Vec::new, |previous| new_overlaps(previous, &overlap.overlapping)),
             previous_percent: previous.map(|previous| previous.checks.overlap.percent),
+            previous_no_shape: previous.and_then(|previous| previous.checks.no_shape.clone()),
             report: overlap,
         },
         largest: Vec::new(),

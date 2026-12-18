@@ -14,6 +14,15 @@ fn placed(name: &str, position: [f64; 3], rotation: [f64; 9]) -> Placed {
     Placed {
         name: name.to_owned(),
         placement: Placement { position, rotation },
+        carried: false,
+    }
+}
+
+/// A part the model carries itself.
+fn carried(name: &str, position: [f64; 3], rotation: [f64; 9]) -> Placed {
+    Placed {
+        carried: true,
+        ..placed(name, position, rotation)
     }
 }
 
@@ -51,9 +60,9 @@ fn a_submodel_places_its_parts_where_the_model_places_it_and_a_carried_part_is_a
         read(model).unwrap(),
         [
             placed("3020", [20.0, 0.0, 0.0], IDENTITY),
-            placed("u1234", [0.0, 8.0, 0.0], IDENTITY),
+            carried("u1234", [0.0, 8.0, 0.0], IDENTITY),
             placed("3020", [100.0, 0.0, 20.0], QUARTER),
-            placed("u1234", [100.0, 8.0, 0.0], QUARTER),
+            carried("u1234", [100.0, 8.0, 0.0], QUARTER),
             placed("3003", [0.0, -24.0, 0.0], IDENTITY),
         ]
     );

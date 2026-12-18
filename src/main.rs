@@ -147,8 +147,9 @@ enum Command {
     /// Compare a build with the committed references, or remake a reference.
     #[command(subcommand)]
     References(ReferencesCommand),
-    /// Check the solid grids on the set models, and write what was found into the build's folder.
-    /// Fails when a limit is committed and the share of checked pairs that share a cube is above it.
+    /// Check the solid grids on the set models, count the names they place that have no shape, and
+    /// write what was found into the build's folder. Fails when a limit is committed and the share of
+    /// checked pairs that share a cube is above it.
     Overlap {
         /// The folder the grids and tables commands wrote into.
         #[arg(long)]
@@ -166,8 +167,9 @@ enum Command {
     /// Build a release from the kept sources: check them against their pins, unpack them, run every
     /// step and check, package the release, and write the run report and the review page beside it.
     /// Fails, once all is written, when a part differs from a reference that is not stale, a
-    /// placement is wrong, the share of overlapping pairs is above the committed limit, or the lookup
-    /// lacks a name, leads one nowhere, or does not agree with the index.
+    /// placement is wrong, the share of overlapping pairs is above the committed limit, the lookup
+    /// lacks a name, leads one nowhere, or does not agree with the index, or 3660 does not end at an
+    /// exact shape.
     Build(BuildArgs),
 }
 
@@ -378,6 +380,11 @@ const ABOVE_LIMIT: &str = "the share of checked pairs that share a cube is above
 const DIFFERS: &str = "a part differs from its reference, or a placement is wrong";
 /// Why the build fails when the lookup's check does (CHK-10, CHK-11).
 const UNREACHED: &str = "the lookup lacks a name, leads a name nowhere, or does not agree with the index";
+/// The name that must end at an exact shape, its own or a rename's: a very common old part that led
+/// nowhere before obsolete parts were converted (CHK-12).
+const MUST_DRAW: &str = "3660";
+/// Why the build fails when it does not.
+const NOT_DRAWN: &str = "3660 does not end at an exact shape";
 
 fn build_release(args: &BuildArgs) -> Result<()> {
     let started = Instant::now();
@@ -449,6 +456,10 @@ fn build_release(args: &BuildArgs) -> Result<()> {
         (references.fails(), DIFFERS),
         (overlap.fails(), ABOVE_LIMIT),
         (!unreached.is_empty(), UNREACHED),
+        (
+            !matches!(ends.get(MUST_DRAW), Some(End::Exact | End::Renamed(_))),
+            NOT_DRAWN,
+        ),
     ]
     .into_iter()
     .filter_map(|(fails, why)| fails.then_some(why))
@@ -511,6 +522,9 @@ fn overlap_check(build: &Path, models: &Path, pins_file: &Path, limits: &Path) -
             .limit
             .map_or_else(|| "no limit yet".to_owned(), |limit| format!("limit {limit}%"))
     );
+    for (why, count) in &report.no_shape {
+        println!("no shape, {why}: {} names, placed {} times", count.names, count.placed);
+    }
     Ok(report)
 }
 

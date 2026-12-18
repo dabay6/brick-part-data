@@ -74,6 +74,19 @@ pub enum Reason {
     Failed,
 }
 
+impl Reason {
+    /// The reason as the lookup writes it (NAM-2).
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Sticker => "sticker",
+            Self::FlexibleSection => "flexible-section",
+            Self::NotConverted => "not-converted",
+            Self::Failed => "failed",
+        }
+    }
+}
+
 /// The part a name draws in its place, and how the chain to it places it.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Placed {

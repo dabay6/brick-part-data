@@ -1,9 +1,11 @@
 //! CHK-7: the solid grids checked on real set models. In each model, every pair of placed parts
 //! whose boxes meet and whose grids line up cube for cube is checked, and the share of those pairs
 //! that share a cube is reported. It fails the build only above the limit committed in the limits
-//! file; with no limit committed, it reports and does not fail.
+//! file; with no limit committed, it reports and does not fail. Each placed part is the part its name
+//! ends at, as the lookup gives it (CHK-17), and the names that end at no shape are counted, by why
+//! (CHK-12).
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
 use std::path::Path;
 use std::sync::Arc;
@@ -17,15 +19,17 @@ use crate::grids::convert::{GRIDS_FOLDER, LIST_FILE};
 use crate::grids::fill::Grid;
 use crate::grids::overlap::{Placement, align, shared};
 use crate::ldraw::file::Point;
-use crate::tables::renames::{self, RENAMES_FILE, Rename};
+use crate::tables::names::{self, End, NAMES_FILE, Placed};
 
 /// The file, inside the build's folder, that the check writes.
 pub const REPORT_FILE: &str = "overlap.json";
 /// The committed limits file, at the repository's root.
 pub const LIMITS_FILE: &str = "limits.json";
-/// Why a placed part is skipped when its name, after the renames, is no published part: a printed,
-/// sticker or unknown file.
-pub const NOT_PUBLISHED: &str = "not a published part";
+/// Why a name a model does not carry has no shape when the lookup does not hold it either; the other
+/// reasons are the lookup's own.
+pub const UNKNOWN: &str = "unknown";
+/// Why a placed part is skipped when the model carries its file itself.
+pub const CARRIED: &str = "the model carries it itself";
 /// Why a placed part is skipped when it is published without a grid.
 pub const NO_GRID: &str = "its grid is withheld";
 /// Why a pair of parts whose boxes meet is skipped when their grids do not line up.
@@ -64,10 +68,22 @@ pub struct Report {
     pub limit: Option<f64>,
     /// The pairs whose boxes meet that were not checked, counted by why.
     pub skipped_pairs: BTreeMap<String, u64>,
-    /// The placed parts left out of every pair, counted by why.
+    /// The placed parts left out of every pair, counted by why: a part with no shape by the reason its
+    /// name gives.
     pub skipped_parts: BTreeMap<String, u64>,
+    /// The names the models place that have no shape, counted by why (CHK-12).
+    pub no_shape: BTreeMap<String, NoShape>,
     /// Each model, and what was found in it.
     pub models: Vec<ModelOutcome>,
+}
+
+/// How many of the names the models place have no shape, for one reason.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NoShape {
+    /// How many names.
+    pub names: u64,
+    /// How many times the models place them.
+    pub placed: u64,
 }
 
 /// Two parts that share a cube where a model places them.
@@ -88,6 +104,8 @@ pub struct ModelOutcome {
     pub name: String,
     /// How many parts it places.
     pub placed: usize,
+    /// How many of them have no shape: a reader finds none for their names.
+    pub no_shape: u64,
     /// How many pairs were checked.
     pub checked: u64,
     /// How many of them share a cube.
@@ -120,17 +138,15 @@ struct Solid {
     high: Point,
 }
 
-/// Checks the set models `names`, kept in `models`, with the grids and the renames table in `build`,
-/// held to `limits`. A model that cannot be read is listed with why, and the rest are checked.
+/// Checks the set models `names`, kept in `models`, with the grids in `build` and where each name ends
+/// there, held to `limits`. A print is checked as its plain part, where its end places it. A model that
+/// cannot be read is listed with why, and the rest are checked.
 ///
 /// # Errors
 ///
-/// Fails when the build's grid list, renames table or a grid it lists cannot be read.
+/// Fails when the build's grid list, its names' ends or a grid it lists cannot be read.
 pub fn check(build: &Path, models: &Path, names: &[String], limits: Limits) -> Result<Report> {
-    let renames: HashMap<String, Rename> = renames::read(&build.join(RENAMES_FILE))?
-        .into_iter()
-        .map(|rename| (rename.name.clone(), rename))
-        .collect();
+    let ends = names::read(&build.join(NAMES_FILE))?;
     let listed = listed(build)?;
     let mut grids: HashMap<String, Arc<Grid>> = HashMap::new();
     let mut report = Report {
@@ -138,6 +154,7 @@ pub fn check(build: &Path, models: &Path, names: &[String], limits: Limits) -> R
         ..Report::default()
     };
     let mut overlapping: BTreeMap<(String, [String; 2]), u64> = BTreeMap::new();
+    let mut shapeless: BTreeSet<(&str, String)> = BTreeSet::new();
     for model in names {
         let path = models.join(model);
         let placed = fs::read(&path)
@@ -146,6 +163,7 @@ pub fn check(build: &Path, models: &Path, names: &[String], limits: Limits) -> R
         let mut outcome = ModelOutcome {
             name: model.clone(),
             placed: 0,
+            no_shape: 0,
             checked: 0,
             overlapping: 0,
             problem: None,
@@ -161,26 +179,30 @@ pub fn check(build: &Path, models: &Path, names: &[String], limits: Limits) -> R
         outcome.placed = placed.len();
         let mut solids = Vec::new();
         for part in placed {
-            let (name, placement) = match renames.get(&part.name) {
-                Some(rename) => (rename.to.clone(), moved(&part.placement, rename)),
-                None => (part.name, part.placement),
-            };
-            let skipped = match listed.get(&name) {
-                None => NOT_PUBLISHED,
-                Some(false) => NO_GRID,
-                Some(true) => {
-                    let grid = if let Some(grid) = grids.get(&name) {
-                        Arc::clone(grid)
-                    } else {
-                        let grid = Arc::new(read_grid(build, &name)?);
-                        grids.insert(name.clone(), Arc::clone(&grid));
-                        grid
-                    };
-                    solids.push(solid(name, placement, grid));
+            let (name, placement) = match drawn(&part, &ends) {
+                Ok(drawn) => drawn,
+                Err(why) => {
+                    *report.skipped_parts.entry(why.to_owned()).or_default() += 1;
+                    if why != CARRIED {
+                        outcome.no_shape += 1;
+                        report.no_shape.entry(why.to_owned()).or_default().placed += 1;
+                        shapeless.insert((why, part.name));
+                    }
                     continue;
                 }
             };
-            *report.skipped_parts.entry(skipped.to_owned()).or_default() += 1;
+            if listed.get(&name) != Some(&true) {
+                *report.skipped_parts.entry(NO_GRID.to_owned()).or_default() += 1;
+                continue;
+            }
+            let grid = if let Some(grid) = grids.get(&name) {
+                Arc::clone(grid)
+            } else {
+                let grid = Arc::new(read_grid(build, &name)?);
+                grids.insert(name.clone(), Arc::clone(&grid));
+                grid
+            };
+            solids.push(solid(name, placement, grid));
         }
         for (i, a) in solids.iter().enumerate() {
             for b in &solids[i + 1..] {
@@ -207,6 +229,9 @@ pub fn check(build: &Path, models: &Path, names: &[String], limits: Limits) -> R
         .into_iter()
         .map(|((model, parts), pairs)| Overlap { model, parts, pairs })
         .collect();
+    for (why, _) in shapeless {
+        report.no_shape.entry(why.to_owned()).or_default().names += 1;
+    }
     report.percent = percent(report.overlapping_pairs(), report.checked);
     Ok(report)
 }
@@ -276,12 +301,26 @@ fn read_grid(build: &Path, name: &str) -> Result<Grid> {
     Grid::from_bytes(&bytes).with_context(|| format!("reading {}", path.display()))
 }
 
-/// Where the part a rename leads to sits, when the old part is placed at `at`.
-fn moved(at: &Placement, rename: &Rename) -> Placement {
-    let offset = turn(&at.rotation, &rename.position);
+/// The part drawn for `part`, a part a model places, by where its name ends in `ends`, and where that
+/// part sits in the model; or why none is.
+fn drawn(part: &models::Placed, ends: &BTreeMap<String, End>) -> Result<(String, Placement), &'static str> {
+    if part.carried {
+        return Err(CARRIED);
+    }
+    match ends.get(&part.name) {
+        Some(End::Exact) => Ok((part.name.clone(), part.placement)),
+        Some(End::Renamed(placed) | End::StandIn(placed)) => Ok((placed.part.clone(), moved(&part.placement, placed))),
+        Some(End::NoShape { reason }) => Err(reason.as_str()),
+        None => Err(UNKNOWN),
+    }
+}
+
+/// Where the part a name draws in its place sits, when the name is placed at `at`.
+fn moved(at: &Placement, placed: &Placed) -> Placement {
+    let offset = turn(&at.rotation, &placed.position);
     Placement {
         position: [0, 1, 2].map(|axis| at.position[axis] + offset[axis]),
-        rotation: multiply(&at.rotation, &rename.rotation),
+        rotation: multiply(&at.rotation, &placed.rotation),
     }
 }
 

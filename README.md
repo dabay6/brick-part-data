@@ -92,13 +92,14 @@ The command fails, once all is written, when the lookup lacks a name a design ca
 leads to no part drawn as itself, or does not agree with the index on a part's files. The index gives
 every part's files with their checksums, whether its grid is suspect, its authors and licenses, and why
 it lacks any output; it also records the converter's commit, the Rust toolchain and the pins it was built
-from, and the check results the next release compares against: the overlap check's share and pairs, and
-the share of Rebrickable's part numbers that reach a shape. The version is `MAJOR.MINOR.PATCH`: MAJOR is
-the index's format version, MINOR goes up when the sources change, and PATCH when only the converter
-does. Given the previous release's index with `--previous`, in its unpacked archive, the command checks
-the version follows it and lists the parts added, removed, renamed and changed since, and counts
-Rebrickable's part numbers that draw another part, which `<folder>/redrawn.json` and the run report list;
-the first release of a format version is `<format>.0.0`, and this format's is `2.0.0`.
+from, and the check results the next release compares against: the overlap check's share and pairs, the
+set models' names with no shape, and the share of Rebrickable's part numbers that reach a shape. The
+version is `MAJOR.MINOR.PATCH`: MAJOR is the index's format version, MINOR goes up when the sources
+change, and PATCH when only the converter does. Given the previous release's index with `--previous`, in
+its unpacked archive, the command checks the version follows it and lists the parts added, removed,
+renamed and changed since, and counts Rebrickable's part numbers that draw another part, which
+`<folder>/redrawn.json` and the run report list; the first release of a format version is `<format>.0.0`,
+and this format's is `2.0.0`.
 
 From the folder the `shapes`, `connections` and `grids` commands wrote into, and the unpacked LDraw
 library and Shadow Library:
@@ -120,13 +121,15 @@ the sources release, and the pins file, which names them:
 cargo run --release -- overlap --build <folder> --models <sources> --pins sources/pins.json
 ```
 
-It places the parts of each set model where the model places them, through the renames table, and
-checks every pair whose boxes meet and whose solid grids line up cube for cube: one turned from the
-other by quarter turns, and moved by whole LDU. What it found goes in `<folder>/overlap.json`: the
-share of checked pairs that share a cube, the pairs that do, and the pairs and parts it skipped, by
-why. It fails only when `limits.json` sets a limit and the share is above it. The limit is 0.5568%:
-release 1.0.0's measured share, 0.3068%, plus 0.25 percentage points, and it changes only by a pull
-request that gives the reason.
+It places the parts of each set model where the model places them, each as the part its name ends at in
+`<folder>/names.json`, a print as its plain part, and checks every pair whose boxes meet and whose solid
+grids line up cube for cube: one turned from the other by quarter turns, and moved by whole LDU. What it
+found goes in `<folder>/overlap.json`: the share of checked pairs that share a cube, the pairs that do,
+the pairs and parts it skipped, by why, and how many of the names the models place have no shape, by why.
+The index records those counts for the next release to compare with. A part a model carries itself is
+skipped, and is not one of them. It fails only when `limits.json` sets a limit and the share is above it.
+The limit is 0.5568%: release 1.0.0's measured share, 0.3068%, plus 0.25 percentage points, and it
+changes only by a pull request that gives the reason.
 
 To build a whole release in one run, from the folder holding the kept sources, as the sources release
 keeps them, and the pins file, once the review page's viewer is bundled:
@@ -152,7 +155,8 @@ against that release's. The run report also gives the size of `lookup.json` as i
 brotli, how many parts are converted because they are obsolete, a helper file a rename leads to, or
 printed with no plain part, and how many of those have connection points, and each printed part converted
 as its own shape. It fails, once all is written, when a part differs from a reference that is not stale,
-a placement is wrong, the share of overlapping pairs is above the limit, or the lookup's check fails.
+a placement is wrong, the share of overlapping pairs is above the limit, the lookup's check fails, or
+`3660`, a common old part that once led nowhere, does not end at an exact shape.
 
 A release is built on GitHub by the **Build a release** workflow, started by hand with the release's
 version as its only input. It fetches the sources release the pins name and the latest published

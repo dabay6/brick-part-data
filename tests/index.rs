@@ -214,6 +214,7 @@ fn reads_the_lasting_fields_of_an_earlier_index_whatever_else_it_holds() {
     assert_eq!(previous.parts[0].grid.as_deref(), Some("g1"));
     assert_eq!(previous.checks.overlap.overlapping[0].parts, ["3001", "3003"]);
     assert_eq!(previous.checks.coverage.reached, 1);
+    assert_eq!(previous.checks.no_shape, None, "a release before the count has none");
     assert!(!previous.sources_differ(&pins()).unwrap());
     earlier["rebrickable"]["version"] = "2027-01-01".into();
     let changed = index::Previous {
