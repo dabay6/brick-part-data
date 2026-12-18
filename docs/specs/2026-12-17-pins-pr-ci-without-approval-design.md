@@ -7,6 +7,10 @@
 **Amends:** nothing. It works within RUN-6 and SRC-4 of
 `docs/specs/2026-12-14-part-data-converter-design.md` and changes neither.
 
+"Owner's decision" and "the session's call" mark who made each choice in the design conversation,
+whose record is kept on the work item above; "reviewers found" names a point raised by the fresh
+readers who reviewed the idea and this spec.
+
 ## Intent
 
 The "Update sources" workflow (`.github/workflows/sources.yml`) is started by hand. It fetches and
@@ -22,7 +26,11 @@ with `GITHUB_TOKEN`, but holds the run as "action required" until someone with w
 (<https://docs.github.com/en/actions/writing-workflows/choosing-when-your-workflow-runs/triggering-a-workflow>,
 "Triggering a workflow from a workflow"). To work around this, the job also runs
 `gh workflow run ci.yml --ref sources/<release>`. That run passes, but its result does not show
-among the pull request's checks. This was first seen on pull request #6 (`sources-2026-12-15-1`).
+among the pull request's checks. The held run and the missing checks were first seen on pull
+request #6 (`sources-2026-12-15-1`).
+The comments in `sources.yml` (above `gh workflow run`) and `ci.yml` (on `workflow_dispatch`) still
+say GitHub starts no run for such a pull request; that was GitHub's earlier behavior, and this work
+removes or rewords both comments (PR-3, CI-1).
 
 The owner wants each pins pull request to get its CI checks with no one approving anything, because
 approving every pin by hand is a chore that adds nothing. The same documentation page says that a
@@ -67,46 +75,73 @@ to certain branches.
 
 ### The App and its setup
 
-- **APP-1** A GitHub App made only for brick-part-data is installed on this repository alone. Its
-  repository permissions are Contents: read and write, and Pull requests: read and write. Metadata:
+- **APP-1** A GitHub App made only for brick-part-data is installed on this repository alone. It is
+  owned by the `dabay6` organization, which owns the repository, and is created there (the
+  organization's Settings, Developer settings, GitHub Apps) with "Where can this GitHub App be
+  installed?" set to "Only on this account". It is named `dabay6-brick-part-data-pins` (App names
+  are unique across GitHub; any free name works if that one is taken), its Homepage URL is
+  `https://github.com/dabay6/brick-part-data`, and it has no callback URL and no setup URL. Its repository permissions are Contents: read and write, and Pull requests: read and write. Metadata:
   read, which GitHub always grants, is the only other permission. It has no webhook. (Owner's
-  decision: its own App, not a shared one.)
+  decision: its own App, not a shared one. The owning account, name and URLs are the session's
+  call.)
 - **APP-2** The App's client ID and private key are kept in a GitHub environment whose deployment
-  branches are limited to `main`: the client ID as an environment variable, the private key as an
-  environment secret. They are not repository-level secrets or variables. (Owner's decision.) The
+  branches are limited to `main` ("Deployment branches and tags" set to "Selected branches and tags",
+  with the one rule `main`), and with no other protection rule: no required reviewers and no wait
+  timer, either of which would bring back a hand approval. The client ID is stored as an environment
+  variable and the private key as an environment secret. When a job names an environment that does
+  not exist yet, GitHub creates it with no branch rule and no secrets, so the `main` rule is set
+  before the key is stored. They are not repository-level secrets or variables. (Owner's decision.) The
   names are the session's call: the environment `pins`, the variable `PINS_APP_CLIENT_ID`, and the
   secret `PINS_APP_PRIVATE_KEY`.
 - **APP-3** `CONTRIBUTING.md` gains a section on the "Update sources" workflow's App. It lists, in
   order, every step the owner takes in GitHub's settings: create the App with the APP-1 permissions
-  and no webhook, install it on this repository only, generate a private key, create the APP-2
-  environment limited to `main`, and store the **Client ID** (not the App ID) and the private key
-  file's whole contents under the APP-2 names. It also says the repository setting "Allow GitHub
-  Actions to create and approve pull requests" can now be turned off, since nothing opens a pull
-  request with `GITHUB_TOKEN`. It names the environment, variable and secret exactly as the workflow
-  uses them. (The steps are the owner's request; the exact contents are the session's call.)
+  and no webhook (clearing the webhook's "Active" box, since GitHub's form requires a webhook URL
+  while it is checked), install it on this repository only, generate a private key, create the APP-2
+  `pins` environment (or open it, if a run has already created it) and set its `main` rule, and
+  only then store the **Client ID** (not the App ID) and the private key
+  file's whole contents under the APP-2 names. Its last step turns off the repository setting "Allow
+  GitHub Actions to create and approve pull requests" (Settings, Actions, General), since nothing
+  opens a pull request with `GITHUB_TOKEN` any more; CHK-2 is run with it off. If the organization's
+  own Actions settings already turn it off and lock it, the step has nothing to do. The section says when
+  each step happens: every step but the last is done before this work is merged, so the first run
+  after the merge finds the App ready; the setting is turned off only after the merge, since the
+  workflow on `main` before the merge still opens its pull request with `GITHUB_TOKEN` and would
+  fail at `gh pr create` after making its release. It names the environment, variable and secret exactly as the workflow
+  uses them, and says that each run of the workflow shows two deployments to that environment, one
+  for each job that names it. (The steps are the owner's request; the exact contents are the session's call.)
 
 ### The pins pull request
 
 - **PR-1** The `pull-request` job in `sources.yml` names the APP-2 environment and gets an
   installation token from the App with `actions/create-github-app-token`, using its `client-id` and
-  `private-key` inputs. The action is pinned to a full commit with its version in a comment beside
-  it, as `tests/workflows.rs` requires. It sets neither `owner` nor `repositories`, so the token
+  `private-key` inputs, and asks for only `permission-contents: write` and
+  `permission-pull-requests: write`, so the token holds those two permissions and nothing else, and
+  minting fails when the App was installed without them. These inputs and that behavior are from the
+  action's README (<https://github.com/actions/create-github-app-token>), which the builder checks
+  against the pinned release. The action is pinned to a full commit with its version in a comment
+  beside it, as `tests/workflows.rs` requires. It sets neither `owner` nor `repositories`, so the token
   reaches only this repository.
 - **PR-2** The token is obtained before `actions/checkout` runs and is given to checkout as its
   `token`, so the `git push` of `sources/<release>` uses the App's token, not `GITHUB_TOKEN`. `gh pr
   create` uses the same token. The session's call: reviewers found that checkout otherwise saves
   `GITHUB_TOKEN` in the git config, and the push would ignore a token given only to `gh`.
 - **PR-3** The `gh workflow run ci.yml` line, the comment above it, and the job's `actions: write`
-  permission are removed. The job's own `GITHUB_TOKEN` keeps only `contents: read`, since every
-  write is done with the App's token. The job stays in `tests/workflows.rs`'s list of jobs allowed
-  to write (`WRITERS`) only if it still grants a write permission. Otherwise it is taken off that
-  list.
+  permission are removed. The job's own `GITHUB_TOKEN` keeps only `contents: read`, since checkout,
+  the push and `gh pr create` all use the App's token. (`contents: read` may be more than the
+  artifact download needs, but it costs nothing and rules out a first live run failing after the
+  release exists.) Because that token no longer writes, the job is taken out of the list of jobs
+  allowed to write in `tests/workflows.rs` (`WRITERS`). The comment on that list and the file's
+  opening comment are reworded to say the job writes through the App, which the CHK-1a tests
+  guard.
 - **PR-4** If the App's token cannot be obtained (the environment, variable or secret is missing,
-  the key is wrong, or the App is not installed), the workflow fails before the `release` job makes
-  the sources release and its tag. A job that also names the APP-2 environment and obtains a token
-  must succeed before `release` starts. Its failure ends the run with nothing released. The
-  session's call: reviewers found that a late failure leaves a release with no pull request, which
-  `sources-closed.yml` never deletes.
+  the key is wrong, or the App is not installed), the workflow fails before the sources release and
+  its tag are made. The `release` job, already one of the jobs RUN-6 lets write, also names the
+  APP-2 environment, and its first step obtains a token from the App with the same two permissions
+  as PR-1, so a missing App or one installed without those permissions fails there; the job then
+  stops before `gh release create`. The token is not used for anything else. No new job is added,
+  so the jobs that can write stay those RUN-6 names. The session's call: reviewers found that a late failure leaves a release with no
+  pull request, which `sources-closed.yml` never deletes, and that a separate check job holding the
+  App's token would be one more job able to write.
 - **PR-5** The pins commit's author stays `github-actions[bot]`. The author does not affect which
   workflow runs start. (The session's call.)
 
@@ -121,6 +156,13 @@ to certain branches.
 - **CHK-1** `cargo test` passes, including every test in `tests/workflows.rs`: each job names its
   permissions, only the jobs in `WRITERS` write, no `${{ }}` is pasted into a `run:` command, and
   every action is pinned to a full commit.
+- **CHK-1a** `tests/workflows.rs` gains tests that: the only jobs naming the `pins` environment are
+  `release` and `pull-request` in `sources.yml`; a step uses `actions/create-github-app-token` only
+  in a job that names that environment; and the `pull-request` job runs no `gh workflow run`. The
+  pinning test is widened to check every `uses:` line, not only those written `- uses:`, so a step
+  written with `name:` first is checked too, as the new token steps may well be. So a later edit
+  that hands the App's token to another job, or brings back the hand-started CI run, fails `cargo
+  test`. (The session's call.)
 - **CHK-2** The owner's live check: after the App is set up (APP-3), a run of "Update sources" opens
   a pins pull request whose CI check appears and runs without anyone approving it.
 
@@ -142,8 +184,11 @@ to certain branches.
 - **Remove `ci.yml`'s `workflow_dispatch` trigger.** Only the sources workflow used it. Rejected by
   the owner, who keeps it so CI can be started by hand on any branch.
 - **Check the App in the `fetch` job.** That job handles downloaded files and must not be able to
-  write (SRC-7). Giving it a token that can write would break that. Rejected in favor of a job of
-  its own (PR-4).
+  write (SRC-7). Giving it a token that can write would break that. Rejected in favor of the
+  `release` job's first step (PR-4).
+- **A separate job that checks the App before `release`.** It would hold a token that can write, so
+  it would be one more writing job beyond those RUN-6 names. Rejected in favor of the `release`
+  job's first step (PR-4).
 
 ## Risks
 
@@ -155,21 +200,29 @@ to certain branches.
 - **GitHub changes how App-opened pull requests are treated.** The behavior is documented (Intent).
   If it changes, CI can still be started by hand through `workflow_dispatch` (CI-1), and CHK-2 would
   show the problem on the next pins pull request.
-- **The App is missing or misconfigured.** The run fails before anything is released (PR-4). The
-  failing step's log names the token action, and `CONTRIBUTING.md` (APP-3) says what to set.
-- **The workflow is started from a branch other than `main`.** The environment refuses the job, and
+- **The App is missing or misconfigured.** The run fails before anything is released (PR-4). A
+  missing environment is created empty by GitHub, so the token step finds no key and fails the
+  same way. The failing step's log names the token action, and `CONTRIBUTING.md` (APP-3) says what
+  to set.
+- **The workflow is started from a branch other than `main`.** The environment's `main` rule
+  (APP-2) refuses the job, and
   PR-4 stops the run before a release is made. The workflow is meant to run from `main`.
+- **The `pull-request` job fails for another reason after the release exists** (a network error, a
+  branch of that name already there). This is as today: the release is left with no pull request.
+  The `CONTRIBUTING.md` section says how to recover. If the branch `sources/<release>` was not
+  pushed, re-run the failed job ("Re-run failed jobs"). Otherwise delete that branch and that
+  release by hand, as SRC-4 allows, and start "Update sources" again; the tag stays, and the next
+  run takes the next number.
 - **The App needs to push a change to a workflow file.** It doesn't: the job changes only
   `sources/pins.json`. A push that changed `.github/workflows/` would need the Workflows permission,
   which the App does not have.
 
 ## Left to the builder
 
-- The name and display name of the PR-4 check job, and whether `release` waits on it alone or on
-  both it and `fetch`.
+- The name of the PR-4 token step in `release`.
 - The version of `actions/create-github-app-token`: its latest release at the time of the plan,
   pinned to that release's commit.
 - The wording of the `CONTRIBUTING.md` section and of the reworded `ci.yml` comment. Any new words go
-  in the spelling list if the spelling gate needs them.
-- Whether `tests/workflows.rs` gets a test of its own for PR-1 to PR-4 (for example, that no job runs
-  `gh workflow run`, or that the `pull-request` job names the environment). It is not required.
+  in cspell's word list, `.cspell/brick-part-data.txt` (the spelling gate in `CONTRIBUTING.md`), if
+  cspell does not know them.
+- How the CHK-1a tests find an action's name and a job's environment in the parsed workflow.
