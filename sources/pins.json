@@ -1,5 +1,5 @@
 {
-  "release": "sources-2026-12-15-1",
+  "release": "sources-2026-12-18-1",
   "ldraw": {
     "version": "2026-11",
     "files": [
@@ -21,32 +21,32 @@
     ]
   },
   "rebrickable": {
-    "version": "2026-12-15",
+    "version": "2026-12-18",
     "files": [
       {
         "name": "parts.csv.gz",
-        "sha256": "49b0ff0b05a05d96649b479ceb220fe26c8d3a5bd95b05114d3b6907e4067b38"
+        "sha256": "f5cac11949c5b448d5f5c04c6b8e624a204b78613a8717d49a1c535af3de6074"
       },
       {
         "name": "colors.csv.gz",
-        "sha256": "5febee72495d1d3ee0fc30a410ae0312147d035152bf57220ef9a2ee5da3e60e"
+        "sha256": "19da6a7637409f996ad1a291428f51a691dda1f9ae0e5bd0122a6ae0faba9b39"
       },
       {
         "name": "part_mappings.csv.gz",
-        "sha256": "2a77005a3b02a2ebe112ea58335e708a7aa08cfb2b23532c2ce7414ececfb415"
+        "sha256": "6b99e73da959e68a20f6e000db12382825e8e376de291e38767320acd176a909"
       },
       {
         "name": "color_mappings.csv.gz",
-        "sha256": "95c333eb7080e787d0475c6e09906074dd18ad06d22815882b4839abd9407b68"
+        "sha256": "b7d3fcbe7507345e56f8a0825172fb74dc70f2f55aaffc26ccd33727baf6602d"
       },
       {
         "name": "part_relationships.csv.gz",
-        "sha256": "3252c6001a196752ef5f1bcb11dd868b807d0121c5d0d2000d6c321218c5a9fe"
+        "sha256": "273c2ecaeb17a5b90e3b83e79ff72c8e4a6f720c444cd5d36aec61e5b40ea1fa"
       }
     ]
   },
   "models": {
-    "version": "2026-12-15",
+    "version": "2026-12-18",
     "files": [
       {
         "name": "10030-1.mpd",
