@@ -13,7 +13,8 @@ file in the archive, FIL-1), LIC-2 and LIC-3 (its license, FIL-5), RUN-2 (what f
 FIX-4, VER-1), RUN-3 (VER-3) and CHK-9 (VER-4). It relies on
 OUT-9 there and on FMT-2 of `docs/specs/2026-12-17-names-that-reach-a-shape-design.md`, which let a
 release add fields and files without a new format version. Where this spec and an earlier one disagree,
-this one wins; every other requirement of both stands.
+this one wins; every other requirement of both stands. Requirement numbers not defined here are the
+converter spec's (CHK, CNV, LIC, OUT, PKG, REP, RUN, SRC, TBL) or the names spec's (FMT).
 
 **Whose decisions these are:** the owner is the person who owns this repository and approves this
 spec. A choice marked **session's call** was made by the assistant session that wrote this spec, not
@@ -62,6 +63,8 @@ as measured on 2026-12-18:
   freely.
 - A **joint** is a point of one part joined to a point of another: two finger points (a **hinge
   joint**) or two ball points (a **ball joint**). Its two parts are its **halves**.
+- **The trial** is throwaway code, outside this repository, that worked out the stops of the owner's two
+  examples and of `4275b` with `4276b`, and a page to turn them on. Its figures are given below.
 - A **stop** is where turning a joint further would push its halves into each other.
 
 ## Goals, non-goals and anti-goals
@@ -94,7 +97,7 @@ as measured on 2026-12-18:
 - A joint that cannot move, or stops well short of where it really does, because of a wrong stop. A joint
   with no stop is better than one with a wrong one.
 - A guessed stop published as if it had been worked out.
-- A stop that shows one half visibly inside the other, but for the one case STP-5 accepts.
+- A stop that shows one half visibly inside the other, but for the one case STP-5a accepts.
 - A reader that must understand this project's shapes or the Shadow Library to use a stop.
 
 ## Requirements
@@ -141,20 +144,21 @@ as measured on 2026-12-18:
   the same `radius` (or neither has one), and either:
   1. the same `seq` and opposite `genderofs`; or
   2. one is a single finger (`seq` of one width, `genderofs` `M`) and the other's row has a gap whose
-     width is within 0.5 LDU of it. Locking hinges are written this way. The single finger sits in the
-     middle of that gap, and each such gap is a joint of its own.
+     width is within 0.5 LDU of it. Locking hinges are written this way. Each such gap is a joint of
+     its own.
 
   Measured on 2.0.0: about 2,700 pairs of parts, 1,300 of them locking hinges.
 - **JNT-2** Two ball points make a ball joint when they have the same `group` (or neither has one) and
   the same `bounding`, opposite `gender`, and both have `placement` `free`. Measured on 2.0.0: about 2,160
   pairs of parts. Points not marked free are mostly fixed fittings, such as train magnets and horse
   bodies. Session's call.
-- **JNT-3** Each ball point in JNT-2 gains a field `out`: the direction, in the part's coordinates, in
-  which a ball's stem leaves it or a socket opens. The ball points' own orientation does not give this.
-  The build works it out from the part's shape around the point. Where it finds no single direction (a ball
-  in the middle of an axle), there is no `out`, and the point's joints are not worked out (STP-6). FIX-1 can
-  give it by hand.
-- **JNT-4** A point that already has its other half at the same place in the same part, as in an assembly
+- **JNT-3** Each ball point in JNT-2 gains two fields, each a direction in the part's coordinates. `out` is
+  the way a ball's stem leaves it, or a socket opens. `up` is the part's own up (LDraw's -y) made square to
+  `out`, or, when `out` lies within 5 degrees of up or down, the part's z made square to it. The ball points'
+  own orientation gives neither. The build works `out` out from the part's shape around the point. Where it
+  finds no single direction (a ball in the middle of an axle), the point has neither field, and its joints
+  are not worked out (STP-6). FIX-1 can give `out` by hand.
+- **JNT-4** A point that already has its other half within 1 LDU of it in the same part, as in an assembly
   that holds both halves of a joint, makes no joint with another part.
 
 ### Working out the stops
@@ -170,29 +174,32 @@ as measured on 2026-12-18:
   at about 0.15, so it sticks or turns by chance there. From 0.2 up it turns, and its stops hardly change.
   The build may use coarser solids or fewer steps to find where a stop is near, as long as each published
   stop is the one this rule gives.
-- **STP-3** For a hinge joint, the two points' positions are put together with their y directions along
-  the same line, and the **angle** is the turn about that line from the first half's x direction to the second's, by the
-  right-hand rule about the first half's y direction, from 0 up to 360 degrees. The entry lists every
-  **free range** of angles in which the halves do not meet, to the nearest whole degree. A range may run
-  past 360 (as 288 to 432), so each is one unbroken stretch. Listing every range needs no starting angle:
-  some pairs, such as `4275b` and `4276b`, lie on top of each other at 0.
-- **STP-3a** Two rows of fingers may go together with their y directions the same way or opposite ways.
-  Both are worked out when the row reads the same from either end, and listed apart. When it does not,
-  only the way in which fingers meet gaps is.
-- **STP-4** An end of a free range within 3 degrees of 0, 90, 180, 270 or 360 degrees is set to exactly
-  that angle. Owner's decision. Then a range narrower than 5 degrees is dropped, since it is a chance gap
+- **STP-3** For a hinge joint, the **first half** is the one whose row starts with a finger, or the single
+  finger of JNT-1 item 2. The halves are put together with their points' y directions along one line and the
+  middles of their rows at one place; a single finger's middle goes to the middle of its gap instead. With
+  the first half held still, the **angle** is the turn about its y direction, by the right-hand rule, from its
+  x direction to the second half's. The entry lists every **free range** of angles in which the halves do not
+  meet, in whole degrees: the first and the last whole degree at which they do not. A range starts from -180
+  up to 179 and ends above its start, so one that crosses 0 reads -108 to 108, and one that crosses 180 reads
+  72 to 288. Listing every range needs no starting angle: some pairs lie on top of each other at 0.
+- **STP-3a** The halves may go together with their y directions the same way (`same`) or opposite ways
+  (`opposite`). `same` is always worked out. `opposite` is too when the row reads the same from either end,
+  in widths and in fingers and gaps, and always for a single finger. Each way has its own free ranges. For
+  `4275b` with `4276b`, once PNT-1 gives them their points, lying flat is `opposite` at 0.
+- **STP-4** An end of a free range within 3 degrees of a multiple of 90 is set to exactly that angle. Owner's decision. Then a range narrower than 5 degrees is dropped, since it is a chance gap
   between drawn shapes (session's call).
-- **STP-5** For a ball joint, the halves start in line: the ball's `out` and the socket's `out` point the
-  same way. The entry gives how far the ball can tilt from there before the halves meet, to the nearest
-  whole degree, in 16 directions spaced evenly about the socket's `out`, so a reader can draw the limit as
-  a closed curve and take values between by straight interpolation. A ball may also turn about its own stem,
-  and where its part then lies can change the stop. The tilt is worked out at two such turns a quarter
-  apart, and the larger is kept: at the other turn the halves may then show slightly inside each other, which
-  is chosen over holding back a ball that could go on. For `14417` in `14418` the two differ by 4 degrees at
-  most, and VER-3 lists the joints where they differ by more than 10, for a correction (FIX-1) or a second
-  look. Turning about the stem has no stop. Session's call on the form.
-- **STP-5a** Directions about the socket's `out` are measured from a reference direction the entry gives, so
-  a reader needs no rule of its own to place them.
+- **STP-5** For a ball joint, the ball is the first half. The halves start with the two `out` directions the
+  same way and the two `up` directions the same way. The entry gives how far the ball can tilt from there
+  before the halves meet, in whole degrees, in 16 directions. Direction 0 is toward the socket's `up`, and the
+  others follow at every 22.5 degrees, by the right-hand rule about the socket's `out`. So for `14418`
+  directions 0 and 8 are up and down, and 4 and 12 are side to side. A reader can draw the limit as a closed
+  curve and take values between by straight interpolation. Session's call on the form.
+- **STP-5a** A ball may also turn about its own stem, and where its part then lies can change the stop. The
+  tilt is worked out twice: from the start above, and with the ball first turned a quarter about its `out`. The
+  larger is kept. At the other turn the halves may then show slightly inside each other, which is chosen
+  over holding back a ball that could go on. For `14417` in `14418` the two differ by 4 degrees at most, and
+  VER-3 lists the joints where they differ by more than 10, for a correction (FIX-1) or a second look. Turning
+  about the stem has no stop. Session's call.
 - **STP-6** A joint is **not worked out**, with a reason from a fixed list, when:
   - a ball point has no `out` (`no-direction`);
   - a half has no solid to trust (`no-solid`): its solid grid is missing or suspect (OUT-5a, OUT-8), or its
@@ -200,7 +207,7 @@ as measured on 2026-12-18:
     hollow, and a hollow half would meet nothing and seem to turn freely;
   - the halves meet at every angle, no free range is left after STP-4, or a ball meets its socket before it
     tilts 5 degrees in any direction (`blocked`);
-  - its solid in STP-2 would be too big to fill in, or the owner left its kind out to save time (VER-6)
+  - its solid in STP-2 would be over the size limit the builder sets, or the owner left its kind out to save time (VER-6)
     (`skipped`).
 
   Such a pair is listed with its reason and no stops. A reader treats it as free.
@@ -208,16 +215,16 @@ as measured on 2026-12-18:
 ### What a release holds
 
 - **FIL-1** The archive gains one file, `joints/joints.json`, with the format version, the release
-  version and every joint, keyed by the two parts' names. An entry names the two points by their place in
-  each part's connection file, from 0, and holds free ranges (STP-3), tilts (STP-5), or the reason there
-  are none (STP-6). A pair of points that makes no joint is not listed. The halves are ordered the same
-  way in every entry: the finger-first or ball half first, and in a JNT-1 item 2 joint the single finger
-  first. Session's call.
+  version and every joint, keyed by the two parts' names, the first half's first. An entry names the two
+  points by their place in each part's connection file, from 0; for JNT-1 item 2, which gap it is, counted
+  from 0 along the row's y direction; and its free ranges under `same` and `opposite` (STP-3a), its 16 tilts
+  (STP-5), or the reason it has none (STP-6). A pair of points that makes no joint is not listed. Session's
+  call.
 - **FIL-1a** A later build reads this file from the release before (VER-3), so its names and their meaning
   are kept as OUT-1c keeps the index's. The change list counts the joints added, removed and changed. A joint
-  is the same one in both releases when its parts' names are, and its points' positions are within 1 LDU; the
-  points' places in their lists, which can move, are not compared.
-- **FIL-2** A hinge joint with no stop has the one range 0 to 360, so "turns freely" and "not worked
+  is the same one in both releases when its parts' names are, its points' positions are within 1 LDU, and its gap
+  is the same; the points' places in their lists, which can move, are not compared.
+- **FIL-2** A hinge joint with no stop, in one way of going together, has the one range 0 to 360 for it, so "turns freely" and "not worked
   out" look different.
 - **FIL-3** Parts are named as `index.json` names them. A design's own name for a part is looked up in
   `lookup.json` first, so a print has the stops of its plain part and an old name those of the part it
@@ -232,13 +239,14 @@ as measured on 2026-12-18:
   listed, or not worked out, has no known stop and turns freely; that a joint a design places outside
   every free range is not to be moved or refused, only left without a stop; that stops cover the joint's
   own two halves and nothing else nearby; that they come from drawn shapes, not from real parts; that a
-  release has no friction or click steps; and what `added` and `out` mean.
+  release has no friction or click steps; and what `added`, `out` and `up` mean.
 
 ### Corrections by hand
 
 - **FIX-1** A file committed to this repository corrects what the build works out: for a pair of points,
   its free ranges or tilts, or that it has none to give; for a ball point, its `out`. Each entry has a
-  reason, and names a point by its part, type and position, not by its place in a list, which can move.
+  reason, and names a point by its part, type and position, not by its place in a list, which can move,
+  and, where they apply, the gap and the way (`same` or `opposite`).
   Owner's decision that there is such a table. It starts empty, or with only what the first build shows
   it needs.
 - **FIX-2** A correction replaces the worked-out value, and the joint's entry says it was set by hand.
@@ -249,24 +257,26 @@ as measured on 2026-12-18:
 
 ### Checks
 
-- **VER-1** The build fails when one of these is wrong: `3938` on `3937` has the free range 0 to 90
-  degrees, exactly; `4275b` with `4276b` turns 108 degrees each way from lying flat, give or take 2;
-  `14417` in `14418` tilts 99 degrees up and down and 38 from side to side, give or take 3. The
+- **VER-1** The build fails when one of these is wrong: `3938` on `3937`, `same`, has the one free
+  range 0 to 90, exactly; `4275b` with `4276b`, `opposite`, has the one free range -108 to 108, each end give
+  or take 2; `14417` in `14418` tilts 99 degrees in directions 0 and 8 (up and down) and 38 in directions 4 and
+  12 (side to side), give or take 3. The
   first is the owner's. The others are the trial's figures, which the owner looked at on screen and called
   close enough.
 - **VER-2** Tests hold: a mirrored finger point kept, one with `mirror` `none` dropped, and one that
   repeats a point left out; each rule of JNT-1 and JNT-2, with a pair that must not match; a
-  range across 360; an end rounded to a right angle, and one 4 degrees away that is not; a correction
+  range across 0 and one across 180; an end rounded to a right angle, and one 4 degrees away that is not; a correction
   replacing a value; and an entry of PNT-2 giving way to the Shadow Library.
 - **VER-3** The run report gives: how many joints of each kind have stops, turn freely, or are not worked
   out, by reason; the stale, lost and unneeded entries of PNT-4, FIX-3 and FIX-4; the ball
-  joints whose two tilts differ by more than 10 degrees in some direction (STP-5); the size of `joints.json` as it
+  joints whose two tilts differ by more than 10 degrees in some direction (STP-5a); the size of `joints.json` as it
   is and with gzip; the time this step took; and the joints whose stops changed by more than 5 degrees
   since the release before.
 - **VER-4** The review page's sample (CHK-9) takes every part given a point by hand in this work the first
   time, and up to 20 joints picked at random with the version as the seed, each drawn at its stops. The
   three pairs of VER-1 are always drawn.
-- **VER-5** The files are the same on every build from the same sources (REP-1).
+- **VER-5** Two builds from the same sources, with the same converter, give the same joints with the same
+  values in the same order (REP-1).
 - **VER-6** Working out the stops takes at most 60 minutes on GitHub's standard runner (4 threads), which
   leaves the build well inside its 180-minute limit, and stays within its memory. Release 2.0.0's whole build
   took 3 minutes there. A trial at the full detail of STP-2, trying every degree for hinges and every second
@@ -294,13 +304,13 @@ as measured on 2026-12-18:
   the converter decides them for these two kinds only, and the readme states the rules (FIL-6).
 - **An allowance of 0.3, 0.5 or 1.0 LDU for hinges.** Compared on a throwaway page. At 1.0 the hinge brick's top
   goes to 104 degrees and visibly into the base; at 0.3 it turns from -4 to 93. Measured figures, before
-  rounding. The ball's at 0.15 came out by chance (STP-2); measured again it stuck at 14 degrees, and at 0.25
-  it gives 99 and 38:
+  rounding. On the page the owner saw, the ball at 0.15 reached 96 and 36, by chance (STP-2):
 
   | Allowance (LDU) | `3938` on `3937` | `4275b` with `4276b` | `14417` in `14418`, up and down | side to side |
   |---|---|---|---|---|
   | 0.1 | -1 to 91 | 103 each way | 5 each way | 5 each way |
-  | 0.15 (chosen for hinges) | -2 to 92 | 108 each way | 97 each way | 38 each way |
+  | 0.15 (chosen for hinges) | -2 to 92 | 108 each way | sticks at 10 to 14 | sticks at 14 |
+  | 0.25 (chosen for balls) | -4 to 93 | 112 each way | 99 each way | 38 each way |
   | 0.3 | -4 to 93 | 113 each way | 99 each way | 39 each way |
 - **No rounding to right angles.** Rejected by the owner, who wants the hinge brick to stop at exactly 0 and 90.
 - **Stops inside each part's connection file.** Rejected: a stop belongs to two parts, so it would be
@@ -341,4 +351,6 @@ as measured on 2026-12-18:
   searching for an end instead of trying every angle, or working out once the joints whose shapes are the
   same.
 - Which command works out the stops and where its code lives, following the commands the converter has.
+- The size limit for a solid of STP-2. Only the part of a shape within the other half's reach of the joint
+  needs filling in.
 - How the review page draws a joint at its stops.
