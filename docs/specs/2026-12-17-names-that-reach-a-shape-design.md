@@ -45,8 +45,10 @@ against the 1.0.0 package and the LDraw library it pins (`complete.zip`, sha256 
   (`92241`, "Figure Friends Girl Torso without Pattern"), so they and the 79 printed parts built on
   them have no shape.
 
-Six published set models put through a trial reader had 2, 56 and 149 parts with no shape for these
-reasons, out of 1,845, 3,037 and 3,050.
+Six published set models were opened with a throwaway reader written to try this data (the "trial
+reader"). Three of them had 2, 56 and 149 parts with no shape for these reasons, out of 1,845, 3,037
+and 3,050. The other three were dominated by parts the design files carry themselves, which is not
+this work's concern. Counts by reason were not kept; CHK-12 records them from 2.0.0 on.
 
 **An index too big for one design.** `index.json` is 9.6 MB and `renames.json` 0.6 MB (2.2 MB
 together with gzip). A design of 1,843 parts used 136 distinct shapes. A reader on a phone wants one
@@ -102,7 +104,10 @@ would. This work makes one format change (format version 2) that fixes both.
 - **NAM-1** The names a design can use are: every file name in the library's `parts/` folder (not
   its `s/` or `textures/` folders inside it, and not `p/`), and every old name in the renames table,
   including those TBL-5 carries forward. Names are matched as CNV-3 says (case and slash ignored),
-  without the `.dat` extension, and written lower case.
+  without the `.dat` extension, and written lower case. A reader turns a design file's part reference
+  into a lookup key the same way: lower case, `\` read as `/`, a trailing `.dat` removed. A
+  reference that still holds a `/` (such as `s/3001s01`) is not a name of NAM-1 and is not in the
+  lookup. The package readme says so (LKP-6).
 - **NAM-2** At build time the converter follows every chain (rename to rename, rename to print,
   print to plain, plain to rename) to its end, so each name of NAM-1 ends at exactly one of:
   1. **exact:** a converted part that has a shape, drawn as itself;
@@ -115,16 +120,20 @@ would. This work makes one format change (format version 2) that fixes both.
   A name whose chain ends at a part with no shape ends at `failed`, whatever led to it: a print whose
   plain part failed is `failed`. A print with no exact plain part is converted as its own shape
   (KND-1 item 3), so there is no "no plain part" reason.
-  A rename keeps its position, rotation and colour (TBL-4) through the chain: when a rename leads to
-  a print, its end is a stand-in carrying the rename's position, rotation and colour.
+  Each rename on the way has a position, rotation and maybe a colour (TBL-4). The end carries them
+  combined along the whole chain, as TBL-4 already combines a chain of renames: a rename that leads
+  to a print, and a print whose plain name is itself a rename (`73200bpx1`, whose plain name
+  `73200b` is an alias), both end at a stand-in carrying the combined position, rotation and colour.
+  A print adds no position or rotation of its own (PTP-2).
 - **NAM-3** A loop in a chain is cut as TBL-4 says, and its names end at `not-converted` and are
   listed in the run report.
 - **NAM-4** The package readme tells readers that a name the lookup does not hold is not known to
-  this release, to be shown as having no shape. Session's call. Reason: such a name is a file the library does not have (a part
-  the design file carries itself, or a typing error), and the lookup cannot list every possible name.
+  this release, to be shown as having no shape. Session's call. Reason: such a name is a file the
+  library does not have (a part the design file carries itself, or a typing error), and the lookup
+  cannot list every possible name.
 - **NAM-5** The package readme tells readers to take file paths only from what the lookup gives for
-  a name it holds (LKP-3), never by building a path from a name in a design file. Session's call. Reason: a design file is
-  outside input, and a name such as `../x` must never become a path.
+  a name it holds (LKP-3), never by building a path from a name in a design file. Session's call.
+  Reason: a design file is outside input, and a name such as `../x` must never become a path.
 
 ### Which files are converted
 
@@ -133,27 +142,30 @@ would. This work makes one format change (format version 2) that fixes both.
   1. a `~` file whose description contains "(Obsolete)", case ignored;
   2. a `~` file that a rename leads to, directly or through a chain (NAM-2), and that is not a
      redirect;
-  3. a printed file whose description does not start with `~` and that has no exact plain part
-     (PTP-1): its name carries no print code (KND-3), such as `809` (a baseplate with a dot pattern)
+  3. a printed file (KND-2a) whose description does not start with `~` and that has no exact plain
+     part (PTP-1): its name carries no print code (KND-3), such as `809` (a baseplate with a dot pattern)
      and `97122` (a printed fabric curtain), or its plain name leads to no exact part, such as
      `u572p01`, whose plain file is not in the library. Each is drawn as its own shape. Measured on
      the pinned library, leaving `~` files out: about 30 have no print code, and the name alone finds
      no plain part for 486; the assembly suffix, renames, the "without Pattern" fix (KND-2a) and the
      newly converted `~` parts recover some of those, so a few hundred at most are converted here.
-  A `~` file is never converted by item 3: a `~` printed file is converted only by items 1 or 2, and
-  is then not for picking (KND-4).
+  A printed file, `~` or not, first goes to its plain part when it has an exact one (PTP-1), and then
+  ends at a stand-in. Only a printed file with no exact plain part can be converted: one that does not
+  start with `~` by item 3, one that starts with `~` only by items 1 or 2 (then not for picking,
+  KND-4); any other `~` printed file ends at `not-converted`. A sticker, `~` or not, is never
+  converted and ends at `sticker`.
   `~Moved to` files stay renames and are never converted. Owner's decisions: obsolete parts show
   their own shape (exact), never a "current equivalent"; only obsolete and rename-target `~` files,
   not the other helper fragments; printed-only parts as their own shape. Session's call: "printed
   only" is tested by whether an exact plain part exists, not by the name alone, so that `809` and
   `u572p01`, which are alike in having no plain part, are treated alike.
 - **KND-2** The kind of a file is decided in this order: redirect (`~Moved to`), then sticker, then
-  printed, then helper (`~`), then plain or assembly by type. So an obsolete printed file or an
-  obsolete sticker is a print or a sticker, never converted as an exact shape by KND-1. Today's
+  printed, then helper (`~`), then plain or assembly by type. So an obsolete sticker is a sticker,
+  and an obsolete printed file is a print, which goes to its plain part when it has one (KND-1). Today's
   classifier (`src/ldraw/classify.rs`) tests `~` first; that order changes. Session's call.
-- **KND-2a** A description is "printed" when it contains the word "Pattern", case ignored, except
-  where the word follows "without" or "no" ("without Pattern", "No Pattern"). It is a "sticker" when
-  it contains the word "Sticker", case ignored, with the same exception. Session's call. This fixes
+- **KND-2a** A description is "printed" when it contains "Pattern" as a whole word, case ignored,
+  except where the word just before it is "without" or "no" ("without Pattern", "No Pattern"). It is
+  a "sticker" when it contains "Sticker" as a whole word, case ignored, with the same exception. Session's call. This fixes
   the 34 plain parts CNV-2 drops today (`92241`). The builder checks the library for other
   descriptions that the words catch wrongly and adds each kind found to the known-cases test.
 - **KND-3** A name **carries a print code** when it ends in `p` followed by 2 to 4 letters or digits,
@@ -163,23 +175,24 @@ would. This work makes one format change (format version 2) that fixes both.
 - **KND-4** A part converted by KND-1 items 1 and 2 is marked **not for picking**, in the lookup
   (LKP-2) and in `index.json`, which parts pickers read: each index entry keeps its `kind` (`plain`
   or `assembly`) and gains `pick`, false for a part converted by KND-1 items 1 or 2 (`3660a` is
-  both, and is false), true otherwise. The
-  Rebrickable table never leads a Rebrickable part to a not-for-picking part unless Rebrickable's own
-  mapping names it or a name that ends there. Printed-only parts (KND-1 item 3) are offered for picking: their printed form is
-  the only form they exist in. Session's call on the printed-only parts.
+  both, and is false), true otherwise. A part's `kind` stays its LDraw type (`Part` is `plain`,
+  `Shortcut` is `assembly`), whichever item converted it. Printed-only parts (KND-1 item 3) are
+  offered for picking: their printed form is the only form they exist in. Session's call on the
+  printed-only parts. How the Rebrickable table treats not-for-picking parts is in PTP-3.
 - **KND-5** A part's category, where it has no `!CATEGORY` line and is taken from the description's
   first word, has a leading `~` removed (`~Brick` is `Brick`). Session's call.
 - **KND-6** The known-cases test of CNV-2 gains: an obsolete part (`3660a`), a rename-target `~`
   part, a helper fragment that is not converted (`~Winch 2 x 4 x 2 Base`'s file), an obsolete
-  printed part, an obsolete sticker, a plain part described "without Pattern" (`92241`), and a
-  printed-only part (`809`).
+  printed file with an exact plain part (a stand-in), an obsolete sticker (`sticker`), a plain part
+  described "without Pattern" (`92241`), and a printed-only part (`809`).
 
 ### Print to plain
 
 - **PTP-1** A printed file's plain part is found at build time: take its plain name (KND-3), follow
   it through the renames (NAM-2), and accept the end only if it is exact. If that plain part is meant
   to be converted but failed, the printed name ends at `failed`. A printed file with no plain name,
-  or whose plain name leads to no exact part, is converted as its own shape (KND-1 item 3). Owner's decision. Measured on the pinned library: the
+  or whose plain name leads to no exact part, is converted as its own shape (KND-1 item 3). Owner's
+  decision. Measured on the pinned library: the
   name part of this rule finds a plain part for 7,536 of 8,022 printed files, and in every
   disagreement checked by hand (about 30 sampled from 248 against the library's sub-file links and
   224 against Rebrickable) it was the right one. Handling the assembly suffix and following renames
@@ -189,9 +202,12 @@ would. This work makes one format change (format version 2) that fixes both.
   CHK-13 checks this.
 - **PTP-3** The Rebrickable table gives each Rebrickable part an LDraw name, and the lookup alone
   decides what that name draws, so there is one route from a print to its plain part by
-  construction. The name is the LDraw file Rebrickable maps (TBL-1), or the equal number TBL-1
-  allows. Only for a Rebrickable part with neither is Rebrickable's "print of" row (`P` in
-  `part_relationships.csv.gz`) used, giving the name of the part it is a print of. The table's
+  construction. The name is the LDraw file Rebrickable maps (TBL-1), even when that name ends at a
+  not-for-picking part, because Rebrickable chose it. Only for a Rebrickable part with no mapped file
+  is a name found another way: the equal number TBL-1 allows, then Rebrickable's "print of" row (`P`
+  in `part_relationships.csv.gz`) giving the name of the part it is a print of. A name found another
+  way is used only if it ends at an exact or stand-in part that is for picking. Where TBL-1 says
+  "published", it now means "a name with an exact entry in the lookup". The table's
   `renamed` and `print_of` fields go: following renames and prints is the lookup's job. A part whose
   name is not in the lookup, or with no name, is listed with no name (TBL-3). TBL-2 is replaced by
   this rule. Owner's decision on one route; session's call on doing it through the lookup:
@@ -208,14 +224,19 @@ would. This work makes one format change (format version 2) that fixes both.
   (LKP-2). Owner's decision on the layout (a JSON map with short entries, file paths derived from
   the name, no checksums), from the measured sizes under Alternatives considered.
 - **LKP-2** An entry is one of:
-  - for an **exact** part, a string: `s` (it has a shape), then `c` if it has connection points,
+  - for an **exact** part, a string that always starts with `s` (it has a shape), then `c` if it has connection points,
     then `g` if it has a solid grid, then `-` if it is not for picking (KND-4). For example
     `"scg"`, `"sg-"`. A converted part with no shape is not exact: it is `["n", "failed"]`.
-  - for a **rename** that ends at an exact part, `["r", part]`, with the position and rotation as
-    twelve numbers (TBL-4's order) added when they are not the identity, and the colour number
-    added when it has one (`["r", "3660a"]`, `["r", "3001", [0,0,0, 1,0,0, 0,1,0, 0,0,1], 4]`).
-  - for a **stand-in**, `["p", part]`, with position, rotation and colour added as for a rename when
-    a rename leads to it. `p` is the kind "plain part of a print"; a later kind gets its own letter.
+  - for a **rename** that ends at an exact part, `["r", part]`, then a placement when the combined
+    position and rotation (NAM-2) are not the identity, then a colour number when the chain has one.
+    A placement is twelve numbers: the position x, y, z, then the rotation matrix's nine numbers row
+    by row, as `renames.json` writes them. When there is a colour but no placement, the identity
+    placement is written so the colour is always the fourth element. Examples: `["r", "3660a"]`;
+    `["r", "3002", [0,0,20, 0,0,1, 0,1,0, -1,0,0]]` (moved and turned; the numbers are only an
+    illustration); `["r", "3001", [0,0,0, 1,0,0, 0,1,0, 0,0,1], 4]` (a physical-colour file, no
+    turn).
+  - for a **stand-in**, `["p", part]`, with a placement and colour added as for a rename when the
+    chain to it has them. `p` is the kind "plain part of a print"; a later kind gets its own letter.
   - for **no shape**, `["n", reason]` with a reason of NAM-2.
   `part` is always a name whose own entry is an exact part, so the reader looks up at most one more
   entry and never follows a chain. Session's call on the letters.
@@ -230,8 +251,10 @@ would. This work makes one format change (format version 2) that fixes both.
 - **LKP-5** The package readme tells readers to cache files by release version. Files of one release never change
   (PKG-1), so a different release version in the lookup is the only staleness signal needed.
   Session's call.
-- **LKP-6** The package readme says that a reader opening a design goes through `lookup.json`, and
-  that `renames.json` and `index.json` are for builds, change lists, pickers and credits. The
+- **LKP-6** The package readme says that a reader opening a design goes through `lookup.json`; how
+  to turn a part reference into a lookup key (NAM-1); what NAM-4, NAM-5 and LKP-5 say; how to read
+  an entry (LKP-2, FMT-2); and that `renames.json` and `index.json` are for builds, change lists,
+  pickers and credits. The
   repository's `README.md` says the same where it describes the renames table today.
 
 ### The format
@@ -314,11 +337,15 @@ would. This work makes one format change (format version 2) that fixes both.
 - **The name rule picks a wrong plain part.** Every pick must be a converted part, the known-cases
   test (CHK-16) pins the patterns, and CHK-13 lists prints whose shape does not sit on their plain
   part's. A wrong pick is a stand-in, which the reader labels as such, not a silent exact shape.
-- **Obsolete prints or stickers converted as exact shapes.** KND-2's order prevents it, and KND-6
+- **Obsolete prints or stickers converted as exact shapes when a plain part exists.** KND-2's order
+  and KND-1 prevent it, and KND-6
   tests both cases.
 - **The "Pattern" fix catches the wrong files.** KND-2a's exception is narrow, and the builder checks
   the library for other wrong catches.
-- **The package and build grow.** About 1,040 parts are added at most (an estimate that counts a little too many).
+- **The package and build grow.** Added parts: 534 obsolete, at most 204 rename targets (fewer, as
+  they overlap the obsolete ones), 34 "without Pattern" parts, and a few hundred printed-only parts
+  (KND-1 item 3). The lookup's size estimate assumed about 1,040 added parts, which is of that
+  order.
   CHK-14 reports the growth and the owner sees it before publishing.
 - **Newly converted parts with no connection points.** They draw but join nothing. CHK-14 counts
   them; the connection-points item is where they get fixed.
