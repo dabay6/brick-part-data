@@ -8,7 +8,7 @@ use std::process::ExitCode;
 use std::time::Instant;
 
 use anyhow::{Context, Result, bail};
-use brick_part_data::checks::report::{self as run_report, Run};
+use brick_part_data::checks::report::{self as run_report, Before, Run};
 use brick_part_data::checks::sample::{self, Candidates};
 use brick_part_data::checks::{overlap, results, review};
 use brick_part_data::connections::convert::{self as connections_convert, NO_POINTS};
@@ -185,6 +185,10 @@ struct BuildArgs {
     /// table. None for the first release.
     #[arg(long)]
     previous: Option<PathBuf>,
+    /// The folder the release before's files were downloaded into, holding its archive and its run
+    /// report, whose sizes and wall time this build's run report is set against.
+    #[arg(long, requires = "previous")]
+    previous_assets: Option<PathBuf>,
     /// The folder of references.
     #[arg(long, default_value = "references")]
     references: PathBuf,
@@ -380,7 +384,11 @@ fn build_release(args: &BuildArgs) -> Result<()> {
     pins.verify(&args.sources)?;
     let previous_index = args.previous.as_ref().map(|folder| folder.join(index::INDEX_FILE));
     let previous = previous_index.as_deref().map(index::read_previous).transpose()?;
-    release_version(&args.version, &pins, previous.as_ref())?;
+    let version = release_version(&args.version, &pins, previous.as_ref())?;
+    let before = match (&args.previous_assets, &previous) {
+        (Some(assets), Some(previous)) => run_report::before(assets, &previous.version)?,
+        _ => Before::default(),
+    };
     let viewer = read(&args.viewer).context("the review page's viewer is made by `npm run viewer`")?;
     if args.work.exists() && fs::read_dir(&args.work)?.next().is_some() {
         bail!("{} is not empty", args.work.display());
@@ -412,7 +420,8 @@ fn build_release(args: &BuildArgs) -> Result<()> {
         previous_index.as_deref(),
         &args.out,
     )?;
-    let report = run_report::build(&build, previous.as_ref(), Run::measure(started))?;
+    let archive = args.out.join(release::file_name(version));
+    let report = run_report::build(&build, previous.as_ref(), Run::measure(started), &archive, before)?;
     run_report::write(&report, &args.out)?;
     let sampled = sample::pick(&report.version, &Candidates::gather(&build, &report)?);
     let page = review::write(&build, &report.version, &sampled, &viewer, &args.out)?;
@@ -426,6 +435,14 @@ fn build_release(args: &BuildArgs) -> Result<()> {
             |bytes| format!("{} MB", bytes / 1_000_000)
         ),
         args.out.join(run_report::REPORT_FILE).display()
+    );
+    let lookup = report.growth.lookup;
+    println!(
+        "{}: {} bytes, {} with gzip, {} with brotli",
+        lookup::LOOKUP_FILE,
+        lookup.raw,
+        lookup.gzip,
+        lookup.brotli
     );
     println!("{} parts to review in {}", sampled.len(), page.display());
     let failures: Vec<&str> = [

@@ -1,11 +1,15 @@
-//! RUN-3: the run report gives the sources, the counts, every failed part, what each check found
-//! against the release before, the largest files, and how the run went.
+//! RUN-3 and CHK-14: the run report gives the sources, the counts, every failed part, what each check
+//! found against the release before, the largest files, how much the release grew, and how the run
+//! went.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use brick_part_data::checks::overlap::{self, Overlap, Report};
-use brick_part_data::checks::report::{self, Failed, Largest, OffPoint, Run, peak_memory, processor};
+use brick_part_data::checks::report::{
+    self, Before, Failed, Largest, NewParts, OffPoint, Run, Sizes, peak_memory, processor,
+};
 use brick_part_data::package::index::Previous;
+use brick_part_data::tables::names::Item;
 use serde_json::{Value, json};
 
 #[expect(dead_code, reason = "these tests write folders of files, never a zip archive")]
@@ -34,8 +38,14 @@ fn run() -> Run {
     }
 }
 
-/// A build of three parts: 3001 with every output, 3002 too big for a grid and given no connection
-/// points, 3003 whose shape failed; with what every step and check wrote.
+/// The archive the build in `dir` wrote.
+fn archive(dir: &Path) -> PathBuf {
+    dir.join("release/part-data-1.1.0.zip")
+}
+
+/// A build of three parts: 3001, printed and converted as its own shape, with every output; 3002 too
+/// big for a grid and given no connection points; 3003, obsolete, whose shape failed; with what every
+/// step and check wrote, its lookup and its archive.
 fn build(dir: &Path) {
     let index = json!({ "format_version": 1, "version": "1.1.0", "sources": pins(), "parts": [
         { "name": "3001", "shape": { "file": "shapes/3001.glb" }, "connections": { "file": "connections/3001.json" },
@@ -47,9 +57,10 @@ fn build(dir: &Path) {
                                        "grid": "a reference loop" } },
     ] });
     let shapes = json!({ "parts": [
-        { "name": "3001", "shape": { "step": 0.015_625, "zero_area": 2, "duplicates": 1 } },
+        { "name": "3001", "converted_by": "printed_only",
+          "shape": { "step": 0.015_625, "zero_area": 2, "duplicates": 1 } },
         { "name": "3002", "shape": { "step": 0.031_25, "zero_area": 0, "duplicates": 3 } },
-        { "name": "3003", "missing": "a reference loop" },
+        { "name": "3003", "converted_by": "obsolete", "missing": "a reference loop" },
     ] });
     let grids = json!({ "parts": [
         { "name": "3001", "grid": { "suspect": true } }, { "name": "3002" }, { "name": "3003" },
@@ -83,6 +94,8 @@ fn build(dir: &Path) {
             ("shapes/3002.glb", "12345678901234567890"),
             ("connections/3001.json", "{}"),
             ("grids/3001.grid", "12345"),
+            ("lookup.json", &"{\"names\":{\"3001\":\"scg\"}}".repeat(10)),
+            ("release/part-data-1.1.0.zip", "1234567"),
         ],
     );
     let report = Report {
@@ -111,7 +124,14 @@ fn previous() -> Previous {
 fn reports_the_counts_and_every_failed_part() {
     let dir = tempfile::tempdir().unwrap();
     build(dir.path());
-    let report = report::build(dir.path(), Some(&previous()), run()).unwrap();
+    let report = report::build(
+        dir.path(),
+        Some(&previous()),
+        run(),
+        &archive(dir.path()),
+        Before::default(),
+    )
+    .unwrap();
     assert_eq!(report.version, "1.1.0");
     assert_eq!(report.previous.as_deref(), Some("1.0.0"));
     assert_eq!(report.sources.release, "sources-2026-12-15-1");
@@ -153,7 +173,14 @@ fn reports_the_counts_and_every_failed_part() {
 fn reports_what_each_check_found() {
     let dir = tempfile::tempdir().unwrap();
     build(dir.path());
-    let report = report::build(dir.path(), Some(&previous()), run()).unwrap();
+    let report = report::build(
+        dir.path(),
+        Some(&previous()),
+        run(),
+        &archive(dir.path()),
+        Before::default(),
+    )
+    .unwrap();
     assert_eq!(report.suspect_grids, ["3001"]);
     assert_eq!(report.coarser_steps, [("3002".to_owned(), 0.031_25)].into());
     assert_eq!(
@@ -187,13 +214,20 @@ fn reports_what_each_check_found() {
 fn sets_the_coverage_and_the_overlaps_against_the_release_before() {
     let dir = tempfile::tempdir().unwrap();
     build(dir.path());
-    let report = report::build(dir.path(), Some(&previous()), run()).unwrap();
+    let report = report::build(
+        dir.path(),
+        Some(&previous()),
+        run(),
+        &archive(dir.path()),
+        Before::default(),
+    )
+    .unwrap();
     assert_eq!(report.coverage.coverage.percent, 50.0);
     assert_eq!(report.coverage.previous_percent, Some(40.0));
     assert_eq!(report.overlap.report.percent, 50.0);
     assert_eq!(report.overlap.previous_percent, Some(25.0));
     assert_eq!(report.overlap.new, [overlap("10030-1.mpd", "3001", "3002")]);
-    let first = report::build(dir.path(), None, run()).unwrap();
+    let first = report::build(dir.path(), None, run(), &archive(dir.path()), Before::default()).unwrap();
     assert_eq!(first.previous, None);
     assert_eq!(first.coverage.previous_percent, None);
     assert!(
@@ -206,7 +240,7 @@ fn sets_the_coverage_and_the_overlaps_against_the_release_before() {
 fn lists_the_largest_files_and_how_the_run_went() {
     let dir = tempfile::tempdir().unwrap();
     build(dir.path());
-    let report = report::build(dir.path(), None, run()).unwrap();
+    let report = report::build(dir.path(), None, run(), &archive(dir.path()), Before::default()).unwrap();
     let largest = |file: &str, bytes: u64| Largest {
         file: file.to_owned(),
         bytes,
@@ -234,11 +268,78 @@ fn lists_the_largest_files_and_how_the_run_went() {
 }
 
 #[test]
+fn sets_the_lookup_the_archive_and_the_new_parts_against_the_release_before() {
+    let dir = tempfile::tempdir().unwrap();
+    build(dir.path());
+    write_files(
+        dir.path(),
+        &[
+            ("before/part-data-1.0.0.zip", "12345"),
+            ("before/run-report.json", r#"{ "run": { "seconds": 30.5 } }"#),
+        ],
+    );
+    let before = report::before(&dir.path().join("before"), "1.0.0").unwrap();
+    assert_eq!(
+        before,
+        Before {
+            archive_bytes: Some(5),
+            seconds: Some(30.5)
+        }
+    );
+    let report = report::build(dir.path(), Some(&previous()), run(), &archive(dir.path()), before).unwrap();
+    let growth = &report.growth;
+    let Sizes { raw, gzip, brotli } = growth.lookup;
+    assert_eq!(raw, 240);
+    assert!(gzip > 0 && gzip < raw, "{gzip} of {raw}");
+    assert!(brotli > 0 && brotli < raw, "{brotli} of {raw}");
+    assert_eq!(growth.archive_bytes, 7);
+    assert_eq!(growth.previous_archive_bytes, Some(5));
+    assert_eq!(growth.previous_seconds, Some(30.5));
+    assert_eq!(
+        growth.new_parts,
+        [
+            (
+                Item::Obsolete,
+                NewParts {
+                    parts: 1,
+                    with_connections: 0
+                }
+            ),
+            (
+                Item::PrintedOnly,
+                NewParts {
+                    parts: 1,
+                    with_connections: 1
+                }
+            ),
+        ]
+        .into()
+    );
+    assert_eq!(growth.printed_only, ["3001"]);
+    report::write(&report, dir.path()).unwrap();
+    let written: Value =
+        serde_json::from_str(&std::fs::read_to_string(dir.path().join("run-report.json")).unwrap()).unwrap();
+    assert_eq!(
+        written["growth"]["new_parts"],
+        json!({ "obsolete": { "parts": 1, "with_connections": 0 },
+                "printed_only": { "parts": 1, "with_connections": 1 } })
+    );
+    let first = report::build(dir.path(), None, run(), &archive(dir.path()), Before::default()).unwrap();
+    assert_eq!(first.growth.previous_archive_bytes, None);
+    assert_eq!(first.growth.previous_seconds, None);
+    let error = format!("{:#}", report::before(&dir.path().join("before"), "1.0.1").unwrap_err());
+    assert!(error.contains("part-data-1.0.1.zip"), "{error}");
+}
+
+#[test]
 fn refuses_a_build_a_step_has_not_written_into() {
     let dir = tempfile::tempdir().unwrap();
     build(dir.path());
     std::fs::remove_file(dir.path().join("references.json")).unwrap();
-    let error = format!("{:#}", report::build(dir.path(), None, run()).unwrap_err());
+    let error = format!(
+        "{:#}",
+        report::build(dir.path(), None, run(), &archive(dir.path()), Before::default()).unwrap_err()
+    );
     assert!(error.contains("references.json"), "{error}");
 }
 

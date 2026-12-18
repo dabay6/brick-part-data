@@ -142,7 +142,12 @@ failed one and why, what each check found set against the release before, the te
 the run's wall time, processor, threads and peak memory; and `review.html`, a page to open by
 double-clicking that draws a sample of the parts, their connection points and their solid grids, and
 lists the files the draft release must hold, for looking over before the release is published. Given the previous release's unpacked
-archive with `--previous`, it carries its renames forward and lists the changes since. It fails, once
+archive with `--previous`, it carries its renames forward and lists the changes since; given also the
+folder its archive and run report were downloaded into, with `--previous-assets`, the run report sets
+the archive's size and the wall time against that release's. The run report also gives the size of
+`lookup.json` as it is, with gzip and with brotli, how many parts are converted because they are
+obsolete, a helper file a rename leads to, or printed with no plain part, and how many of those have
+connection points, and each printed part converted as its own shape. It fails, once
 all is written, when a part differs from a reference that is not stale, a placement is wrong, the
 share of overlapping pairs is above the limit, or the lookup's check fails.
 

@@ -1,8 +1,9 @@
 //! RUN-4 to RUN-7 and SRC-7: every workflow grants nothing by default, each job names its permissions,
 //! only the jobs that make a release or open the pins pull request may write, and no command has a
 //! workflow value pasted into it. Every action is pinned to a full commit, its version in a comment beside it.
-//! A build is started by hand with the version alone, one at a time, on a standard hosted runner, and
-//! its draft release is made only after it, with every asset.
+//! A build is started by hand with the version alone, one at a time, on a standard hosted runner, is
+//! given the release before's archive and run report (CHK-14), and its draft release is made only
+//! after it, with every asset.
 
 use std::fs;
 use std::path::Path;
@@ -110,6 +111,22 @@ fn the_draft_release_is_made_after_the_build_with_every_asset() {
     ] {
         assert!(commands.contains(asset), "the draft does not hold {asset}");
     }
+}
+
+#[test]
+fn the_build_is_given_the_release_before_with_its_run_report() {
+    let build = workflow("build.yml");
+    let commands: String = build["jobs"]["build"]["steps"]
+        .as_vec()
+        .unwrap()
+        .iter()
+        .filter_map(|step| step["run"].as_str())
+        .collect();
+    assert!(
+        commands.contains("--pattern run-report.json --dir previous"),
+        "{commands}"
+    );
+    assert!(commands.contains("--previous-assets previous"), "{commands}");
 }
 
 #[test]

@@ -1,4 +1,4 @@
-//! RUN-1, RUN-2, RUN-3, CHK-9 and LKP-1: the build command makes a release from the kept sources in one run,
+//! RUN-1, RUN-2, RUN-3, CHK-9, CHK-14 and LKP-1: the build command makes a release from the kept sources in one run,
 //! writes the run report and the review page beside its archive, and fails only once all is written,
 //! when a reference check or the overlap check fails; it refuses sources that do not match their pins,
 //! or a missing viewer, before any work.
@@ -198,6 +198,12 @@ fn builds_a_release_and_its_run_report_from_the_kept_sources() {
     assert_eq!(report["failed"], json!([]));
     assert_eq!(report["overlap"]["percent"], index["checks"]["overlap"]["percent"]);
     assert_eq!(report["run"]["threads"], 2);
+    let zip = fs::metadata(release.join("part-data-2.0.0.zip")).unwrap().len();
+    assert_eq!(report["growth"]["archive_bytes"], zip);
+    let lookup = fs::metadata(dir.path().join("work/build/lookup.json")).unwrap().len();
+    assert_eq!(report["growth"]["lookup"]["raw"], lookup);
+    assert_eq!(report["growth"]["previous_archive_bytes"], Value::Null);
+    assert!(stdout.contains(&format!("lookup.json: {lookup} bytes, ")), "{stdout}");
     assert!(report["run"]["seconds"].as_f64().unwrap() > 0.0);
 }
 

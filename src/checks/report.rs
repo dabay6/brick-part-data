@@ -1,25 +1,32 @@
 //! The run report: what a build made and what failed, what its checks found, set against the release
-//! before, and how the run went (RUN-3). It is attached to the release beside the archive, not packed
-//! in it.
+//! before, how much the release grew, and how the run went (RUN-3, CHK-14). It is attached to the
+//! release beside the archive, not packed in it.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
+use std::io::Write;
 use std::path::Path;
 use std::time::Instant;
 
 use anyhow::{Context, Result};
+use flate2::Compression;
+use flate2::write::GzEncoder;
 use serde::{Deserialize, Serialize};
 
 use crate::checks::overlap::{self, Overlap};
 use crate::checks::results::{self, Coverage};
 use crate::connections::convert::{self as connections, NO_POINTS};
 use crate::grids::convert as grids;
+use crate::package::archive::file_name;
 use crate::package::changes::CHANGES_FILE;
 use crate::package::index::{INDEX_FILE, Previous};
+use crate::package::lookup::LOOKUP_FILE;
+use crate::package::version::Version;
 use crate::references::check::{self as references, REPORT_FILE as REFERENCES_FILE};
 use crate::shapes::convert as shapes;
 use crate::sources::pins::Pins;
 use crate::tables::catalog::CATALOG_FILE;
+use crate::tables::names::Item;
 use crate::tables::renames;
 
 /// The run report, inside the folder the archive is written into.
@@ -28,6 +35,13 @@ pub const REPORT_FILE: &str = "run-report.json";
 const LARGEST: usize = 10;
 /// The finest step between a shape's stored positions, in LDU: a shape with a coarser one is listed.
 const FINEST_STEP: f64 = 1.0 / 64.0;
+/// The brotli quality the lookup is measured at: the highest, as a server compressing a file once
+/// ahead of time uses.
+const BROTLI_QUALITY: u32 = 11;
+/// The brotli window, as a base-2 logarithm of bytes: the largest the format's usual mode allows.
+const BROTLI_WINDOW: u32 = 22;
+/// The buffer brotli compresses through, in bytes.
+const BROTLI_BUFFER: usize = 4096;
 
 /// The run report.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -67,8 +81,93 @@ pub struct RunReport {
     pub overlap: OverlapAgainst,
     /// The largest of the parts' files.
     pub largest: Vec<Largest>,
+    /// How much the release grew (CHK-14).
+    pub growth: Growth,
     /// How the run went.
     pub run: Run,
+}
+
+/// How much the release grew: the lookup's size, the archive's size and the wall time against the
+/// release before's, how many parts KND-1 newly converts and how many of those have connection
+/// points, and which printed parts are converted as their own shape (CHK-14).
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+pub struct Growth {
+    /// The lookup's size.
+    pub lookup: Sizes,
+    /// The archive's size, in bytes.
+    pub archive_bytes: u64,
+    /// The release before's archive's size, in bytes, when its files were given.
+    pub previous_archive_bytes: Option<u64>,
+    /// The release before's wall time, in seconds, when its run report was given and says it.
+    pub previous_seconds: Option<f64>,
+    /// The parts converted by each of KND-1's items, a part two items convert counted under the
+    /// first.
+    pub new_parts: BTreeMap<Item, NewParts>,
+    /// The printed parts converted as their own shape (KND-1 item 3), by name.
+    pub printed_only: Vec<String>,
+}
+
+/// A file's size, in bytes: as it is, with gzip at its best, and with brotli at its best.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+pub struct Sizes {
+    /// As it is.
+    pub raw: u64,
+    /// With gzip.
+    pub gzip: u64,
+    /// With brotli.
+    pub brotli: u64,
+}
+
+/// How many parts one of KND-1's items converts, and how many of them have connection points.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+pub struct NewParts {
+    /// The parts it converts.
+    pub parts: usize,
+    /// Those with connection points.
+    pub with_connections: usize,
+}
+
+/// What the release before measured: its archive's size and its wall time (CHK-14).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Before {
+    /// Its archive's size, in bytes.
+    pub archive_bytes: Option<u64>,
+    /// Its wall time, in seconds.
+    pub seconds: Option<f64>,
+}
+
+/// What the release before measured, from the folder its downloaded files are in, `assets`: the size
+/// of its archive, named for its version `version`, and the wall time its run report gives, if it
+/// gives one.
+///
+/// # Errors
+///
+/// Fails when the version is not one, or the archive or the run report cannot be read.
+pub fn before(assets: &Path, version: &str) -> Result<Before> {
+    let archive = assets.join(file_name(Version::parse(version)?));
+    let bytes = fs::metadata(&archive)
+        .with_context(|| format!("reading {}", archive.display()))?
+        .len();
+    let report: serde_json::Value = read(&assets.join(REPORT_FILE))?;
+    Ok(Before {
+        archive_bytes: Some(bytes),
+        seconds: report["run"]["seconds"].as_f64(),
+    })
+}
+
+/// The size of `bytes` as they are, with gzip and with brotli.
+fn sizes(bytes: &[u8]) -> Result<Sizes> {
+    let mut gzip = GzEncoder::new(Vec::new(), Compression::best());
+    gzip.write_all(bytes)?;
+    let gzip = gzip.finish()?;
+    let mut brotli = brotli::CompressorWriter::new(Vec::new(), BROTLI_BUFFER, BROTLI_QUALITY, BROTLI_WINDOW);
+    brotli.write_all(bytes)?;
+    let brotli = brotli.into_inner();
+    Ok(Sizes {
+        raw: u64::try_from(bytes.len())?,
+        gzip: u64::try_from(gzip.len())?,
+        brotli: u64::try_from(brotli.len())?,
+    })
 }
 
 /// The version of each source, from the pins.
@@ -234,13 +333,14 @@ struct FileView {
     file: String,
 }
 
-/// The run report of the build in `build`, from what each of its steps wrote there, set against the
-/// index of the release before, `previous`.
+/// The run report of the build in `build`, from what each of its steps wrote there and the archive it
+/// wrote at `archive`, set against the index of the release before, `previous`, and what that release
+/// measured, `before`.
 ///
 /// # Errors
 ///
-/// Fails when a file a step writes is missing or does not read.
-pub fn build(build: &Path, previous: Option<&Previous>, run: Run) -> Result<RunReport> {
+/// Fails when a file a step writes, or the archive, is missing or does not read.
+pub fn build(build: &Path, previous: Option<&Previous>, run: Run, archive: &Path, before: Before) -> Result<RunReport> {
     let index: IndexView = read(&build.join(INDEX_FILE))?;
     let sources = index.sources;
     let references: references::Report = read(&build.join(REFERENCES_FILE))?;
@@ -248,6 +348,11 @@ pub fn build(build: &Path, previous: Option<&Previous>, run: Run) -> Result<RunR
     let overlap = overlap::read(build)?;
     let tables: serde_json::Value = read(&build.join(renames::REPORT_FILE))?;
     let changes: serde_json::Value = read(&build.join(CHANGES_FILE))?;
+    let lookup = build.join(LOOKUP_FILE);
+    let lookup = sizes(&fs::read(&lookup).with_context(|| format!("reading {}", lookup.display()))?)?;
+    let archive_bytes = fs::metadata(archive)
+        .with_context(|| format!("reading {}", archive.display()))?
+        .len();
     let mut report = RunReport {
         version: index.version,
         previous: previous.map(|previous| previous.version.clone()),
@@ -287,6 +392,13 @@ pub fn build(build: &Path, previous: Option<&Previous>, run: Run) -> Result<RunR
             report: overlap,
         },
         largest: Vec::new(),
+        growth: Growth {
+            lookup,
+            archive_bytes,
+            previous_archive_bytes: before.archive_bytes,
+            previous_seconds: before.seconds,
+            ..Growth::default()
+        },
         run,
     };
     let files = count_parts(index.parts, &mut report);
@@ -337,10 +449,15 @@ fn count_parts(parts: Vec<PartView>, report: &mut RunReport) -> Vec<String> {
 }
 
 /// Reads into `report` what the shapes, grids and connections commands listed of each part: the
-/// coarser steps and dropped triangles, the suspect grids, and the points off their parts and the
-/// parts updated after the Shadow Library.
+/// coarser steps and dropped triangles, the suspect grids, the points off their parts and the parts
+/// updated after the Shadow Library, and the parts KND-1 converts, by item, with connection points or
+/// not.
 fn read_lists(build: &Path, report: &mut RunReport) -> Result<()> {
+    let mut converted_by: BTreeMap<String, Item> = BTreeMap::new();
     for part in listed(build, shapes::LIST_FILE)? {
+        if let Ok(item) = serde_json::from_value::<Item>(part["converted_by"].clone()) {
+            converted_by.insert(name(&part), item);
+        }
         let shape = &part["shape"];
         if let Some(step) = shape["step"].as_f64().filter(|step| *step > FINEST_STEP) {
             report.coarser_steps.insert(name(&part), step);
@@ -356,6 +473,9 @@ fn read_lists(build: &Path, report: &mut RunReport) -> Result<()> {
     }
     for part in listed(build, connections::LIST_FILE)? {
         let points = &part["connections"];
+        if let Some(item) = converted_by.get(&name(&part)).filter(|_| points.is_object()) {
+            report.growth.new_parts.entry(*item).or_default().with_connections += 1;
+        }
         for off in points["off_part"].as_array().into_iter().flatten() {
             report.points_off_part.push(OffPoint {
                 part: name(&part),
@@ -365,6 +485,12 @@ fn read_lists(build: &Path, report: &mut RunReport) -> Result<()> {
         }
         if let Some(update) = points["updated_after_shadow"].as_str() {
             report.updated_after_shadow.insert(name(&part), update.to_owned());
+        }
+    }
+    for (name, item) in converted_by {
+        report.growth.new_parts.entry(item).or_default().parts += 1;
+        if item == Item::PrintedOnly {
+            report.growth.printed_only.push(name);
         }
     }
     Ok(())
