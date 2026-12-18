@@ -7,8 +7,10 @@
 **Work item:** `2026-12-17-connection-points-missing-for-joints`. No issue.
 
 **Amends:** `docs/specs/2026-12-14-part-data-converter-design.md`: OUT-4 (a part's points are no longer
-only what the Shadow Library gives: PNT-2, JNT-3), PKG-2 (a new file in the archive, FIL-1), LIC-2 and
-LIC-3 (its license, FIL-5), RUN-2 (what fails the build: FIX-5, VER-1), RUN-3 (VER-3) and CHK-9 (VER-4). It relies on
+only what the Shadow Library gives: PNT-2, JNT-3; and the converter now says which finger and ball
+points pair, which OUT-4 left wholly to the reader: JNT-1, JNT-2), OUT-1c and PKG-4 (FIL-1a), PKG-2 (a new
+file in the archive, FIL-1), LIC-2 and LIC-3 (its license, FIL-5), RUN-2 (what fails the build: PNT-4,
+FIX-4, VER-1), RUN-3 (VER-3) and CHK-9 (VER-4). It relies on
 OUT-9 there and on FMT-2 of `docs/specs/2026-12-17-names-that-reach-a-shape-design.md`, which let a
 release add fields and files without a new format version. Where this spec and an earlier one disagree,
 this one wins; every other requirement of both stands.
@@ -112,7 +114,8 @@ as measured on 2026-12-18:
 - **PNT-2** Points the Shadow Library lacks are written by hand in a file committed to this repository,
   and added to the part's own when its connection points are gathered. Each entry names the part, gives
   one or more points as a connection file holds them, says in a line how the point was placed, and
-  records the SHA-256 of the part's own LDraw file. Owner's decision to include all of these parts:
+  records the source files the part is made from, as the files in `references/` do (CHK-2a). Owner's
+  decision to include all of these parts:
   - finger points: `44568`, `50337`, `51482`, `53923`, `65132`, `65133`, `95120`;
   - ball points: `100943`, `2578a`, `30395`, `32476`, `3779`, `41668`, `47297`, `47972`, `50922`,
     `51482`, `60176`, `61053`, `61054`, `62386`, `67695`, `67696`, `90605`, `90607`, `90608`, `90613`,
@@ -125,10 +128,9 @@ as measured on 2026-12-18:
   JNT-1 or JNT-2 with the parts it really joins. In the part's connection file it also has the field
   `added: true`, so a reader can tell it from the Shadow Library's.
 - **PNT-4** When the Shadow Library itself comes to give a part a point of that type, the entry is not
-  applied, and the run report lists it as no longer needed. When the part's own LDraw file has changed
-  since the entry was written, the entry is still applied, the run report lists it as stale, and the part
-  joins the review sample (CHK-9). An entry that names a part the build does not convert fails the build.
-  Session's call.
+  applied, and the run report lists it as no longer needed. When a source file the entry records has
+  changed, the entry is still applied, the run report lists it as stale, and the part joins the review
+  sample (CHK-9). An entry that names a part the build does not convert fails the build. Session's call.
 
 ### Which points make a joint
 
@@ -159,10 +161,12 @@ as measured on 2026-12-18:
   and the two are compared as solids. Owner's decision: stops are kept for each pair, not for each part.
 - **STP-2** A solid is the part's shape filled in on a grid of cubes of 0.125 LDU, as the solid grid is
   (OUT-5), but finer. How deep a place is inside a solid is its distance to the part's surface. The halves
-  **meet** when some place is more than 0.15 LDU deep in both at once. Owner's decision, on the trial's
-  figures: below 0.15 the drawn ball sticks in its socket, which it already overlaps slightly; above it
-  the halves begin to show inside each other. The build may use coarser solids or fewer steps to
-  find where a stop is near, as long as each published stop is the one STP-2 gives.
+  **meet** when some place is deeper than the allowance in both at once. The allowance is 0.15 LDU for a
+  hinge joint (owner's decision) and 0.25 LDU for a ball joint. The owner first chose 0.15 for both, and looked
+  at the ball's stops on screen; a closer measurement then showed that the drawn ball rubs its socket
+  at about 0.15, so it sticks or turns by chance there. From 0.2 up it turns, and its stops hardly change.
+  The build may use coarser solids or fewer steps to find where a stop is near, as long as each published
+  stop is the one this rule gives.
 - **STP-3** For a hinge joint, the two points' positions are put together with their y directions along
   the same line, and the **angle** is the turn about that line from the first half's x direction to the second's, by the
   right-hand rule about the first half's y direction, from 0 up to 360 degrees. The entry lists every
@@ -178,15 +182,22 @@ as measured on 2026-12-18:
 - **STP-5** For a ball joint, the halves start in line: the ball's `out` and the socket's `out` point the
   same way. The entry gives how far the ball can tilt from there before the halves meet, to the nearest
   whole degree, in 16 directions spaced evenly about the socket's `out`, so a reader can draw the limit as
-  a closed curve and take values between by straight interpolation. A ball may also turn about its own stem. The
-  tilt is worked out at two such turns a quarter apart, and the larger is kept, so that a stop never
-  holds back a ball that could go on. Turning about the stem has no stop. Session's call on the form.
+  a closed curve and take values between by straight interpolation. A ball may also turn about its own stem,
+  and where its part then lies can change the stop. The tilt is worked out at two such turns a quarter
+  apart, and the larger is kept: at the other turn the halves may then show slightly inside each other, which
+  is chosen over holding back a ball that could go on. For `14417` in `14418` the two differ by 4 degrees at
+  most. Turning about the stem has no stop. Session's call on the form.
 - **STP-5a** Directions about the socket's `out` are measured from a reference direction the entry gives, so
   a reader needs no rule of its own to place them.
-- **STP-6** A joint is **not worked out**, with a reason from a fixed list, when a direction is
-  missing (`no-direction`) or when the halves meet at every angle, or a ball meets its socket before it
-  tilts 5 degrees either way (`blocked`). Such a pair is listed with its reason and no stops. A reader
-  treats it as free.
+- **STP-6** A joint is **not worked out**, with a reason from a fixed list, when:
+  - a ball point has no `out` (`no-direction`);
+  - a half has no solid to trust (`no-solid`): its solid grid is missing or suspect (OUT-5a, OUT-8), or its
+    solid in STP-2 fills less than half the space its solid grid does. A drawn shape with a gap fills in
+    hollow, and a hollow half would meet nothing and seem to turn freely;
+  - the halves meet at every angle, no free range is left after STP-4, or a ball meets its socket before it
+    tilts 5 degrees in any direction (`blocked`).
+
+  Such a pair is listed with its reason and no stops. A reader treats it as free.
 
 ### What a release holds
 
@@ -196,6 +207,8 @@ as measured on 2026-12-18:
   are none (STP-6). A pair of points that makes no joint is not listed. The halves are ordered the same
   way in every entry: the finger-first or ball half first, and in a JNT-1 item 2 joint the single finger
   first. Session's call.
+- **FIL-1a** A later build reads this file from the release before (VER-3), so its names and their meaning
+  are kept as OUT-1c keeps the index's. The change list counts the joints added, removed and changed.
 - **FIL-2** A hinge joint with no stop has the one range 0 to 360, so "turns freely" and "not worked
   out" look different.
 - **FIL-3** Parts are named as `index.json` names them. A design's own name for a part is looked up in
@@ -206,7 +219,8 @@ as measured on 2026-12-18:
 - **FIL-5** `joints/` is under CC BY-SA 4.0, since a joint is made from the Shadow Library's points, and
   the credits and the readme say so. The hand-written files in this repository (PNT-2, FIX-1) are offered
   under the same license. Session's call.
-- **FIL-6** The release's readme says: what a joint entry holds and how to apply it; that a pair not
+- **FIL-6** The release's readme says: what a joint entry holds and how to apply it; which finger and ball points pair (JNT-1, JNT-2),
+  and that the reader still pairs every other kind itself; that a pair not
   listed, or not worked out, has no known stop and turns freely; that a joint a design places outside
   every free range is not to be moved or refused, only left without a stop; that stops cover the joint's
   own two halves and nothing else nearby; that they come from drawn shapes, not from real parts; that a
@@ -216,20 +230,19 @@ as measured on 2026-12-18:
 
 - **FIX-1** A file committed to this repository corrects what the build works out: for a pair of points,
   its free ranges or tilts, or that it has none to give; for a ball point, its `out`. Each entry has a
-  reason. Owner's decision that there is such a table. It starts empty, or with only what the first
-  build shows it needs.
+  reason, and names a point by its part, type and position, not by its place in a list, which can move.
+  Owner's decision that there is such a table. It starts empty, or with only what the first build shows
+  it needs.
 - **FIX-2** A correction replaces the worked-out value, and the joint's entry says it was set by hand.
-- **FIX-3** Each correction records the content checksums (OUT-2a) of both parts' shapes. When one has
-  changed, the correction still applies, and the run report lists it as stale.
-- **FIX-4** When the build now works out the same value itself, the run report lists the correction as no
-  longer needed.
-- **FIX-5** A correction that names a part or a point the build does not have fails the build.
+- **FIX-3** Corrections follow the one upkeep rule PNT-4 has: each records the source files of its parts, and
+  one whose files have changed still applies and is listed as stale.
+- **FIX-4** A correction that names a part or a point the build does not have fails the build.
 
 ### Checks
 
 - **VER-1** The build fails when one of these is wrong: `3938` on `3937` has the free range 0 to 90
   degrees, exactly; `4275b` with `4276b` turns 108 degrees each way from lying flat, give or take 2;
-  `14417` in `14418` tilts 97 degrees up and down and 38 from side to side, give or take 3. The
+  `14417` in `14418` tilts 99 degrees up and down and 38 from side to side, give or take 3. The
   first is the owner's. The others are the trial's figures, which the owner looked at on screen and called
   close enough.
 - **VER-2** Tests hold: a mirrored finger point kept, one with `mirror` `none` dropped, and one that
@@ -237,19 +250,22 @@ as measured on 2026-12-18:
   range across 360; an end rounded to a right angle, and one 4 degrees away that is not; a correction
   replacing a value; and an entry of PNT-2 giving way to the Shadow Library.
 - **VER-3** The run report gives: how many joints of each kind have stops, turn freely, or are not worked
-  out, by reason; the stale and unneeded entries of PNT-4, FIX-3 and FIX-4; the size of `joints.json` as it
+  out, by reason; the stale and unneeded entries of PNT-4 and FIX-3; the size of `joints.json` as it
   is and with gzip; the time this step took; and the joints whose stops changed by more than 5 degrees
   since the release before.
 - **VER-4** The review page's sample (CHK-9) takes every part given a point by hand in this work the first
   time, and up to 20 joints picked at random with the version as the seed, each drawn at its stops. The
   three pairs of VER-1 are always drawn.
 - **VER-5** The files are the same on every build from the same sources (REP-1).
-- **VER-6** Working out the stops takes at most 60 minutes on GitHub's standard runner, which leaves the
-  build well inside its 180-minute limit, and stays within its memory. Release 2.0.0's whole build took
-  3 minutes there. The trial's code took about a tenth of a second on 12 threads for one angle of one
-  pair, far too slow for every pair, so the builder measures this step on the runner early, before building
-  what depends on it. If it cannot fit, the owner decides which joints to leave out; accuracy is
-  not traded for it.
+- **VER-6** Working out the stops takes at most 60 minutes on GitHub's standard runner (4 threads), which
+  leaves the build well inside its 180-minute limit, and stays within its memory. Release 2.0.0's whole build
+  took 3 minutes there. A trial at the full detail of STP-2, trying every degree for hinges and every second
+  degree for balls, took about 1 second of one thread for a hinge pair, 6 for a ball pair and 2 to fill in
+  a part, on a laptop. It tested only each solid's outermost places deeper than the allowance, and
+  stopped at the first that met. For every pair that is about 5 hours of one thread, or 75 minutes on four,
+  before any searching for an end in fewer steps. The builder measures the step on the runner before
+  building what depends on it. If it cannot fit, the owner decides which joints to leave out;
+  accuracy is not traded for it.
 
 ## Alternatives considered
 
@@ -263,14 +279,18 @@ as measured on 2026-12-18:
   each library update adds more. The owner chose the build, with a table for corrections.
 - **The reader compares the solid grids while turning.** The grids of a release are 1 LDU cubes, made to
   be compared at quarter turns. They are too coarse to place a stop, and every reader would do the work again.
-- **An allowance of 0.3, 0.5 or 1.0 LDU.** Compared on a throwaway page. At 1.0 the hinge brick's top
-  goes to 104 degrees and visibly into the base; at 0.3 it turns from -4 to 93. At 0.1 the ball sticks at
-  5 degrees. Measured figures, before rounding:
+- **The reader pairs the points itself,** as OUT-4 had it and as the converter spec's alternatives argue
+  against a second copy of its matching. Stops for a pair cannot be worked out without knowing the pairs, so
+  the converter decides them for these two kinds only, and the readme states the rules (FIL-6).
+- **An allowance of 0.3, 0.5 or 1.0 LDU for hinges.** Compared on a throwaway page. At 1.0 the hinge brick's top
+  goes to 104 degrees and visibly into the base; at 0.3 it turns from -4 to 93. Measured figures, before
+  rounding. The ball's at 0.15 came out by chance (STP-2); measured again it stuck at 14 degrees, and at 0.25
+  it gives 99 and 38:
 
   | Allowance (LDU) | `3938` on `3937` | `4275b` with `4276b` | `14417` in `14418`, up and down | side to side |
   |---|---|---|---|---|
   | 0.1 | -1 to 91 | 103 each way | 5 each way | 5 each way |
-  | 0.15 (chosen) | -2 to 92 | 108 each way | 97 each way | 38 each way |
+  | 0.15 (chosen for hinges) | -2 to 92 | 108 each way | 97 each way | 38 each way |
   | 0.3 | -4 to 93 | 113 each way | 99 each way | 39 each way |
 - **No rounding to right angles.** Rejected by the owner, who wants the hinge brick to stop at exactly 0 and 90.
 - **Stops inside each part's connection file.** Rejected: a stop belongs to two parts, so it would be
@@ -281,7 +301,7 @@ as measured on 2026-12-18:
 - **A wrong stop is published and nobody sees it.** LDraw shapes are drawings, and real parts bend. VER-1
   holds three known pairs, VER-4 draws a sample each release, VER-3 lists what changed, and FIX-1
   mends a pair. The readme says the stops come from drawn shapes.
-- **The allowance suits three pairs and not others.** A pair whose drawn halves overlap more than 0.15 LDU
+- **The allowances suit three pairs and not others.** A pair whose drawn halves overlap by more than that
   everywhere comes out as `blocked`, which a reader treats as free, so the failure is a missing stop and
   not a stuck joint. VER-3 counts them. A large share is a finding for the owner before the release.
 - **Rounding hides a real stop at 92 degrees.** The error is at most 3 degrees, and FIX-1 can set the
@@ -291,7 +311,8 @@ as measured on 2026-12-18:
   any that do not lie on their part.
 - **A point placed by hand is wrong.** Each is on the review page the first time (VER-4), and CHK-4 covers it
   as any other.
-- **The list of pairs grows faster than the parts do,** since it multiplies. VER-3 gives the file's size and the
+- **The list of pairs grows faster than the parts do,** since it multiplies. With made-up
+  entries for today's pairs the file is about 420 KB, 105 KB with gzip. VER-3 gives its size and the
   step's time, and VER-6 sets the limit.
 - **Pairs no one would build** are worked out too, such as a hat meant for one figure on another's head.
   They cost time and space but mislead no one.
@@ -300,8 +321,9 @@ as measured on 2026-12-18:
 
 ## Left to the builder
 
-- **Two plans, in this order** (session's call): the missing points (PNT-1 to PNT-4, and the parts of
-  VER-2 to VER-4 that cover them), which can be released alone; then the joints and stops, stacked on it.
+- **Three plans, in this order** (session's call), each stacked on the one before and able to be released
+  without the next: the missing points (PNT-1 to PNT-4); hinge joints, with the file, the corrections and the
+  checks; then ball joints (JNT-2, JNT-3, STP-5). Each brings the parts of VER-1 to VER-4 that cover it.
 - The names and layout of the two hand-written files, and the key names inside `joints.json`.
 - How `out` is worked out (JNT-3), as long as `14417` and `14418` come out right and a ball with two
   stems gets none.
