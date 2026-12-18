@@ -8,6 +8,7 @@ use std::path::Path;
 
 use anyhow::{Context, Result};
 
+use crate::grids::fill::SUSPECT_PERCENT;
 use crate::ldraw::file::Header;
 use crate::ldraw::library::Library;
 use crate::ldraw::resolve::{Credits, license_names};
@@ -152,8 +153,9 @@ pub fn credits(pins: &Pins, authors: &Credits) -> String {
     text
 }
 
-/// The readme: what is where in the release, which license covers each file and folder, and how a
-/// reader treats the format version (PKG-2).
+/// The readme: what is where in the release, which license covers each file and folder, how a reader
+/// treats the format version and the fields it does not know, and what a suspect grid is, with the
+/// threshold this release used (PKG-2, OUT-8, OUT-9, OUT-10).
 #[must_use]
 pub fn readme(version: Version) -> String {
     format!(
@@ -163,13 +165,14 @@ Brick part shapes, connection points and solid grids, converted from openly lice
 by brick-part-data, https://github.com/dabay6/brick-part-data. Lengths are in LDraw units (LDU): 1
 LDU is 0.4 mm. Every part's files are named by its LDraw file name without `.dat`, in lower case.
 
-This is format version {FORMAT_VERSION}. A reader refuses an index whose `format_version` it does
-not know.
+This is format version {FORMAT_VERSION}. A reader ignores fields it does not know, in the index and
+in every other JSON file of the release, and refuses only a `format_version` it does not know.
 
 ## What is where
 
 - `index.json`: the format version, what the build came from, and every part with its description,
-  its authors and licenses, each of its files with their checksums, and why it lacks any.
+  its authors and licenses, each of its files with their checksums, whether its grid is suspect, and
+  why it lacks any.
 - `shapes/<part>.glb`: each part's shape, a GLB that uses `EXT_meshopt_compression` and
   `KHR_mesh_quantization`.
 - `connections/<part>.json`: each part's connection points, in the part's coordinates.
@@ -182,6 +185,14 @@ not know.
 - `changes.json`: what changed since the release before.
 - `CREDITS.md`: the sources, their licenses, and every author.
 - `licenses/`: the license texts.
+
+## Suspect grids
+
+Where `index.json` lists a part's grid, `suspect` is `true` when the grid's solid cubes fill less
+than {SUSPECT_PERCENT}% of the grid's own box, the box that fits tightly around them, and `false`
+otherwise. `true` is often right for a thin or open part, but it can also mean that a gap in the
+part's surface let the fill in or took the part away. `false` means only that this test did not
+trip, not that the grid is right: a hollow grid with thick enough walls passes it.
 
 ## Licenses
 

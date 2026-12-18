@@ -1,11 +1,13 @@
 //! LIC-2, LIC-3 and LIC-4: the credits name each source with its version, link and license and the
 //! files each license covers, list every author of every LDraw file used, and carry the trademark
-//! statement; the license texts come from the sources; the readme says what is where.
+//! statement; the license texts come from the sources; the readme says what is where, how a reader
+//! treats fields it does not know, and what a suspect grid is (PKG-2, OUT-8, OUT-9, OUT-10).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
 
+use brick_part_data::checks::results::Checks;
 use brick_part_data::ldraw::library::Library;
 use brick_part_data::package::credits;
 use brick_part_data::package::index::{Build, Index, IndexPart};
@@ -65,6 +67,7 @@ fn index() -> Index {
         version: "1.0.0".to_owned(),
         build: Build::of_this_program(),
         sources: pins(),
+        checks: Checks::default(),
         parts: vec![
             part(
                 "3001",
@@ -153,7 +156,12 @@ fn the_readme_says_what_is_where_and_which_license_covers_it() {
     let readme = fs::read_to_string(dir.path().join("README.md")).unwrap();
     for expected in [
         "# Part data 1.2.3\n",
-        "This is format version 1. A reader refuses an index whose `format_version` it does\nnot know.",
+        "This is format version 1. A reader ignores fields it does not know, in the index and\n\
+         in every other JSON file of the release, and refuses only a `format_version` it does not know.",
+        "each of its files with their checksums, whether its grid is suspect, and\n  why it lacks any.",
+        "## Suspect grids\n",
+        "`suspect` is `true` when the grid's solid cubes fill less\nthan 2% of the grid's own box",
+        "`false` means only that this test did not\ntrip, not that the grid is right",
         "- `shapes/<part>.glb`:",
         "- `connections/`: CC BY-SA 4.0",
         "- `catalog.json`: data sourced from Rebrickable",

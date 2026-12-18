@@ -1,7 +1,7 @@
-//! PKG-1, PKG-2, PKG-4, RUN-1 and REP-2 from the command line: the package command writes a build's
-//! index, color table, change list, credits, readme and license texts, packs them with every part's
-//! files into one archive beside its `SHA256SUMS`, and gives the same content checksums whatever the
-//! thread count.
+//! PKG-1, PKG-2, PKG-4, OUT-8, RUN-1 and REP-2 from the command line: the package command writes a
+//! build's index, color table, change list, credits, readme and license texts, packs them with every
+//! part's files into one archive beside its `SHA256SUMS`, marks in the index the grids the grids
+//! command found suspect, and gives the same content checksums whatever the thread count.
 
 use std::collections::BTreeSet;
 use std::fs::{self, File};
@@ -19,6 +19,8 @@ mod common;
 use common::{write_files, write_gz};
 
 const IDENTITY: &str = "1 0 0 0 1 0 0 0 1";
+/// The committed limits. This build checks none of the set models, so its share stays under any limit.
+const LIMITS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/limits.json");
 
 /// The faces of a closed box from `low` to `high`, as LDraw quads.
 fn cuboid(low: [i32; 3], high: [i32; 3]) -> String {
@@ -123,9 +125,10 @@ fn command(dir: &Path, threads: &str, args: &[&str]) -> Output {
         .unwrap()
 }
 
-/// Runs the shapes, connections, grids and tables commands into `out`, on `threads` threads.
+/// Runs the shapes, connections, grids, tables and overlap commands into `out`, on `threads`
+/// threads. The pins name set models this folder does not keep, so the overlap check reads none.
 fn build(dir: &Path, out: &str, threads: &str) {
-    let steps: [&[&str]; 4] = [
+    let steps: [&[&str]; 5] = [
         &["shapes", "--ldraw", "ldraw", "--out", out],
         &[
             "connections",
@@ -149,6 +152,17 @@ fn build(dir: &Path, out: &str, threads: &str) {
             &format!("{out}/shapes.json"),
             "--out",
             out,
+        ],
+        &[
+            "overlap",
+            "--build",
+            out,
+            "--models",
+            "models",
+            "--pins",
+            "pins.json",
+            "--limits",
+            LIMITS,
         ],
     ];
     for args in steps {
@@ -227,6 +241,11 @@ fn packs_a_build_into_one_archive_beside_its_checksum() {
     assert_eq!(index["format_version"], 1);
     assert_eq!(index["version"], "1.0.0");
     assert_eq!(index["parts"][0]["credits"], json!({ "CC BY 4.0": ["Alice", "Dave"] }));
+    assert_eq!(
+        index["checks"],
+        json!({ "overlap": { "percent": 0.0, "checked": 0, "overlapping": [] },
+                "coverage": { "percent": 100.0, "reached": 1, "parts": 1 } })
+    );
     assert_eq!(
         index["parts"][1]["missing"],
         json!({ "connections": "the Shadow Library gives it no connection points" })
@@ -322,6 +341,49 @@ fn lists_what_changed_and_refuses_a_version_out_of_order() {
         json(&dir.path().join("next/changes.json")),
         json!({ "previous": "1.0.0", "added": ["3005"], "removed": [], "renamed": [],
                 "changed": [ { "name": "3004", "outputs": ["shape", "grid"] } ], "dropped_renames": [] })
+    );
+}
+
+#[test]
+fn marks_in_the_index_the_grids_the_grids_command_found_suspect() {
+    let dir = tempfile::tempdir().unwrap();
+    sources(dir.path());
+    // Two small boxes far apart: their solid cubes fill less than 2% of the grid's box.
+    let apart = cuboid([0, 0, 0], [4, 4, 4]) + &cuboid([500, 0, 0], [504, 4, 4]);
+    write_files(
+        dir.path(),
+        &[(
+            "ldraw/parts/3005.dat",
+            &part("Brick  1 x  1", "Bob", "CC BY 4.0", &apart),
+        )],
+    );
+    build(dir.path(), "out", "4");
+    let output = package(dir.path(), "out", "1.0.0", &[]);
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    let marks = |file: &str| {
+        json(&dir.path().join("out").join(file))["parts"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|part| (part["name"].clone(), part["grid"]["suspect"].clone()))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        marks("index.json"),
+        [
+            (json!("3003"), json!(false)),
+            (json!("3004"), json!(false)),
+            (json!("3005"), json!(true)),
+        ]
+    );
+    assert_eq!(
+        marks("grids.json"),
+        [
+            (json!("3003"), Value::Null),
+            (json!("3004"), Value::Null),
+            (json!("3005"), json!(true)),
+        ],
+        "the grids list leaves the mark out when it is false; the index writes it always"
     );
 }
 

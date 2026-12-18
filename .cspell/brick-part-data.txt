@@ -1,8 +1,10 @@
+arseny
 autotests
 calicense
 ccal
 checksummed
 clippy
+connhole
 corz
 cyli
 dabay
@@ -10,10 +12,12 @@ dedup
 descr
 eprintln
 flate
+gltf
 hexdigit
 idents
 invertnext
 jessiman
+kapoulkine
 ldcad
 ldconfig
 ldraw
@@ -21,6 +25,8 @@ mapfile
 melkert
 meshopt
 meshoptimizer
+metalness
+nofile
 pearlescent
 powi
 println
@@ -30,6 +36,9 @@ rrggbb
 rustc
 rustup
 serde
+subarray
+submodel
+submodels
 usize
 vfraction
 writeln

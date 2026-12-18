@@ -120,7 +120,7 @@ fn part_files(index: &Index, folder: &str) -> Option<Vec<String>> {
     let output: fn(&IndexPart) -> Option<&OutputFile> = match folder {
         SHAPES_FOLDER => |part| part.shape.as_ref(),
         CONNECTIONS_FOLDER => |part| part.connections.as_ref(),
-        GRIDS_FOLDER => |part| part.grid.as_ref(),
+        GRIDS_FOLDER => |part| part.grid.as_ref().map(|grid| &grid.file),
         _ => return None,
     };
     let mut names: Vec<String> = index

@@ -593,3 +593,63 @@ spec turns those spikes into a tool that can be kept.
   by CHK-7, starting from the 13 the overlap spike used where they are still published.
 - How the reference meshes and points for CHK-2 and CHK-5 are stored in the repository, with the
   credits their LDraw files need.
+
+## Amendments
+
+### 2026-12-16: Suspect grids marked in the index
+
+Release 1.0.0 published 85 suspect grids (OUT-5a). The owner reviewed the 20 in its review sample,
+and none was shown to be wrong: hoses, a spring and other flexible parts are thin; railway track
+pieces, an animal and a fabric piece are thin or open; two assemblies have parts that barely touch;
+and the rest looked right. One, the open staircase 6169, shows a gap between its top two steps that
+the owner is checking against another LDraw viewer; the grid itself matches LDraw's file for it.
+The other 65 suspect grids are unreviewed. Fixing any grid is outside this amendment: what it
+changes is that a reader can find them. Today only the run report says which grids are suspect,
+and the run report is not in the archive (PKG-2). A reader holding only the archive could work it
+out only by opening every grid and knowing OUT-5a's rule, so in practice it cannot find the suspect
+grids, and cannot choose to trust them less.
+
+Alternatives weighed:
+
+- **Put the run report, or its list of suspect grids, in the archive.** A reader would join a
+  second file to the index for one fact about each grid; the index already holds each grid's other
+  facts, so the mark belongs there.
+- **Withhold suspect grids, as empty ones are.** The review found them right, so a reader would lose
+  good grids.
+- **A new format version, release 2.0.0.** Needed only if a reader would read the new index wrongly
+  (OUT-1). An added field is read wrongly by no reader; a reader that refuses unknown fields stops
+  instead. OUT-9 keeps format 1 on that ground. The owner confirmed that nothing reads the releases
+  yet, the application's use of them still being decided, so no reader written for 1.0.0 can
+  break.
+
+- **OUT-8** The index marks each published grid as suspect or not. Where the index lists a part's
+  grid (its file and checksums, OUT-2), it also holds `suspect`, written always: `true` when the
+  grid is suspect under OUT-5a and `false` otherwise. A part with no grid has nothing to mark, as
+  before. The index and the run report's list of suspect grids (RUN-3) come from the same test of
+  each grid, made once when the grid is filled, so they name the same parts. The review sample still
+  takes suspect grids (CHK-9). OUT-5a's bounding box is the grid's own box, which fits tightly
+  around its solid cubes. The archive's readme says what the field means, with the threshold this
+  release used: `true` means the grid's solid cubes fill less than 2% of the grid's own box; that
+  is often right for a thin or open part, but can also mean a gap in the part's surface let the
+  fill in or took the part away. `false` means only that this test did not trip, not that the grid
+  is right: a hollow grid with thick enough walls passes it.
+- **OUT-9** Marking suspect grids does not change the format version (OUT-1). The field is added,
+  and no field a reader already reads changes name or meaning, so a reader that ignores fields it
+  does not know reads the new index as it read 1.0.0's; the converter's own reader of the release
+  before (RUN-4) is one. A reader that refuses an unknown field fails openly instead of reading the
+  files wrongly, so the field is no format change under OUT-1's test. From the first release with
+  the field, the archive's readme states the rule: a reader ignores fields it does not know, in the
+  index and in every other JSON file of the release, and refuses only a `format_version` it does not
+  know. 1.0.0's readme did not say it, so a reader written for 1.0.0 that refuses unknown fields
+  must change before it reads that release. While OUT-5a's rule stays as it is, `suspect` depends
+  only on the grid's content, so it changes only when the grid's content checksum (OUT-2a) does,
+  and the change list (PKG-4) lists no part as changed for the field alone. The release's version follows PKG-3: 1.0.1 when only the
+  converter changed since 1.0.0, a new MINOR when the pins changed too.
+- **OUT-10** OUT-5a's 2% is part of what `suspect` means. A change to it changes which grids are
+  marked, not how any file is read, so it needs no new format version (OUT-1). It is made only by an
+  amendment that says so. The change list does not show the marks it flips, since no content
+  checksum changes, so the amendment names the release that brings it, and that release's readme
+  states the new threshold.
+
+Risk added to "Solid grids that are wrong without failing": a reader may take `suspect: false` as
+proof that a grid is right. The readme says it is not (OUT-8).

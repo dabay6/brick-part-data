@@ -1,8 +1,10 @@
-//! RUN-6 and SRC-7: every workflow grants nothing by default, each job names its permissions, only
-//! the jobs that make or delete a sources release may write with the job's own token, and no command
-//! has a workflow value pasted into it. Every action is pinned to a full commit, its version in a
-//! comment beside it. The pins pull request is pushed and opened with the pins App's token, which only
-//! the two jobs that name the `pins` environment make, and it starts no workflow by hand.
+//! RUN-4 to RUN-7 and SRC-7: every workflow grants nothing by default, each job names its permissions,
+//! only the jobs that make or delete a release may write with the job's own token, and no command has a
+//! workflow value pasted into it. Every action is pinned to a full commit, its version in a comment beside it.
+//! A build is started by hand with the version alone, one at a time, on a standard hosted runner, and
+//! its draft release is made only after it, with every asset. The pins pull request is pushed and
+//! opened with the pins App's token, which only the two jobs that name the `pins` environment make,
+//! and it starts no workflow by hand.
 
 use std::fs;
 use std::path::Path;
@@ -11,7 +13,11 @@ use yaml_rust2::{Yaml, YamlLoader};
 
 /// The jobs allowed to write with the job's own token, as (workflow file, job). The `pull-request`
 /// job writes through the pins App instead, which [`APP_JOBS`] and its tests guard.
-const WRITERS: [(&str, &str); 2] = [("sources.yml", "release"), ("sources-closed.yml", "remove")];
+const WRITERS: [(&str, &str); 3] = [
+    ("build.yml", "release"),
+    ("sources.yml", "release"),
+    ("sources-closed.yml", "remove"),
+];
 
 /// The environment holding the pins App's client ID and private key.
 const APP_ENVIRONMENT: &str = "pins";
@@ -51,6 +57,13 @@ fn makes_the_app_token(step: &Yaml) -> bool {
         .is_some_and(|uses| uses.starts_with(APP_TOKEN_ACTION))
 }
 
+fn workflow(name: &str) -> Yaml {
+    workflows()
+        .into_iter()
+        .find(|(found, _)| found == name)
+        .map_or_else(|| panic!("no workflow {name}"), |(_, workflow)| workflow)
+}
+
 fn jobs(workflow: &Yaml) -> Vec<(String, &Yaml)> {
     workflow["jobs"]
         .as_hash()
@@ -63,7 +76,63 @@ fn jobs(workflow: &Yaml) -> Vec<(String, &Yaml)> {
 #[test]
 fn the_workflows_exist() {
     let names: Vec<String> = workflows().into_iter().map(|(name, _)| name).collect();
-    assert_eq!(names, ["ci.yml", "sources-closed.yml", "sources.yml"]);
+    assert_eq!(names, ["build.yml", "ci.yml", "sources-closed.yml", "sources.yml"]);
+}
+
+#[test]
+fn a_build_is_started_by_hand_with_the_version_alone() {
+    let build = workflow("build.yml");
+    let triggers: Vec<&str> = build["on"]
+        .as_hash()
+        .unwrap()
+        .keys()
+        .map(|key| key.as_str().unwrap())
+        .collect();
+    assert_eq!(triggers, ["workflow_dispatch"]);
+    let inputs: Vec<&str> = build["on"]["workflow_dispatch"]["inputs"]
+        .as_hash()
+        .unwrap()
+        .keys()
+        .map(|key| key.as_str().unwrap())
+        .collect();
+    assert_eq!(inputs, ["version"]);
+}
+
+#[test]
+fn one_build_runs_at_a_time_and_one_more_waits() {
+    let build = workflow("build.yml");
+    assert_eq!(build["concurrency"]["group"].as_str(), Some("build"));
+    assert_eq!(build["concurrency"]["cancel-in-progress"].as_bool(), Some(false));
+}
+
+#[test]
+fn every_build_job_runs_on_a_standard_hosted_linux_runner() {
+    let build = workflow("build.yml");
+    for (job_name, job) in jobs(&build) {
+        assert_eq!(job["runs-on"].as_str(), Some("ubuntu-24.04"), "job {job_name}");
+    }
+}
+
+#[test]
+fn the_draft_release_is_made_after_the_build_with_every_asset() {
+    let build = workflow("build.yml");
+    let release = &build["jobs"]["release"];
+    assert_eq!(release["needs"].as_str(), Some("build"));
+    let commands: String = release["steps"]
+        .as_vec()
+        .unwrap()
+        .iter()
+        .filter_map(|step| step["run"].as_str())
+        .collect();
+    assert!(commands.contains("gh release create \"v$VERSION\" --draft"));
+    for asset in [
+        "\"part-data-$VERSION.zip\"",
+        "SHA256SUMS",
+        "run-report.json",
+        "review.html",
+    ] {
+        assert!(commands.contains(asset), "the draft does not hold {asset}");
+    }
 }
 
 #[test]

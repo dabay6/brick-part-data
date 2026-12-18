@@ -1,6 +1,7 @@
 //! The index: the format version, what the build came from, and every converted part with its
-//! description, its credits, each of its files with their checksums, and why it lacks any output
-//! (OUT-1, OUT-1a, OUT-1c, OUT-2).
+//! description, its credits, each of its files with their checksums, whether its grid is suspect, and
+//! why it lacks any output, and the check results a later build compares against (OUT-1, OUT-1a,
+//! OUT-1b, OUT-1c, OUT-2, OUT-8).
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -9,6 +10,7 @@ use std::path::Path;
 use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 
+use crate::checks::results::Checks;
 use crate::connections::convert as connections;
 use crate::grids::convert as grids;
 use crate::ldraw::resolve::Credits;
@@ -33,6 +35,8 @@ pub struct Index {
     pub build: Build,
     /// Each source's version and checksums, as the pins file gives them (OUT-1a).
     pub sources: Pins,
+    /// The check results a later build compares against (OUT-1b).
+    pub checks: Checks,
     /// Every converted part, by name.
     pub parts: Vec<IndexPart>,
 }
@@ -89,7 +93,7 @@ pub struct IndexPart {
     pub connections: Option<OutputFile>,
     /// Its solid grid, when it has one.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub grid: Option<OutputFile>,
+    pub grid: Option<GridOutput>,
     /// Why it lacks an output, by the output's name: `shape`, `connections` or `grid`.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub missing: BTreeMap<String, String>,
@@ -106,6 +110,18 @@ pub struct OutputFile {
     pub content_sha256: String,
 }
 
+/// A part's solid grid: its file, and whether the grid is suspect (OUT-8).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GridOutput {
+    /// Its file, with its checksums.
+    #[serde(flatten)]
+    pub file: OutputFile,
+    /// Whether the grid is suspect (OUT-5a). The index writes it always; the grids list, which it is
+    /// read from, leaves it out when it is false.
+    #[serde(default)]
+    pub suspect: bool,
+}
+
 /// A part as the `shapes`, `connections` and `grids` commands list it: only what the index takes.
 #[derive(Deserialize)]
 struct Listed {
@@ -118,7 +134,7 @@ struct Listed {
     category: String,
     shape: Option<ListedShape>,
     connections: Option<OutputFile>,
-    grid: Option<OutputFile>,
+    grid: Option<GridOutput>,
     missing: Option<String>,
 }
 
@@ -135,12 +151,12 @@ struct List {
 }
 
 /// Builds the index from the lists the `shapes`, `connections` and `grids` commands wrote in
-/// `build`, for release `version` of the sources `pins`.
+/// `build`, for release `version` of the sources `pins`, with the build's check results.
 ///
 /// # Errors
 ///
 /// Fails when a list is missing or does not read, or when the three do not list the same parts.
-pub fn build(build: &Path, version: Version, pins: &Pins) -> Result<Index> {
+pub fn build(build: &Path, version: Version, pins: &Pins, checks: Checks) -> Result<Index> {
     let shape_list = read_list(build, shapes::LIST_FILE)?;
     let mut connection_list = read_list(build, connections::LIST_FILE)?;
     let mut grid_list = read_list(build, grids::LIST_FILE)?;
@@ -188,6 +204,7 @@ pub fn build(build: &Path, version: Version, pins: &Pins) -> Result<Index> {
         version: version.to_string(),
         build: Build::of_this_program(),
         sources: pins.clone(),
+        checks,
         parts,
     })
 }
@@ -214,6 +231,8 @@ pub struct Previous {
     pub version: String,
     /// Its sources, as its pins file gave them.
     pub sources: serde_json::Value,
+    /// Its check results (OUT-1b).
+    pub checks: Checks,
     /// Its parts.
     pub parts: Vec<PreviousPart>,
 }

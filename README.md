@@ -3,12 +3,14 @@
 Converts openly licensed brick part libraries into files a web page can draw and fit together:
 each part's shape, its connection points, and its solid form.
 
-The converter is being built. So far it keeps an exact copy of every source it reads, converts
+The converter keeps an exact copy of every source it reads, converts
 LDraw's plain parts and plain assemblies into GLB shapes, each checked against the LDraw files it
 came from, gathers their connection points from the LDCad Shadow Library, fills each shape into a
 solid grid for telling when parts overlap, writes the tables that lead renamed parts and
-Rebrickable's part and color numbers to them, and packages it all as a release. From an unpacked
-LDraw library, all parts, or one:
+Rebrickable's part and color numbers to them, packages it all as a release, checks a build against
+references committed in `references/` and its solid grids on real set models, builds a whole
+release in one run, with a report of it, and makes each release on GitHub as a draft for the owner to
+publish. From an unpacked LDraw library, all parts, or one:
 
 ```sh
 cargo run --release -- shapes --ldraw <library>/ldraw --out <folder>
@@ -60,8 +62,8 @@ a printed part's plain part where it needs to, or none, and each of its color nu
 color. `<folder>/tables.json` lists the files left out of the renames and the carried renames
 dropped, each with the reason.
 
-From the folder those four commands wrote into, the unpacked LDraw library and Shadow Library, the
-pins file, and the release's version:
+From the folder those four commands and the `overlap` command below wrote into, the unpacked LDraw
+library and Shadow Library, the pins file, and the release's version:
 
 ```sh
 cargo run --release -- package --build <folder> --ldraw <library>/ldraw --shadow <shadow library> \
@@ -70,9 +72,66 @@ cargo run --release -- package --build <folder> --ldraw <library>/ldraw --shadow
 
 It writes the index, the color table, the change list, the credits, a readme and the license texts
 into `<folder>`, then packs them with every part's files into `<release>/part-data-1.0.0.zip`, beside
-a `SHA256SUMS` that lists its checksum. The index gives every part's files with their checksums, its
-authors and licenses, and why it lacks any output; it also records the converter's commit, the Rust
-toolchain and the pins it was built from. The version is `MAJOR.MINOR.PATCH`: MAJOR is the index's
+a `SHA256SUMS` that lists its checksum. The index gives every part's files with their checksums,
+whether its grid is suspect, its authors and licenses, and why it lacks any output; it also records
+the converter's commit, the Rust toolchain and the pins it was built from, and the check results the
+next release compares against:
+the overlap check's share and pairs, and the share of Rebrickable's part numbers that reach a shape. The version is `MAJOR.MINOR.PATCH`: MAJOR is the index's
 format version, MINOR goes up when the sources change, and PATCH when only the converter does. Given
 the previous release's index with `--previous`, the command checks the version follows it and lists
 the parts added, removed, renamed and changed since; the first release is `1.0.0`.
+
+From the folder the `shapes`, `connections` and `grids` commands wrote into, and the unpacked LDraw
+library and Shadow Library:
+
+```sh
+cargo run --release -- references check --build <folder> --ldraw <library>/ldraw --shadow <shadow library>
+```
+
+It compares the shapes and connection points of the parts in `references/` with their references,
+and places pairs of them as `references/placements.json` says to see whether their solid grids share
+a cube. What it found goes in `<folder>/references.json`. It fails when a part differs from its
+reference, unless a source file the reference was made from has changed since: then the reference is
+stale, and is reported instead, until it is remade (see `references/README.md`).
+
+From the folder the `grids` and `tables` commands wrote into, the folder holding the set models from
+the sources release, and the pins file, which names them:
+
+```sh
+cargo run --release -- overlap --build <folder> --models <sources> --pins sources/pins.json
+```
+
+It places the parts of each set model where the model places them, through the renames table, and
+checks every pair whose boxes meet and whose solid grids line up cube for cube: one turned from the
+other by quarter turns, and moved by whole LDU. What it found goes in `<folder>/overlap.json`: the
+share of checked pairs that share a cube, the pairs that do, and the pairs and parts it skipped, by
+why. It fails only when `limits.json` sets a limit and the share is above it. The limit is 0.5568%:
+release 1.0.0's measured share, 0.3068%, plus 0.25 percentage points, and it changes only by a pull
+request that gives the reason.
+
+To build a whole release in one run, from the folder holding the kept sources, as the sources release
+keeps them, and the pins file, once the review page's viewer is bundled:
+
+```sh
+npm ci
+npm run viewer
+cargo run --release -- build --sources <sources> --pins sources/pins.json --version 1.0.0 \
+  --work <empty folder> --out <release>
+```
+
+It checks every source against its pins and the version against the release before, unpacks the
+libraries into `<empty folder>`, runs each command above on every part, and packages the release into
+`<release>`, beside `run-report.json`: the sources, how many parts have each output, every part that
+failed one and why, what each check found set against the release before, the ten largest files, and
+the run's wall time, processor, threads and peak memory; and `review.html`, a page to open by
+double-clicking that draws a sample of the parts, their connection points and their solid grids, and
+lists the files the draft release must hold, for looking over before the release is published. Given the previous release's unpacked
+archive with `--previous`, it carries its renames forward and lists the changes since. It fails, once
+all is written, when a part differs from a reference that is not stale, a placement is wrong, or the
+share of overlapping pairs is above the limit.
+
+A release is built on GitHub by the **Build a release** workflow, started by hand with the release's
+version as its only input. It fetches the sources release the pins name and the latest published
+release, runs `build` on GitHub's standard Linux runner, and makes a draft release `v<version>` holding
+the archive, its `SHA256SUMS`, `run-report.json` and `review.html`. Nothing is published until the
+owner has looked over the review page; CONTRIBUTING.md says how.
