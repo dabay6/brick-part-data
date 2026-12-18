@@ -17,7 +17,7 @@ mod common;
 use common::write_files;
 
 fn pins() -> Pins {
-    read_pins(&Path::new(env!("CARGO_MANIFEST_DIR")).join("sources/pins.json")).unwrap()
+    read_pins(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/pins.json")).unwrap()
 }
 
 fn output(file: &str, sum: &str) -> Value {
