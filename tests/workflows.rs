@@ -1,18 +1,26 @@
 //! RUN-6 and SRC-7: every workflow grants nothing by default, each job names its permissions, only
-//! the jobs that make a release or open the pins pull request may write, and no command has a
-//! workflow value pasted into it. Every action is pinned to a full commit, its version in a comment beside it.
+//! the jobs that make or delete a sources release may write with the job's own token, and no command
+//! has a workflow value pasted into it. Every action is pinned to a full commit, its version in a
+//! comment beside it. The pins pull request is pushed and opened with the pins App's token, which only
+//! the two jobs that name the `pins` environment make, and it starts no workflow by hand.
 
 use std::fs;
 use std::path::Path;
 
 use yaml_rust2::{Yaml, YamlLoader};
 
-/// The jobs allowed to write, as (workflow file, job).
-const WRITERS: [(&str, &str); 3] = [
-    ("sources.yml", "release"),
-    ("sources.yml", "pull-request"),
-    ("sources-closed.yml", "remove"),
-];
+/// The jobs allowed to write with the job's own token, as (workflow file, job). The `pull-request`
+/// job writes through the pins App instead, which [`APP_JOBS`] and its tests guard.
+const WRITERS: [(&str, &str); 2] = [("sources.yml", "release"), ("sources-closed.yml", "remove")];
+
+/// The environment holding the pins App's client ID and private key.
+const APP_ENVIRONMENT: &str = "pins";
+
+/// The jobs that name [`APP_ENVIRONMENT`] and make the App's token, as (workflow file, job).
+const APP_JOBS: [(&str, &str); 2] = [("sources.yml", "release"), ("sources.yml", "pull-request")];
+
+/// The action that makes the App's token, as a step's `uses:` begins.
+const APP_TOKEN_ACTION: &str = "actions/create-github-app-token@";
 
 fn workflows() -> Vec<(String, Yaml)> {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join(".github/workflows");
@@ -29,6 +37,18 @@ fn workflows() -> Vec<(String, Yaml)> {
         .collect();
     found.sort_by(|a, b| a.0.cmp(&b.0));
     found
+}
+
+fn environment(job: &Yaml) -> Option<&str> {
+    job["environment"]
+        .as_str()
+        .or_else(|| job["environment"]["name"].as_str())
+}
+
+fn makes_the_app_token(step: &Yaml) -> bool {
+    step["uses"]
+        .as_str()
+        .is_some_and(|uses| uses.starts_with(APP_TOKEN_ACTION))
 }
 
 fn jobs(workflow: &Yaml) -> Vec<(String, &Yaml)> {
@@ -92,7 +112,10 @@ fn every_action_is_pinned_to_a_full_commit() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join(".github/workflows");
     for (name, _) in workflows() {
         let text = fs::read_to_string(dir.join(&name)).unwrap();
-        for line in text.lines().filter(|line| line.trim_start().starts_with("- uses: ")) {
+        for line in text.lines().filter(|line| {
+            let line = line.trim_start();
+            line.starts_with("- uses: ") || line.starts_with("uses: ")
+        }) {
             let (_, reference) = line
                 .split_once('@')
                 .unwrap_or_else(|| panic!("{name}: no version: {line}"));
@@ -100,6 +123,70 @@ fn every_action_is_pinned_to_a_full_commit() {
             assert!(
                 commit.len() == 40 && commit.bytes().all(|b| b.is_ascii_hexdigit()) && !version.is_empty(),
                 "{name}: not pinned to a full commit with its version beside it: {line}"
+            );
+        }
+    }
+}
+
+#[test]
+fn only_the_app_jobs_name_the_app_environment() {
+    for (name, workflow) in workflows() {
+        for (job_name, job) in jobs(&workflow) {
+            let named = environment(job) == Some(APP_ENVIRONMENT);
+            let app_job = APP_JOBS.contains(&(name.as_str(), job_name.as_str()));
+            assert_eq!(
+                named, app_job,
+                "{name}: job {job_name} names the {APP_ENVIRONMENT} environment: {named}"
+            );
+        }
+    }
+}
+
+#[test]
+fn only_the_app_jobs_make_the_app_token_and_each_makes_it_first() {
+    for (name, workflow) in workflows() {
+        for (job_name, job) in jobs(&workflow) {
+            let steps = job["steps"].as_vec().unwrap();
+            if APP_JOBS.contains(&(name.as_str(), job_name.as_str())) {
+                assert!(
+                    makes_the_app_token(&steps[0]),
+                    "{name}: job {job_name} must make the App's token first"
+                );
+                assert_eq!(steps[0]["with"]["permission-contents"].as_str(), Some("write"));
+                assert_eq!(steps[0]["with"]["permission-pull-requests"].as_str(), Some("write"));
+                assert_eq!(steps[0]["with"]["owner"].as_str(), None);
+                assert_eq!(steps[0]["with"]["repositories"].as_str(), None);
+            } else {
+                assert!(
+                    !steps.iter().any(makes_the_app_token),
+                    "{name}: job {job_name} may not make the App's token"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn the_pins_pull_request_is_pushed_with_the_app_token_and_starts_no_workflow() {
+    let (_, workflow) = workflows().into_iter().find(|(name, _)| name == "sources.yml").unwrap();
+    let steps = workflow["jobs"]["pull-request"]["steps"].as_vec().unwrap();
+    let checkout = steps
+        .iter()
+        .find(|step| {
+            step["uses"]
+                .as_str()
+                .is_some_and(|uses| uses.starts_with("actions/checkout@"))
+        })
+        .unwrap();
+    assert_eq!(
+        checkout["with"]["token"].as_str(),
+        Some("${{ steps.app.outputs.token }}")
+    );
+    for step in steps {
+        if let Some(run) = step["run"].as_str() {
+            assert!(
+                !run.contains("gh workflow run"),
+                "the pins pull request job starts a workflow by hand"
             );
         }
     }

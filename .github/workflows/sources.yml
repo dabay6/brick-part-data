@@ -104,9 +104,20 @@ jobs:
     name: Make the sources release
     needs: fetch
     runs-on: ubuntu-24.04
+    environment: pins
     permissions:
       contents: write
     steps:
+      # Stops the run before anything is released when the pins App is missing or lacks the two
+      # permissions the pull-request job needs (CONTRIBUTING.md says how to set it up).
+      - name: Check the pins App
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.PINS_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PINS_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: sources
@@ -131,12 +142,24 @@ jobs:
     name: Open the pins pull request
     needs: [fetch, release]
     runs-on: ubuntu-24.04
+    environment: pins
     permissions:
-      actions: write
-      contents: write
-      pull-requests: write
+      contents: read
     steps:
+      # The branch is pushed and the pull request opened as the pins App, not with this job's token, so
+      # GitHub runs CI on the pull request without asking for approval.
+      - name: Get the pins App's token
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.PINS_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PINS_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ steps.app.outputs.token }}
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -145,7 +168,7 @@ jobs:
 
       - name: Open the pull request
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
           RELEASE: ${{ needs.fetch.outputs.release }}
           BASE: ${{ github.event.repository.default_branch }}
         run: |
@@ -158,6 +181,3 @@ jobs:
           git push origin "sources/$RELEASE"
           gh pr create --base "$BASE" --head "sources/$RELEASE" --title "build(sources): pin $RELEASE" \
             --body "Pins the sources kept in the $RELEASE release. Closing this without merging deletes that release; its tag stays, so its number is never used again."
-          # GitHub starts no pull_request run for a push or pull request made with this job's token, so
-          # this starts the gates on the branch, and their checks show on the pull request.
-          gh workflow run ci.yml --ref "sources/$RELEASE"
