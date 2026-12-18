@@ -4,7 +4,8 @@ Converts openly licensed brick part libraries into files a web page can draw and
 each part's shape, its connection points, and its solid form.
 
 The converter keeps an exact copy of every source it reads, converts
-LDraw's plain parts and plain assemblies into GLB shapes, each checked against the LDraw files it
+LDraw's plain parts and plain assemblies, its obsolete parts, the helper files a rename leads to and
+its printed parts that have no plain part into GLB shapes, each checked against the LDraw files it
 came from, gathers their connection points from the LDCad Shadow Library, fills each shape into a
 solid grid for telling when parts overlap, writes the tables that lead renamed parts and
 Rebrickable's part and color numbers to them, packages it all as a release, checks a build against
@@ -18,7 +19,11 @@ cargo run --release -- shapes --ldraw <library>/ldraw --out <folder> --part 3001
 ```
 
 The shapes go in `<folder>/shapes/`, and `<folder>/shapes.json` lists every part converted, with
-its shape's checksums and credits, or why it has none.
+its shape's checksums and credits, or why it has none, and whether a parts picker offers it: not an
+obsolete part, nor a helper file converted only because a rename leads to it. Which helper files a
+rename leads to comes from the renames table: give the one the `tables` command wrote with
+`--renames <folder>/renames.json`, as the `build` command does, or the command works one out from the
+library alone. The `connections` and `grids` commands below take `--renames` the same way.
 
 From an unpacked LDraw library, an unpacked Shadow Library and the pins file, which says which LDraw
 update the Shadow Library covers:
@@ -60,7 +65,9 @@ names an old file opens on the current part. Given the previous release's rename
 `<folder>/catalog.json` gives each of Rebrickable's part numbers the part it is drawn with, through
 a printed part's plain part where it needs to, or none, and each of its color numbers its LDraw
 color. `<folder>/tables.json` lists the files left out of the renames and the carried renames
-dropped, each with the reason.
+dropped, each with the reason. `<folder>/names.json` says where every name a design can use ends:
+at a part drawn as itself, at a part drawn in its place as a rename or as the plain part of a
+print, with how it is placed and colored, or at no shape, with why.
 
 From the folder those four commands and the `overlap` command below wrote into, the unpacked LDraw
 library and Shadow Library, the pins file, and the release's version:

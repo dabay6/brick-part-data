@@ -1,7 +1,7 @@
-//! The index: the format version, what the build came from, and every converted part with its
-//! description, its credits, each of its files with their checksums, whether its grid is suspect, and
-//! why it lacks any output, and the check results a later build compares against (OUT-1, OUT-1a,
-//! OUT-1b, OUT-1c, OUT-2, OUT-8).
+//! The index: the format version, what the build came from, and every converted part with whether a
+//! parts picker offers it, its description, its credits, each of its files with their checksums,
+//! whether its grid is suspect, and why it lacks any output, and the check results a later build
+//! compares against (OUT-1, OUT-1a, OUT-1b, OUT-1c, OUT-2, OUT-8, KND-4).
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -75,8 +75,11 @@ impl Build {
 pub struct IndexPart {
     /// Its LDraw file name without `.dat`, in lower case.
     pub name: String,
-    /// `plain` for a plain part, `assembly` for a plain assembly.
+    /// `plain` for a `Part`, `assembly` for a `Shortcut` (KND-4).
     pub kind: String,
+    /// Whether a parts picker offers it: false for an obsolete part or a helper file a rename leads to
+    /// (KND-4).
+    pub pick: bool,
     /// Its LDraw description.
     pub description: String,
     /// Its category.
@@ -128,6 +131,8 @@ struct Listed {
     name: String,
     #[serde(default)]
     kind: String,
+    #[serde(default = "offered")]
+    pick: bool,
     #[serde(default)]
     description: String,
     #[serde(default)]
@@ -136,6 +141,11 @@ struct Listed {
     connections: Option<OutputFile>,
     grid: Option<GridOutput>,
     missing: Option<String>,
+}
+
+/// Whether a listed part is offered for picking when its list does not say: yes.
+fn offered() -> bool {
+    true
 }
 
 #[derive(Deserialize)]
@@ -190,6 +200,7 @@ pub fn build(build: &Path, version: Version, pins: &Pins, checks: Checks) -> Res
         parts.push(IndexPart {
             name,
             kind: listed.kind,
+            pick: listed.pick,
             description: listed.description,
             category: listed.category,
             credits,

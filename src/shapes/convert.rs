@@ -1,5 +1,5 @@
 //! Converting parts to shapes: resolve, build the mesh, write the GLB, read it back and check it, for
-//! every plain part and plain assembly, on every core (CNV-1, CNV-2, RUN-2).
+//! every file selected for conversion, on every core (CNV-1, CNV-2, KND-1, KND-4, RUN-2).
 
 use std::fs;
 use std::path::Path;
@@ -8,7 +8,6 @@ use anyhow::{Context, Result, bail};
 use rayon::prelude::*;
 use serde::Serialize;
 
-use crate::ldraw::classify::Kind;
 use crate::ldraw::file::Header;
 use crate::ldraw::library::{Library, part_name};
 use crate::ldraw::resolve::{Credits, Resolver};
@@ -16,6 +15,8 @@ use crate::shapes::check::check;
 use crate::shapes::glb;
 use crate::shapes::mesh::{Mesh, content_checksum};
 use crate::sources::pins::sha256_bytes;
+use crate::tables::names::{self, Item, Selected};
+use crate::tables::renames::Rename;
 
 /// The folder, inside the output folder, that holds the shapes.
 pub const SHAPES_FOLDER: &str = "shapes";
@@ -27,8 +28,13 @@ pub const LIST_FILE: &str = "shapes.json";
 pub struct PartShape {
     /// The part's name: its LDraw file name without `.dat`, in lower case.
     pub name: String,
-    /// `plain` for a plain part, `assembly` for a plain assembly.
+    /// `plain` for a `Part`, `assembly` for a `Shortcut` (KND-4).
     pub kind: String,
+    /// Whether a parts picker offers it (KND-4).
+    pub pick: bool,
+    /// Why it is converted, when it is not a plain part or plain assembly (KND-1).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub converted_by: Option<Item>,
     /// Its LDraw description.
     pub description: String,
     /// Its category.
@@ -62,62 +68,45 @@ pub struct Shape {
     pub credits: Credits,
 }
 
-/// The keys of the plain parts and plain assemblies in `parts/`, sorted (CNV-2).
+/// The files to convert: the parts named, such as `3001`, or, when none is named, every file NAM-2a
+/// selects, with the renames table `renames`, sorted by key.
 ///
 /// # Errors
 ///
-/// Fails when a file in `parts/` cannot be read.
-pub fn converted_parts(library: &Library) -> Result<Vec<String>> {
-    let kinds: Vec<(String, Kind)> = library
-        .parts()
-        .par_iter()
-        .map(|key| Ok((key.clone(), Kind::of(&Header::read(&library.text(key)?)))))
-        .collect::<Result<_>>()?;
-    Ok(kinds
-        .into_iter()
-        .filter(|(_, kind)| kind.is_converted())
-        .map(|(key, _)| key)
-        .collect())
-}
-
-/// The keys of the parts to convert: the parts named, such as `3001`, or every plain part and plain
-/// assembly when none is named.
-///
-/// # Errors
-///
-/// Fails when a name is not a file in `parts/`, or names a file that is not converted, or a file
-/// cannot be read.
-pub fn keys_for(library: &Library, names: &[String]) -> Result<Vec<String>> {
+/// Fails when a name is not a file in `parts/`, or names a file that is not selected for conversion,
+/// or a file cannot be read.
+pub fn keys_for(library: &Library, names: &[String], renames: &[Rename]) -> Result<Vec<Selected>> {
+    let selected = names::work_out(library, renames)?.selected;
     if names.is_empty() {
-        return converted_parts(library);
+        return Ok(selected);
     }
-    let mut keys = Vec::with_capacity(names.len());
+    let mut chosen = Vec::with_capacity(names.len());
     for name in names {
         let key = format!("{}.dat", Library::key(name));
         if !library.parts().contains(&key) {
             bail!("{name} is not a file in the library's parts folder");
         }
-        let kind = Kind::of(&Header::read(&library.text(&key)?));
-        if !kind.is_converted() {
-            bail!("{name} is not a plain part or assembly ({kind:?}), so it is not converted");
+        match selected.iter().find(|part| part.key == key) {
+            Some(part) => chosen.push(part.clone()),
+            None => bail!("{name} is not selected for conversion (NAM-2a), so it is not converted"),
         }
-        keys.push(key);
     }
-    Ok(keys)
+    Ok(chosen)
 }
 
-/// Converts each part under `keys`, in parallel, writing each shape that passes its checks to the
+/// Converts each part in `parts`, in parallel, writing each shape that passes its checks to the
 /// shapes folder in `out`. A part whose shape fails is kept with the reason (RUN-2).
 ///
 /// # Errors
 ///
 /// Fails when a part's file cannot be read or a shape cannot be written.
-pub fn convert(library: &Library, keys: &[String], out: &Path) -> Result<Vec<PartShape>> {
+pub fn convert(library: &Library, parts: &[Selected], out: &Path) -> Result<Vec<PartShape>> {
     let folder = out.join(SHAPES_FOLDER);
     fs::create_dir_all(&folder).with_context(|| format!("creating {}", folder.display()))?;
     let resolver = Resolver::new(library);
-    keys.par_iter()
-        .map(|key| convert_part(library, &resolver, key, out))
+    parts
+        .par_iter()
+        .map(|part| convert_part(library, &resolver, part, out))
         .collect()
 }
 
@@ -133,16 +122,19 @@ pub fn write_list(parts: &[PartShape], out: &Path) -> Result<()> {
     fs::write(&path, text).with_context(|| format!("writing {}", path.display()))
 }
 
-fn convert_part(library: &Library, resolver: &Resolver, key: &str, out: &Path) -> Result<PartShape> {
+fn convert_part(library: &Library, resolver: &Resolver, selected: &Selected, out: &Path) -> Result<PartShape> {
+    let key = selected.key.as_str();
     let header = Header::read(&library.text(key)?);
     let name = part_name(key).to_owned();
     let mut part = PartShape {
-        kind: if Kind::of(&header) == Kind::Assembly {
+        kind: if header.file_type == "Shortcut" {
             "assembly"
         } else {
             "plain"
         }
         .to_owned(),
+        pick: selected.pick(),
+        converted_by: selected.by,
         description: header.description.clone(),
         category: header.category().to_owned(),
         name,

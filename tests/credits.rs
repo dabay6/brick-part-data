@@ -54,6 +54,7 @@ fn index() -> Index {
     let part = |name: &str, credits: Option<BTreeMap<String, BTreeSet<String>>>| IndexPart {
         name: name.to_owned(),
         kind: "plain".to_owned(),
+        pick: true,
         description: String::new(),
         category: String::new(),
         credits,

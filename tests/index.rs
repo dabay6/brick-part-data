@@ -1,7 +1,7 @@
-//! OUT-1, OUT-1a, OUT-1c, OUT-2, OUT-8 and OUT-9: the index gives the format version, what built it,
-//! and every part from the three lists, with its credits, its files and their checksums, whether its
-//! grid is suspect, and why it lacks any; a later build reads an earlier index's lasting fields
-//! whatever else it holds.
+//! OUT-1, OUT-1a, OUT-1c, OUT-2, OUT-8, OUT-9 and KND-4: the index gives the format version, what built
+//! it, and every part from the three lists, with whether a parts picker offers it, its credits, its
+//! files and their checksums, whether its grid is suspect, and why it lacks any; a later build reads
+//! an earlier index's lasting fields whatever else it holds.
 
 use std::path::Path;
 use std::process::Command;
@@ -27,7 +27,7 @@ fn output(file: &str, sum: &str) -> Value {
 /// The three lists of a build of 3001, which has every output, and 3002, which has a shape only.
 fn lists(dir: &Path, grids: &Value) {
     let shapes = json!({ "parts": [
-        { "name": "3002", "kind": "plain", "description": "Brick  2 x  3", "category": "Brick",
+        { "name": "3002", "kind": "plain", "pick": false, "description": "Brick  2 x  3", "category": "Brick",
           "shape": { "file": "shapes/3002.glb", "sha256": "s2-file", "content_sha256": "s2", "step": 0.015_625,
                      "credits": { "CC BY 2.0": ["Bob"], "CC BY 4.0": ["Alice", "Bob"] } } },
         { "name": "3001", "kind": "assembly", "description": "Brick  2 x  4", "category": "Brick",
@@ -80,14 +80,15 @@ fn lists_every_part_with_its_files_credits_and_what_it_lacks() {
         serde_json::from_str(&std::fs::read_to_string(dir.path().join("index.json")).unwrap()).unwrap();
     assert_eq!(
         written["parts"][0],
-        json!({ "name": "3001", "kind": "assembly", "description": "Brick  2 x  4", "category": "Brick",
-                "credits": { "CC BY 4.0": ["Alice"] },
+        json!({ "name": "3001", "kind": "assembly", "pick": true, "description": "Brick  2 x  4",
+                "category": "Brick", "credits": { "CC BY 4.0": ["Alice"] },
                 "shape": { "file": "shapes/3001.glb", "sha256": "s1-file", "content_sha256": "s1" },
                 "connections": { "file": "connections/3001.json", "sha256": "c1-file", "content_sha256": "c1" },
                 "grid": { "file": "grids/3001.grid", "sha256": "g1-file", "content_sha256": "g1",
                           "suspect": false } })
     );
     assert!(written["parts"][1].get("grid").is_none());
+    assert_eq!(written["parts"][1]["pick"], false);
     assert_eq!(
         written["parts"][1]["missing"],
         json!({ "connections": "the Shadow Library gives it no connection points",
