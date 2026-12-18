@@ -171,6 +171,10 @@ fn builds_a_release_and_its_run_report_from_the_kept_sources() {
     assert!(page.contains("\"name\":\"3004\""), "{page}");
     assert!(page.contains("<script>\nviewer();\n</script>"), "{page}");
     let index = json(&dir.path().join("work/build/index.json"));
+    assert_eq!(index["parts"][0]["pick"], true);
+    let names = json(&dir.path().join("work/build/names.json"));
+    assert_eq!(names["names"]["3003"], json!({ "end": "exact" }));
+    assert_eq!(names["names"]["3003old"]["part"], "3003");
     assert_eq!(index["checks"]["overlap"]["checked"], 3);
     assert_eq!(
         index["checks"]["overlap"]["overlapping"],

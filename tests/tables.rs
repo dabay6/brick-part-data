@@ -1,5 +1,6 @@
-//! TBL-1 to TBL-5 from the command line: the tables command writes the renames table, the catalog
-//! table and what it left out, and carries forward the previous release's renames.
+//! TBL-1 to TBL-5, NAM-1 and NAM-2 from the command line: the tables command writes the renames table,
+//! the catalog table, what it left out and where every name ends, and carries forward the previous
+//! release's renames.
 
 use std::fs;
 use std::path::Path;
@@ -99,7 +100,8 @@ fn writes_the_renames_and_catalog_tables_and_what_it_left_out() {
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
     assert_eq!(
         String::from_utf8_lossy(&output.stdout),
-        "1 renames, 1 left out, 0 dropped; 1 of 2 catalog part numbers reach a shape\n"
+        "1 renames, 1 left out, 0 dropped; 1 of 2 catalog part numbers reach a shape\n\
+         3 names: 1 exact, 1 renamed, 0 stand-in, 1 no shape\n"
     );
     assert_eq!(
         String::from_utf8_lossy(&output.stderr),
@@ -120,6 +122,14 @@ fn writes_the_renames_and_catalog_tables_and_what_it_left_out() {
         read(&out.join("tables.json")),
         json!({ "left_out": [{ "name": "9999", "reason": "it places 2 files, not one" }], "dropped": [] })
     );
+    let names = read(&out.join("names.json"));
+    assert_eq!(names["names"]["3001"], json!({ "end": "exact" }));
+    assert_eq!(names["names"]["3001old"]["end"], "renamed");
+    assert_eq!(names["names"]["3001old"]["part"], "3001");
+    assert_eq!(
+        names["names"]["9999"],
+        json!({ "end": "no_shape", "reason": "not-converted" })
+    );
 }
 
 #[test]
@@ -131,7 +141,8 @@ fn carries_forward_the_previous_releases_renames() {
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
     assert_eq!(
         String::from_utf8_lossy(&output.stdout),
-        "2 renames, 1 left out, 1 dropped; 1 of 2 catalog part numbers reach a shape\n"
+        "2 renames, 1 left out, 1 dropped; 1 of 2 catalog part numbers reach a shape\n\
+         4 names: 1 exact, 2 renamed, 0 stand-in, 1 no shape\n"
     );
     assert!(
         String::from_utf8_lossy(&output.stderr).contains("4001: rename dropped: removed is gone\n"),
@@ -142,6 +153,7 @@ fn carries_forward_the_previous_releases_renames() {
     let renames = read(&out.join("renames.json"));
     assert_eq!(renames["renames"][1]["name"], "4000");
     assert_eq!(renames["renames"][1]["to"], "3001");
+    assert_eq!(read(&out.join("names.json"))["names"]["4000"]["part"], "3001");
     assert_eq!(read(&out.join("tables.json"))["dropped"][0]["name"], "4001");
 }
 

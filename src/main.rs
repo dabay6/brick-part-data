@@ -20,7 +20,9 @@ use brick_part_data::references::check as references_check;
 use brick_part_data::shapes::convert;
 use brick_part_data::sources::archive::{self, Limits};
 use brick_part_data::sources::pins::{self, PinInputs, Pins};
-use brick_part_data::tables::{catalog, renames};
+use brick_part_data::tables::catalog;
+use brick_part_data::tables::names::{self, Selected};
+use brick_part_data::tables::renames::{self, Rename, Renames};
 use clap::{Args, Parser, Subcommand};
 
 #[derive(Parser)]
@@ -35,7 +37,9 @@ enum Command {
     /// Keep and check the sources a build reads.
     #[command(subcommand)]
     Sources(SourcesCommand),
-    /// Convert plain parts and plain assemblies into checked GLB shapes, and list them.
+    /// Convert the files selected for conversion (plain parts and assemblies, obsolete parts, the
+    /// helper files a rename leads to, and printed parts with no plain part) into checked GLB shapes,
+    /// and list them.
     Shapes {
         /// The unpacked LDraw library: the folder holding `parts` and `p`.
         #[arg(long)]
@@ -43,13 +47,17 @@ enum Command {
         /// The folder to write the shapes and their list into.
         #[arg(long)]
         out: PathBuf,
-        /// A part to convert, by name, such as 3001; repeat for more. Every plain part and assembly
-        /// when none is given.
+        /// A part to convert, by name, such as 3001; repeat for more. Every file selected for
+        /// conversion when none is given.
         #[arg(long = "part")]
         parts: Vec<String>,
+        /// The renames table the `tables` command wrote, whose renames select the helper files they
+        /// lead to; worked out from the library alone when none is given.
+        #[arg(long)]
+        renames: Option<PathBuf>,
     },
-    /// Gather each plain part's and assembly's connection points from the Shadow Library, check them
-    /// against its shape, and list them.
+    /// Gather each converted part's connection points from the Shadow Library, check them against its
+    /// shape, and list them.
     Connections {
         /// The unpacked LDraw library: the folder holding `parts` and `p`.
         #[arg(long)]
@@ -63,12 +71,16 @@ enum Command {
         /// The folder to write the connection points and their list into.
         #[arg(long)]
         out: PathBuf,
-        /// A part, by name, such as 3001; repeat for more. Every plain part and assembly when none is
-        /// given.
+        /// A part, by name, such as 3001; repeat for more. Every file selected for conversion when
+        /// none is given.
         #[arg(long = "part")]
         parts: Vec<String>,
+        /// The renames table the `tables` command wrote, whose renames select the helper files they
+        /// lead to; worked out from the library alone when none is given.
+        #[arg(long)]
+        renames: Option<PathBuf>,
     },
-    /// Fill each plain part's and assembly's shape into a solid grid of 1 LDU cubes, and list them.
+    /// Fill each converted part's shape into a solid grid of 1 LDU cubes, and list them.
     Grids {
         /// The unpacked LDraw library: the folder holding `parts` and `p`.
         #[arg(long)]
@@ -76,12 +88,17 @@ enum Command {
         /// The folder to write the grids and their list into.
         #[arg(long)]
         out: PathBuf,
-        /// A part, by name, such as 3001; repeat for more. Every plain part and assembly when none is
-        /// given.
+        /// A part, by name, such as 3001; repeat for more. Every file selected for conversion when
+        /// none is given.
         #[arg(long = "part")]
         parts: Vec<String>,
+        /// The renames table the `tables` command wrote, whose renames select the helper files they
+        /// lead to; worked out from the library alone when none is given.
+        #[arg(long)]
+        renames: Option<PathBuf>,
     },
-    /// Write the renames table and the catalog table, from the LDraw library and Rebrickable's files.
+    /// Write the renames table, the catalog table and where every name a design can use ends, from
+    /// the LDraw library, Rebrickable's files and the shapes list.
     Tables {
         /// The unpacked LDraw library: the folder holding `parts` and `p`.
         #[arg(long)]
@@ -290,15 +307,26 @@ fn main() -> ExitCode {
 fn run(cli: Cli) -> Result<()> {
     match cli.command {
         Command::Sources(command) => sources(command),
-        Command::Shapes { ldraw, out, parts } => shapes(&ldraw, &out, &parts),
+        Command::Shapes {
+            ldraw,
+            out,
+            parts,
+            renames,
+        } => shapes(&ldraw, &out, &parts, renames.as_deref()),
         Command::Connections {
             ldraw,
             shadow,
             pins,
             out,
             parts,
-        } => connections(&ldraw, &shadow, &pins, &out, &parts),
-        Command::Grids { ldraw, out, parts } => grids(&ldraw, &out, &parts),
+            renames,
+        } => connections(&ldraw, &shadow, &pins, &out, &parts, renames.as_deref()),
+        Command::Grids {
+            ldraw,
+            out,
+            parts,
+            renames,
+        } => grids(&ldraw, &out, &parts, renames.as_deref()),
         Command::Tables {
             ldraw,
             rebrickable,
@@ -353,12 +381,16 @@ fn build_release(args: &BuildArgs) -> Result<()> {
     archive::unpack_zip(&args.sources.join(pins::SHADOW_FILE), &shadow_folder, Limits::SOURCES)?;
     let (ldraw, shadow) = (library.join("ldraw"), only_folder(&shadow_folder)?);
     let build = args.work.join("build");
-    shapes(&ldraw, &build, &[])?;
-    connections(&ldraw, &shadow, &args.pins, &build, &[])?;
-    grids(&ldraw, &build, &[])?;
+    let files = Library::open(&ldraw)?;
     let previous_renames = args.previous.as_ref().map(|folder| folder.join(renames::RENAMES_FILE));
+    let table = renames_table(&files, previous_renames.as_deref(), &build)?;
+    let renames_file = build.join(renames::RENAMES_FILE);
+    shapes(&ldraw, &build, &[], Some(&renames_file))?;
+    connections(&ldraw, &shadow, &args.pins, &build, &[], Some(&renames_file))?;
+    grids(&ldraw, &build, &[], Some(&renames_file))?;
     let shape_list = build.join(convert::LIST_FILE);
-    tables(&ldraw, &args.sources, &shape_list, previous_renames.as_deref(), &build)?;
+    catalog_table(&args.sources, &shape_list, &table, &build)?;
+    names_table(&files, &table.renames, &shape_list, &build)?;
     let references = references_check(&build, &ldraw, &shadow, &args.references)?;
     let overlap = overlap_check(&build, &args.sources, &args.pins, &args.limits)?;
     package(
@@ -561,16 +593,18 @@ fn package(
 
 fn tables(ldraw: &Path, rebrickable: &Path, shapes: &Path, previous: Option<&Path>, out: &Path) -> Result<()> {
     let library = Library::open(ldraw)?;
+    let table = renames_table(&library, previous, out)?;
+    catalog_table(rebrickable, shapes, &table, out)?;
+    names_table(&library, &table.renames, shapes, out)
+}
+
+/// Writes into `out` the renames table of `library`, with the renames of the previous release's table
+/// at `previous` carried forward, and what it left out and dropped (TBL-4, TBL-5).
+fn renames_table(library: &Library, previous: Option<&Path>, out: &Path) -> Result<Renames> {
     let previous = previous.map(renames::read).transpose()?.unwrap_or_default();
-    let table = renames::build(&library, &previous)?;
-    let catalog = catalog::build(
-        &catalog::CatalogFiles::read(rebrickable)?,
-        &table.renames,
-        &catalog::published(shapes)?,
-    );
+    let table = renames::build(library, &previous)?;
     fs::create_dir_all(out).with_context(|| format!("creating {}", out.display()))?;
     renames::write(&table.renames, out)?;
-    catalog::write(&catalog, out)?;
     renames::write_report(&table, out)?;
     for left in &table.left_out {
         eprintln!("{}: left out of the renames: {}", left.name, left.reason);
@@ -578,6 +612,18 @@ fn tables(ldraw: &Path, rebrickable: &Path, shapes: &Path, previous: Option<&Pat
     for dropped in &table.dropped {
         eprintln!("{}: rename dropped: {} is gone", dropped.name, dropped.to);
     }
+    Ok(table)
+}
+
+/// Writes into `out` the catalog table, from Rebrickable's files in `rebrickable`, the renames
+/// `table` and the shapes list at `shapes` (TBL-1 to TBL-3).
+fn catalog_table(rebrickable: &Path, shapes: &Path, table: &Renames, out: &Path) -> Result<()> {
+    let catalog = catalog::build(
+        &catalog::CatalogFiles::read(rebrickable)?,
+        &table.renames,
+        &catalog::published(shapes)?,
+    );
+    catalog::write(&catalog, out)?;
     let reached = catalog.parts.iter().filter(|part| part.file.is_some()).count();
     println!(
         "{} renames, {} left out, {} dropped; {reached} of {} catalog part numbers reach a shape",
@@ -589,9 +635,39 @@ fn tables(ldraw: &Path, rebrickable: &Path, shapes: &Path, previous: Option<&Pat
     Ok(())
 }
 
-fn grids(ldraw: &Path, out: &Path, names: &[String]) -> Result<()> {
+/// Writes into `out` where every name of `library` and the renames `renames` ends, once the shapes
+/// list at `shapes` says which parts have a shape (NAM-1, NAM-2).
+fn names_table(library: &Library, renames: &[Rename], shapes: &Path, out: &Path) -> Result<()> {
+    let ends = names::work_out(library, renames)?.after_shapes(&catalog::published(shapes)?);
+    names::write(&ends, out)?;
+    let counts = names::count(&ends);
+    println!(
+        "{} names: {} exact, {} renamed, {} stand-in, {} no shape",
+        ends.len(),
+        counts.exact,
+        counts.renamed,
+        counts.stand_in,
+        counts.no_shape
+    );
+    Ok(())
+}
+
+/// The files to convert: those `names` names, or every file selected for conversion, with the renames
+/// table at `renames`, or one worked out from `library` alone when none is given (NAM-2a).
+fn selected(library: &Library, names: &[String], renames: Option<&Path>) -> Result<Vec<Selected>> {
+    let renames = match renames {
+        Some(path) => renames::read(path)?,
+        None => renames::build(library, &[])?.renames,
+    };
+    convert::keys_for(library, names, &renames)
+}
+
+fn grids(ldraw: &Path, out: &Path, names: &[String], renames: Option<&Path>) -> Result<()> {
     let library = Library::open(ldraw)?;
-    let keys = convert::keys_for(&library, names)?;
+    let keys: Vec<String> = selected(&library, names, renames)?
+        .into_iter()
+        .map(|part| part.key)
+        .collect();
     let parts = grids_convert::convert(&library, &keys, out)?;
     grids_convert::write_list(&parts, out)?;
     let (mut written, mut suspect, mut missing) = (0, 0, 0);
@@ -611,13 +687,23 @@ fn grids(ldraw: &Path, out: &Path, names: &[String]) -> Result<()> {
     Ok(())
 }
 
-fn connections(ldraw: &Path, shadow: &Path, pins_file: &Path, out: &Path, names: &[String]) -> Result<()> {
+fn connections(
+    ldraw: &Path,
+    shadow: &Path,
+    pins_file: &Path,
+    out: &Path,
+    names: &[String],
+    renames: Option<&Path>,
+) -> Result<()> {
     let covers_name = pins::read_pins(pins_file)?.shadow.covers;
     let covers = pins::parse_update_name(&covers_name)
         .with_context(|| format!("the pins file's Shadow Library covers `{covers_name}`, not YYYY-RR"))?;
     let library = Library::open(ldraw)?;
     let shadow = Library::open(shadow)?;
-    let keys = convert::keys_for(&library, names)?;
+    let keys: Vec<String> = selected(&library, names, renames)?
+        .into_iter()
+        .map(|part| part.key)
+        .collect();
     let parts = connections_convert::convert(&library, &shadow, &keys, covers, out)?;
     connections_convert::write_list(&parts, out)?;
     let (mut with, mut without, mut off, mut updated) = (0, 0, 0, 0);
@@ -646,10 +732,9 @@ fn connections(ldraw: &Path, shadow: &Path, pins_file: &Path, out: &Path, names:
     Ok(())
 }
 
-fn shapes(ldraw: &Path, out: &Path, names: &[String]) -> Result<()> {
+fn shapes(ldraw: &Path, out: &Path, names: &[String], renames: Option<&Path>) -> Result<()> {
     let library = Library::open(ldraw)?;
-    let keys = convert::keys_for(&library, names)?;
-    let parts = convert::convert(&library, &keys, out)?;
+    let parts = convert::convert(&library, &selected(&library, names, renames)?, out)?;
     convert::write_list(&parts, out)?;
     let mut missing = 0;
     for part in &parts {

@@ -1,7 +1,8 @@
-//! CNV-2 and CNV-3: reading LDraw files, finding them whatever their case or separator, and telling
-//! which are converted.
+//! CNV-2, CNV-3, KND-2, KND-2a, KND-3 and KND-5: reading LDraw files, finding them whatever their case
+//! or separator, telling what kind each is and which are always converted, telling an obsolete file,
+//! and cutting a print's code from its name.
 
-use brick_part_data::ldraw::classify::Kind;
+use brick_part_data::ldraw::classify::{Kind, is_obsolete, plain_name};
 use brick_part_data::ldraw::file::{Header, LdrawFile, Line};
 use brick_part_data::ldraw::library::{Library, part_name};
 
@@ -28,6 +29,14 @@ fn reads_the_header_up_to_the_first_line_that_draws() {
     assert_eq!(header.license, "Licensed under CC BY 4.0 : see CAreadme.txt");
     assert_eq!(header.category, None);
     assert_eq!(header.category(), "Brick");
+}
+
+#[test]
+fn takes_a_helper_files_category_without_its_tilde() {
+    let header = Header::read("0 ~Slope Brick 45  2 x  2 Inverted (Obsolete)\n0 !LDRAW_ORG Part UPDATE 2025-03\n");
+    assert_eq!(header.category(), "Slope");
+    let header = Header::read("0 ~Winch  2 x  4 x  2 Base\n0 !LDRAW_ORG Part\n0 !CATEGORY ~Winch\n");
+    assert_eq!(header.category(), "~Winch", "a category line is kept as it is");
 }
 
 #[test]
@@ -128,8 +137,10 @@ fn refuses_a_folder_with_no_parts_folder() {
 
 // LDraw's own descriptions and types, in its British spelling.
 // cspell:disable
-/// A file of each kind CNV-2 names, with its description and type as LDraw's library has them.
-const KNOWN: [(&str, &str, &str, Kind); 15] = [
+/// A file of each kind CNV-2 and KND-2 name, with its description and type as LDraw's library has
+/// them: among them, files the new order makes a print or a sticker though they start with `~`, and
+/// descriptions KND-2a's words must and must not catch.
+const KNOWN: [(&str, &str, &str, Kind); 22] = [
     ("3001", "Brick  2 x  4", "Part UPDATE 2026-11", Kind::Plain),
     (
         "3062b",
@@ -166,6 +177,48 @@ const KNOWN: [(&str, &str, &str, Kind); 15] = [
         "~Motor Pull Back  8 x  4 x  0.667 - Top",
         "Part UPDATE 2024-11",
         Kind::Helper,
+    ),
+    (
+        "3660a",
+        "~Slope Brick 45  2 x  2 Inverted without Inner Stopper Ring (Obsolete)",
+        "Part UPDATE 2025-03",
+        Kind::Helper,
+    ),
+    (
+        "20460p00",
+        "~Minifig Leg Left with White Lower Leg Pattern (Obsolete)",
+        "Part UPDATE 2023-03",
+        Kind::Printed,
+    ),
+    (
+        "4150c07",
+        "~Tile  2 x  2 Round with Lifepreserver Sticker (Shortcut) (Obsolete)",
+        "Shortcut UPDATE 2025-09",
+        Kind::Sticker,
+    ),
+    (
+        "92241",
+        "Figure Friends Girl Torso without Pattern",
+        "Part UPDATE 2012-03",
+        Kind::Plain,
+    ),
+    (
+        "u586",
+        "~Figure Fabuland Bird Head without Pattern",
+        "Part UPDATE 2024-02",
+        Kind::Helper,
+    ),
+    (
+        "60601p04",
+        "Glass for Window  1 x  2 x  2 without Sill with Woman Playing Piano Pattern",
+        "Part UPDATE 2022-04",
+        Kind::Printed,
+    ),
+    (
+        "809",
+        "Baseplate 24 x 40 with Rounded Corners, Driveways and Set EU360/US580 Dot Pattern",
+        "Part UPDATE 2015-01",
+        Kind::Printed,
     ),
     ("100", "~Moved to 3665", "Part UPDATE 1998-06", Kind::Redirect),
     (
@@ -220,5 +273,36 @@ fn classes_known_files_of_each_kind() {
             matches!(kind, Kind::Plain | Kind::Assembly),
             "{name}"
         );
+    }
+}
+
+#[test]
+fn tells_an_obsolete_file_by_its_description() {
+    assert!(is_obsolete(
+        "~Slope Brick 45  2 x  2 Inverted without Inner Stopper Ring (Obsolete)"
+    ));
+    assert!(is_obsolete("~Technic Axle  4 (obsolete)"));
+    assert!(!is_obsolete("~Winch  2 x  4 x  2 Base"));
+    assert!(!is_obsolete("Obsolete Brick"));
+}
+
+#[test]
+fn cuts_the_print_code_from_a_name_and_keeps_the_assembly_suffix() {
+    for (name, plain) in [
+        ("3001p01", Some("3001")),
+        ("973p1a", Some("973")),
+        ("3626bp01", Some("3626b")),
+        ("73200bpx1", Some("73200b")),
+        ("98138pn5", Some("98138")),
+        ("4493pw1", Some("4493")),
+        ("u9496p01c01", Some("u9496c01")),
+        ("809", None),
+        ("3001", None),
+        ("u9496c01", None),
+        ("p01", None),
+        ("3001p1", None),
+        ("3001p12345", None),
+    ] {
+        assert_eq!(plain_name(name).as_deref(), plain, "{name}");
     }
 }

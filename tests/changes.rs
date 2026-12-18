@@ -28,6 +28,7 @@ fn part(name: &str, shape: &str, connections: Option<&str>, grid: &str) -> Index
     IndexPart {
         name: name.to_owned(),
         kind: "plain".to_owned(),
+        pick: true,
         description: String::new(),
         category: String::new(),
         credits: None,

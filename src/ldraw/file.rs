@@ -69,12 +69,15 @@ impl Header {
         header
     }
 
-    /// The part's category: the `!CATEGORY` line, or the description's first word when there is none.
+    /// The part's category: the `!CATEGORY` line, or the description's first word when there is none,
+    /// without a leading `~` (KND-5).
     #[must_use]
     pub fn category(&self) -> &str {
-        match &self.category {
-            Some(category) => category,
-            None => self.description.split_whitespace().next().unwrap_or_default(),
+        if let Some(category) = &self.category {
+            category
+        } else {
+            let word = self.description.split_whitespace().next().unwrap_or_default();
+            word.strip_prefix('~').unwrap_or(word)
         }
     }
 }

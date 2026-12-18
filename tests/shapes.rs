@@ -1,5 +1,6 @@
-//! RUN-1, RUN-2 and CNV-2: the shapes command converts every plain part and assembly, writes each
-//! shape that passes its checks, and lists every part with its shape or why it has none.
+//! RUN-1, RUN-2, CNV-2, KND-1 and KND-4: the shapes command converts every file selected for
+//! conversion, writes each shape that passes its checks, and lists every part with its shape or why
+//! it has none, and whether a parts picker offers it.
 
 use std::fs;
 use std::path::Path;
@@ -38,6 +39,18 @@ fn library(dir: &Path) {
                 &part("Brick  2 x  4 with Pattern", "Part", &box_body),
             ),
             (
+                "ldraw/parts/3660a.dat",
+                &part(
+                    "~Slope Brick 45  2 x  2 Inverted without Inner Stopper Ring (Obsolete)",
+                    "Part",
+                    &box_body,
+                ),
+            ),
+            (
+                "ldraw/parts/3750.dat",
+                &part("~Winch  2 x  4 x  2 Base", "Part", &box_body),
+            ),
+            (
                 "ldraw/parts/loop.dat",
                 &part("Brick Looped", "Part", &format!("1 16 0 0 0 {IDENTITY} s/a.dat\n")),
             ),
@@ -69,7 +82,7 @@ fn list(out: &Path) -> Vec<Value> {
 }
 
 #[test]
-fn converts_every_plain_part_and_assembly_and_lists_them() {
+fn converts_every_selected_file_and_lists_them() {
     let dir = tempfile::tempdir().unwrap();
     library(dir.path());
     let ldraw = dir.path().join("ldraw");
@@ -84,16 +97,27 @@ fn converts_every_plain_part_and_assembly_and_lists_them() {
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
     assert_eq!(
         String::from_utf8_lossy(&output.stdout),
-        "2 shapes written, 1 parts without a shape\n"
+        "3 shapes written, 1 parts without a shape\n"
     );
     assert!(String::from_utf8_lossy(&output.stderr).contains("loop: no shape: a reference loop"));
 
     let parts = list(&out);
     let names: Vec<&str> = parts.iter().map(|p| p["name"].as_str().unwrap()).collect();
-    assert_eq!(names, ["3001", "73983", "loop"], "the printed part is not converted");
+    assert_eq!(
+        names,
+        ["3001", "3660a", "73983", "loop"],
+        "the print with a plain part and the helper no rename leads to are not converted"
+    );
 
     let brick = &parts[0];
     assert_eq!(brick["kind"], "plain");
+    assert_eq!(brick["pick"], true);
+    assert!(brick.get("converted_by").is_none());
+    let obsolete = &parts[1];
+    assert_eq!(obsolete["kind"], "plain");
+    assert_eq!(obsolete["pick"], false);
+    assert_eq!(obsolete["converted_by"], "obsolete");
+    assert_eq!(obsolete["category"], "Slope");
     assert_eq!(brick["description"], "Brick  2 x  4");
     assert_eq!(brick["category"], "Brick");
     let shape = &brick["shape"];
@@ -104,9 +128,9 @@ fn converts_every_plain_part_and_assembly_and_lists_them() {
     assert_eq!(shape["sha256"], brick_part_data::sources::pins::sha256_bytes(&bytes));
     assert_eq!(shape["content_sha256"].as_str().unwrap().len(), 64);
 
-    assert_eq!(parts[1]["kind"], "assembly");
-    assert!(parts[2].get("shape").is_none());
-    assert_eq!(parts[2]["missing"], "a reference loop: s/a.dat -> s/a.dat");
+    assert_eq!(parts[2]["kind"], "assembly");
+    assert!(parts[3].get("shape").is_none());
+    assert_eq!(parts[3]["missing"], "a reference loop: s/a.dat -> s/a.dat");
     assert!(!out.join("shapes/loop.glb").exists());
 }
 
@@ -133,8 +157,38 @@ fn converts_only_the_parts_named() {
 
     let printed = run(&args("3001p11"));
     assert!(!printed.status.success());
-    assert!(String::from_utf8_lossy(&printed.stderr).contains("not a plain part or assembly"));
+    assert!(String::from_utf8_lossy(&printed.stderr).contains("is not selected for conversion"));
     assert!(!run(&args("9999")).status.success());
+}
+
+#[test]
+fn converts_the_helper_files_the_renames_table_leads_to() {
+    let dir = tempfile::tempdir().unwrap();
+    library(dir.path());
+    let renames = dir.path().join("renames.json");
+    fs::write(
+        &renames,
+        r#"{ "renames": [ { "name": "103a", "kind": "redirect", "to": "3750",
+                            "position": [0, 0, 0], "rotation": [1, 0, 0, 0, 1, 0, 0, 0, 1] } ] }"#,
+    )
+    .unwrap();
+    let ldraw = dir.path().join("ldraw");
+    let out = dir.path().join("out");
+    let output = run(&[
+        "shapes",
+        "--ldraw",
+        ldraw.to_str().unwrap(),
+        "--out",
+        out.to_str().unwrap(),
+        "--renames",
+        renames.to_str().unwrap(),
+    ]);
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    let parts = list(&out);
+    let winch = parts.iter().find(|part| part["name"] == "3750").unwrap();
+    assert_eq!(winch["pick"], false);
+    assert_eq!(winch["converted_by"], "rename_target");
+    assert_eq!(winch["shape"]["file"], "shapes/3750.glb");
 }
 
 #[test]
