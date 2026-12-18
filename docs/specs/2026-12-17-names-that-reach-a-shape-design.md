@@ -129,20 +129,23 @@ would. This work makes one format change (format version 2) that fixes both.
   A print adds no position or rotation of its own (PTP-2).
 - **NAM-2a** Ends are worked out in steps, each using only what the steps before it settled, so
   nothing is circular:
-  1. Every file is classified (KND-2). Plain parts, plain assemblies and the obsolete `~` files
-     (KND-1 item 1) are **selected** for conversion.
-  2. Every rename is followed through renames only (TBL-4). A `~` file, not a redirect, that a rename
-     chain ends at is selected (KND-1 item 2). Prints play no part in this step.
+  1. Every file is classified (KND-2). Plain parts, plain assemblies and the obsolete helper files
+     (kind helper, KND-1 item 1) are **selected** for conversion. A `~` file classified as printed or
+     sticker is not selected here.
+  2. Every rename is followed through renames only (TBL-4). A helper file that a rename chain ends
+     at is selected (KND-1 item 2). Prints and stickers play no part in this step.
   3. For each printed file, its plain name (KND-3) is followed through renames only. If that ends at
-     a selected file, that file is the print's plain part. If it ends at another printed file, this
-     step is done for that file first, and its plain part (or the file itself, if step 3 selects
-     it) is used. If the print has no plain name, or its plain name ends at neither, the print is
-     selected by KND-1 item 3 when its description does not start with `~`, and otherwise ends at
-     `not-converted` unless step 1 or 2 already selected it. Each step-3 walk keeps the names it has
-     visited; a name visited twice is a loop, cut as NAM-3 says.
+     a selected file, that file is the print's plain part, and the print ends at a stand-in. Otherwise
+     (no plain name, a plain name that ends at another printed file, a sticker or nothing) the print
+     has no plain part. A print with no plain part is selected by KND-1 item 3 when its description
+     does not start with `~`. A `~` print with no plain part is selected when it is obsolete or a
+     rename chain ends at it (KND-1 items 1 and 2, applied to prints here), and otherwise ends at
+     `not-converted`. A sticker, `~` or not, ends at `sticker`. Session's call: a print whose plain
+     name is another print (such as a printed-only part) is drawn as its own shape, since the other
+     print's decoration is not its plain part.
   The converter then builds every selected file. A selected file whose shape fails ends at `failed`,
   and so does every name whose end is that file.
-- **NAM-3** A loop in a chain is cut as TBL-4 says, and its names end at `not-converted` and are
+- **NAM-3** A loop in a rename chain is cut as TBL-4 says, and its names end at `not-converted` and are
   listed in the run report. So does any other redirect, alias or physical-colour file the renames
   table leaves out (one that does not hold exactly one reference, leads to no file, or cannot be
   read): its name ends at `not-converted`, and the run report lists it with the reason.
@@ -232,7 +235,11 @@ would. This work makes one format change (format version 2) that fixes both.
   picking when its plain part is); that is also what
   "published" now means wherever TBL-1 and TBL-3 say it. The table's `file` field holds the name as
   found, which may be a rename or a print; a reader sends it through the lookup like any design
-  name (LKP-6). The table's `renamed` and `print_of` fields go: following renames and prints is the lookup's job. A part whose
+  name (LKP-6). The table's `renamed` and `print_of` fields go: following renames and prints is the
+  lookup's job. In their place, an entry whose name came from a "print of" row carries
+  `shown_plain: true`, because its name is the plain part of a different Rebrickable part, so a
+  reader can say it is shown plain, as a stand-in from the lookup says. The build reads the previous
+  release's Rebrickable table, as it reads its index and renames table (OUT-1c, TBL-5), for PTP-4. A part whose
   name is not in the lookup, or with no name, is listed with no name (TBL-3). TBL-2 is replaced by
   this rule. Owner's decision on one route; session's call on doing it through the lookup:
   Rebrickable's rows cross moulds (`925p0z` goes to `3008`, but `925` is a different 1 x 8 brick),
@@ -295,7 +302,8 @@ would. This work makes one format change (format version 2) that fixes both.
   is a MINOR or PATCH release. In the lookup, this means: an entry whose first element is a letter
   the reader does not know, or a no-shape reason it does not know, is shown as having no shape; a
   letter it does not know in an exact entry's string is ignored. Removing or changing the meaning of
-  anything is still a format change. A reader still refuses an unknown format version. Owner's decision, to leave room for the
+  anything is still a format change. A reader ignores elements after the ones it knows in a lookup
+  entry's array, so a later release may add one. A reader still refuses an unknown format version. Owner's decision, to leave room for the
   connection-points item without a second format change.
 
 ### Checks
@@ -394,12 +402,16 @@ would. This work makes one format change (format version 2) that fixes both.
   the owner sees; the limit changes only by a pull request with the reason, as CHK-7 says.
 - **A reader built for format 1.** It refuses format 2 (OUT-1), as intended. Nothing reads 1.0.0
   yet.
-- **Rebrickable table entries change.** PTP-4 lists every changed entry in the change list.
+- **Rebrickable table entries change.** PTP-4 lists every changed entry in the run report, and the
+  change list gives their count.
 - **A lookup that drifts from the archive.** CHK-10 and CHK-11 fail the build.
 - **Outside input in design files.** NAM-5 keeps names from becoming paths.
 
 ## Left to the builder
 
+- The build's order of work: selection (NAM-2a) needs the renames table, including what TBL-5
+  carries forward from the previous release, before any shape is built, so the renames step moves
+  ahead of the shapes step (today `tables` runs after `shapes`).
 - How name endings (NAM-2) are worked out and where in the code that lives, as long as the lookup and
   CHK-7 use the same result. The chain-following of the renames table (`follow` and `Step::then` in
   `src/tables/renames.rs`) is the place to build on. It is not the `Resolver` of
