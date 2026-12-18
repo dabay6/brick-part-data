@@ -177,6 +177,7 @@ fn the_readme_says_what_is_where_and_which_license_covers_it() {
         "`suspect` is `true` when the grid's solid cubes fill less\nthan 2% of the grid's own box",
         "`false` means only that this test did not\ntrip, not that the grid is right",
         "- `shapes/<part>.glb`:",
+        "the release's `run-report.json`, beside the archive, lists them.",
         "- `connections/`: CC BY-SA 4.0",
         "- `catalog.json`: data sourced from Rebrickable",
     ] {

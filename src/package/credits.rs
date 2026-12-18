@@ -221,7 +221,8 @@ cache them by the release's `version`.
 - `catalog.json`: Rebrickable's part and color numbers, each with the LDraw name or color it is, if it
   has one; `lookup.json` says what the name draws.
 - `renames.json`: old LDraw names, each with the part it leads to and how that part is placed.
-- `changes.json`: what changed since the release before.
+- `changes.json`: what changed since the release before. Of `catalog.json` it says only how many part
+  numbers draw another part; the release's `run-report.json`, beside the archive, lists them.
 - `CREDITS.md`: the sources, their licenses, and every author.
 - `licenses/`: the license texts.
 

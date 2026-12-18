@@ -15,7 +15,7 @@ use brick_part_data::connections::convert::{self as connections_convert, NO_POIN
 use brick_part_data::grids::convert as grids_convert;
 use brick_part_data::ldraw::library::Library;
 use brick_part_data::package::version::{self, Version};
-use brick_part_data::package::{archive as release, changes, colors, credits, index, lookup};
+use brick_part_data::package::{archive as release, changes, colors, credits, drawn, index, lookup};
 use brick_part_data::references::check as references_check;
 use brick_part_data::shapes::convert;
 use brick_part_data::sources::archive::{self, Limits};
@@ -136,7 +136,8 @@ enum Command {
         /// The release version, MAJOR.MINOR.PATCH.
         #[arg(long)]
         version: String,
-        /// The index of the release before this one; none for the first release.
+        /// The index of the release before this one, in its unpacked archive, beside its catalog table
+        /// and its lookup; none for the first release.
         #[arg(long)]
         previous: Option<PathBuf>,
         /// The folder to write the archive and its `SHA256SUMS` into.
@@ -181,8 +182,8 @@ struct BuildArgs {
     /// The release version, MAJOR.MINOR.PATCH.
     #[arg(long)]
     version: String,
-    /// The unpacked archive of the release before this one: the folder holding its index and renames
-    /// table. None for the first release.
+    /// The unpacked archive of the release before this one: the folder holding its index, renames
+    /// table, catalog table and lookup. None for the first release.
     #[arg(long)]
     previous: Option<PathBuf>,
     /// The folder the release before's files were downloaded into, holding its archive and its run
@@ -585,22 +586,30 @@ fn package(
     shadow: &Path,
     pins_file: &Path,
     version: &str,
-    previous: Option<&Path>,
+    previous_index: Option<&Path>,
     out: &Path,
 ) -> Result<Vec<String>> {
     let pins = pins::read_pins(pins_file)?;
-    let previous = previous.map(index::read_previous).transpose()?;
+    let previous = previous_index.map(index::read_previous).transpose()?;
     let version = release_version(version, &pins, previous.as_ref())?;
     let index = index::build(build, version, &pins, results::read(build)?)?;
     let renames = renames::read(&build.join(renames::RENAMES_FILE))?;
     let dropped = changes::read_dropped(&build.join(renames::REPORT_FILE))?;
-    let changes = changes::compare(previous.as_ref(), &index, &renames, &dropped);
     let library = Library::open(ldraw)?;
     let authors = credits::authors(&index, &library, &renames, ldraw)?;
     let lookup = lookup::build(&names::read(&build.join(names::NAMES_FILE))?, &index, version);
     let unreached = lookup::check(&lookup, &lookup::names(&library, &renames), &index);
     index::write(&index, build)?;
     lookup::write(&lookup, build)?;
+    let redrawn = match (previous_index.and_then(Path::parent), &previous) {
+        (Some(folder), Some(previous)) => drawn::compare(
+            &drawn::read(folder, previous.format_version)?,
+            &drawn::read(build, index::FORMAT_VERSION)?,
+        ),
+        _ => Vec::new(),
+    };
+    drawn::write(&redrawn, build)?;
+    let changes = changes::compare(previous.as_ref(), &index, &renames, &dropped, redrawn.len());
     colors::write(&colors::read(ldraw)?, build)?;
     changes::write(&changes, build)?;
     credits::write_licenses(ldraw, shadow, build)?;
@@ -608,13 +617,15 @@ fn package(
     let archive = release::write(build, version, &index, out)?;
     match &changes.previous {
         Some(before) => println!(
-            "{} parts; since {before}: {} added, {} removed, {} renamed, {} changed, {} renames dropped",
+            "{} parts; since {before}: {} added, {} removed, {} renamed, {} changed, {} renames dropped, \
+             {} catalog part numbers drawn as another part",
             index.parts.len(),
             changes.added.len(),
             changes.removed.len(),
             changes.renamed.len(),
             changes.changed.len(),
-            changes.dropped_renames.len()
+            changes.dropped_renames.len(),
+            redrawn.len()
         ),
         None => println!("{} parts; the first release", index.parts.len()),
     }

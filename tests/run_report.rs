@@ -1,6 +1,6 @@
-//! RUN-3 and CHK-14: the run report gives the sources, the counts, every failed part, what each check
-//! found against the release before, the largest files, how much the release grew, and how the run
-//! went.
+//! RUN-3, PTP-4 and CHK-14: the run report gives the sources, the counts, every failed part, what
+//! each check found against the release before, the largest files, how much the release grew, and how
+//! the run went.
 
 use std::path::{Path, PathBuf};
 
@@ -95,6 +95,10 @@ fn build(dir: &Path) {
             ("shapes/3002.glb", "12345678901234567890"),
             ("connections/3001.json", "{}"),
             ("grids/3001.grid", "12345"),
+            (
+                "redrawn.json",
+                r#"[ { "number": "925pr0001", "previous": "3008", "now": "925" } ]"#,
+            ),
             ("lookup.json", &"{\"names\":{\"3001\":\"scg\"}}".repeat(10)),
             ("release/part-data-1.1.0.zip", "1234567"),
         ],
@@ -225,6 +229,8 @@ fn sets_the_coverage_and_the_overlaps_against_the_release_before() {
     .unwrap();
     assert_eq!(report.coverage.coverage.percent, 50.0);
     assert_eq!(report.coverage.previous_percent, Some(40.0));
+    assert_eq!(report.redrawn[0].number, "925pr0001");
+    assert_eq!(report.redrawn[0].now.as_deref(), Some("925"));
     assert_eq!(report.overlap.report.percent, 50.0);
     assert_eq!(report.overlap.previous_percent, Some(25.0));
     assert_eq!(report.overlap.new, [overlap("10030-1.mpd", "3001", "3002")]);

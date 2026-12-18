@@ -19,6 +19,7 @@ use crate::connections::convert::{self as connections, NO_POINTS};
 use crate::grids::convert as grids;
 use crate::package::archive::file_name;
 use crate::package::changes::CHANGES_FILE;
+use crate::package::drawn::{REDRAWN_FILE, Redrawn};
 use crate::package::index::{INDEX_FILE, Previous};
 use crate::package::lookup::LOOKUP_FILE;
 use crate::package::version::Version;
@@ -76,6 +77,8 @@ pub struct RunReport {
     /// The share of the catalog's part numbers that reach a published shape, against the release
     /// before (CHK-8).
     pub coverage: CoverageAgainst,
+    /// The catalog's part numbers that draw another part than in the release before (PTP-4).
+    pub redrawn: Vec<Redrawn>,
     /// What the overlap check found, against the release before (CHK-7).
     pub overlap: OverlapAgainst,
     /// The largest of the parts' files.
@@ -385,6 +388,7 @@ pub fn build(build: &Path, previous: Option<&Previous>, run: Run, archive: &Path
             coverage: results::coverage(build)?,
             previous_percent: previous.map(|previous| previous.checks.coverage.percent),
         },
+        redrawn: read(&build.join(REDRAWN_FILE))?,
         overlap: OverlapAgainst {
             new: previous.map_or_else(Vec::new, |previous| new_overlaps(previous, &overlap.overlapping)),
             previous_percent: previous.map(|previous| previous.checks.overlap.percent),
