@@ -12,6 +12,7 @@ pub mod changes;
 pub mod colors;
 pub mod credits;
 pub mod index;
+pub mod lookup;
 pub mod version;
 
 /// The file directly in `dir` whose name is `name`, case ignored, as LDraw matches names (CNV-3).
