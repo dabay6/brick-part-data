@@ -1,6 +1,6 @@
 # Say where a hinge or ball joint stops, and add the points that need it
 
-<!-- cspell:words lightsaber genderofs Towballs -->
+<!-- cspell:words lightsaber genderofs towballs -->
 
 **Status:** draft.
 
@@ -14,7 +14,7 @@ FIX-4, VER-1), RUN-3 (VER-3) and CHK-9 (VER-4). It relies on
 OUT-9 there and on FMT-2 of `docs/specs/2026-12-17-names-that-reach-a-shape-design.md`, which let a
 release add fields and files without a new format version. Where this spec and an earlier one disagree,
 this one wins; every other requirement of both stands. Requirement numbers not defined here are the
-converter spec's (CHK, CNV, LIC, OUT, PKG, REP, RUN, SRC, TBL) or the names spec's (FMT).
+converter spec's (CHK, CNV, LIC, OUT, PKG, REP, RUN, SRC, TBL) or the names spec's (FMT, LKP).
 
 **Whose decisions these are:** the owner is the person who owns this repository and approves this
 spec. A choice marked **session's call** was made by the assistant session that wrote this spec, not
@@ -83,10 +83,10 @@ as measured on 2026-12-18:
 - Click steps, rest angles and friction. The shapes do not show them. They are the queued item
   `2026-12-18-joint-click-steps-and-friction`.
 - Parts with no connection file at all, such as tyres: `2026-12-18-parts-with-no-connection-file`.
-- Things a reader still guesses, such as which made-to-fit names pair:
+- Things a reader still guesses, such as which of the other `gen` points pair by their `group` names:
   `2026-12-18-connection-points-a-reader-guesses`.
 - Turntables, clips, and pins or bars in holes get no stops. Session's call.
-- Towballs that sit 1 to 3 LDU off-center in two published set models. The same ball and socket sit
+- Balls for sockets (towballs) that sit 1 to 3 LDU off-center in two published set models. The same ball and socket sit
   exactly centered elsewhere in the same models, so this is where the models put the parts, not the data.
 - Angles checked against real parts. The owner had none to hand, so stops were judged on screen, and the
   release's readme says so (FIL-6).
@@ -164,10 +164,13 @@ as measured on 2026-12-18:
 ### Working out the stops
 
 - **STP-1** The build works out the stops of every pair of points that makes a joint by JNT-1 or JNT-2,
-  between parts that each have a shape. The two halves are put together at their points, one is turned,
+  between parts that each have a shape. A part with no shape is in no joint, and is not listed. The two halves are put together at their points, one is turned,
   and the two are compared as solids. Owner's decision: stops are kept for each pair, not for each part.
-- **STP-2** A solid is the part's shape filled in on a grid of cubes of 0.125 LDU, as the solid grid is
-  (OUT-5), but finer. How deep a place is inside a solid is its distance to the part's surface. The halves
+- **STP-2** A solid is the part's shape filled in on a grid of cubes of 0.125 LDU: the cubes its surface
+  passes through, and all that a flood from outside does not reach. It is filled as the solid grid is
+  (OUT-5), except that no layer is taken off. How deep a cube is in a solid is the distance from its center to
+  the center of the nearest cube outside the solid, less one cube (0.125 LDU), so a cube on the surface is
+  about 0 deep. The trial measured it this way, and the allowances depend on it. The halves
   **meet** when some place is deeper than the allowance in both at once. The allowance is 0.15 LDU for a
   hinge joint (owner's decision) and 0.25 LDU for a ball joint. The owner first chose 0.15 for both, and looked
   at the ball's stops on screen; a closer measurement then showed that the drawn ball rubs its socket
@@ -193,7 +196,8 @@ as measured on 2026-12-18:
   before the halves meet, in whole degrees, in 16 directions. Direction 0 is toward the socket's `up`, and the
   others follow at every 22.5 degrees, by the right-hand rule about the socket's `out`. So for `14418`
   directions 0 and 8 are up and down, and 4 and 12 are side to side. A reader can draw the limit as a closed
-  curve and take values between by straight interpolation. Session's call on the form.
+  curve and take values between by straight interpolation. A ball that never meets its socket in a direction
+  has 180 there, the most a tilt can be, and one with 180 in all 16 turns freely. Session's call on the form.
 - **STP-5a** A ball may also turn about its own stem, and where its part then lies can change the stop. The
   tilt is worked out twice: from the start above, and with the ball first turned a quarter about its `out`. The
   larger is kept. At the other turn the halves may then show slightly inside each other, which is chosen
@@ -205,12 +209,14 @@ as measured on 2026-12-18:
   - a half has no solid to trust (`no-solid`): its solid grid is missing or suspect (OUT-5a, OUT-8), or its
     solid in STP-2 fills less than half the space its solid grid does. A drawn shape with a gap fills in
     hollow, and a hollow half would meet nothing and seem to turn freely;
-  - the halves meet at every angle, no free range is left after STP-4, or a ball meets its socket before it
-    tilts 5 degrees in any direction (`blocked`);
+  - the halves meet at every angle, no free range is left after STP-4, or a ball tilts less than 5 degrees
+    in every one of its 16 directions (`blocked`);
   - its solid in STP-2 would be over the size limit the builder sets, or the owner left its kind out to save time (VER-6)
-    (`skipped`).
+    (`skipped`);
+  - a correction says its stops are not to be trusted (`by-hand`).
 
-  Such a pair is listed with its reason and no stops. A reader treats it as free.
+  In a hinge joint the reason is given for each way of going together, `same` and `opposite`, apart: one may
+  be `blocked` and the other have free ranges. Such a pair is listed with its reason and no stops. A reader treats it as free.
 
 ### What a release holds
 
@@ -227,7 +233,7 @@ as measured on 2026-12-18:
 - **FIL-2** A hinge joint with no stop, in one way of going together, has the one range 0 to 360 for it, so "turns freely" and "not worked
   out" look different.
 - **FIL-3** Parts are named as `index.json` names them. A design's own name for a part is looked up in
-  `lookup.json` first, so a print has the stops of its plain part and an old name those of the part it
+  `lookup.json` first (LKP-6), so a print has the stops of its plain part and an old name those of the part it
   leads to.
 - **FIL-4** This is no format change (FMT-2, OUT-9): the next release after the points land, and the next
   after the stops do, are PATCH releases of format 2, or MINOR when the sources changed too (PKG-3).
@@ -244,7 +250,7 @@ as measured on 2026-12-18:
 ### Corrections by hand
 
 - **FIX-1** A file committed to this repository corrects what the build works out: for a pair of points,
-  its free ranges or tilts, or that it has none to give; for a ball point, its `out`. Each entry has a
+  its free ranges or tilts, or that they are not to be trusted (STP-6, `by-hand`); for a ball point, its `out`. Each entry has a
   reason, and names a point by its part, type and position, not by its place in a list, which can move,
   and, where they apply, the gap and the way (`same` or `opposite`).
   Owner's decision that there is such a table. It starts empty, or with only what the first build shows
