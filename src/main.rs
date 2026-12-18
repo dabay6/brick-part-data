@@ -1,7 +1,7 @@
 //! The command-line program: one command for every step, run the same way locally and in the
 //! workflows (RUN-1).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -10,18 +10,18 @@ use std::time::Instant;
 use anyhow::{Context, Result, bail};
 use brick_part_data::checks::report::{self as run_report, Before, Run};
 use brick_part_data::checks::sample::{self, Candidates};
-use brick_part_data::checks::{overlap, results, review};
+use brick_part_data::checks::{overlap, prints, results, review};
 use brick_part_data::connections::convert::{self as connections_convert, NO_POINTS};
 use brick_part_data::grids::convert as grids_convert;
 use brick_part_data::ldraw::library::Library;
 use brick_part_data::package::version::{self, Version};
-use brick_part_data::package::{archive as release, changes, colors, credits, index, lookup};
+use brick_part_data::package::{archive as release, changes, colors, credits, drawn, index, lookup};
 use brick_part_data::references::check as references_check;
 use brick_part_data::shapes::convert;
 use brick_part_data::sources::archive::{self, Limits};
 use brick_part_data::sources::pins::{self, PinInputs, Pins};
 use brick_part_data::tables::catalog;
-use brick_part_data::tables::names::{self, Selected};
+use brick_part_data::tables::names::{self, End, Selected};
 use brick_part_data::tables::renames::{self, Rename, Renames};
 use clap::{Args, Parser, Subcommand};
 
@@ -97,8 +97,8 @@ enum Command {
         #[arg(long)]
         renames: Option<PathBuf>,
     },
-    /// Write the renames table, the catalog table and where every name a design can use ends, from
-    /// the LDraw library, Rebrickable's files and the shapes list.
+    /// Write the renames table, where every name a design can use ends and the catalog table, from the
+    /// LDraw library, Rebrickable's files and the shapes list.
     Tables {
         /// The unpacked LDraw library: the folder holding `parts` and `p`.
         #[arg(long)]
@@ -136,7 +136,8 @@ enum Command {
         /// The release version, MAJOR.MINOR.PATCH.
         #[arg(long)]
         version: String,
-        /// The index of the release before this one; none for the first release.
+        /// The index of the release before this one, in its unpacked archive, beside its catalog table
+        /// and its lookup; none for the first release.
         #[arg(long)]
         previous: Option<PathBuf>,
         /// The folder to write the archive and its `SHA256SUMS` into.
@@ -146,8 +147,9 @@ enum Command {
     /// Compare a build with the committed references, or remake a reference.
     #[command(subcommand)]
     References(ReferencesCommand),
-    /// Check the solid grids on the set models, and write what was found into the build's folder.
-    /// Fails when a limit is committed and the share of checked pairs that share a cube is above it.
+    /// Check the solid grids on the set models, count the names they place that have no shape, and
+    /// write what was found into the build's folder. Fails when a limit is committed and the share of
+    /// checked pairs that share a cube is above it.
     Overlap {
         /// The folder the grids and tables commands wrote into.
         #[arg(long)]
@@ -162,11 +164,22 @@ enum Command {
         #[arg(long, default_value = overlap::LIMITS_FILE)]
         limits: PathBuf,
     },
+    /// Compare each print's bounding box with that of the plain part it stands in as, and write the
+    /// prints that do not sit on theirs, with their own shapes, into the build's folder.
+    Prints {
+        /// The folder the tables command wrote into.
+        #[arg(long)]
+        build: PathBuf,
+        /// The unpacked LDraw library: the folder holding `parts` and `p`.
+        #[arg(long)]
+        ldraw: PathBuf,
+    },
     /// Build a release from the kept sources: check them against their pins, unpack them, run every
     /// step and check, package the release, and write the run report and the review page beside it.
     /// Fails, once all is written, when a part differs from a reference that is not stale, a
-    /// placement is wrong, the share of overlapping pairs is above the committed limit, or the lookup
-    /// lacks a name, leads one nowhere, or does not agree with the index.
+    /// placement is wrong, the share of overlapping pairs is above the committed limit, the lookup
+    /// lacks a name, leads one nowhere, or does not agree with the index, or 3660 does not end at an
+    /// exact shape.
     Build(BuildArgs),
 }
 
@@ -181,8 +194,8 @@ struct BuildArgs {
     /// The release version, MAJOR.MINOR.PATCH.
     #[arg(long)]
     version: String,
-    /// The unpacked archive of the release before this one: the folder holding its index and renames
-    /// table. None for the first release.
+    /// The unpacked archive of the release before this one: the folder holding its index, renames
+    /// table, catalog table and lookup. None for the first release.
     #[arg(long)]
     previous: Option<PathBuf>,
     /// The folder the release before's files were downloaded into, holding its archive and its run
@@ -367,6 +380,7 @@ fn run(cli: Cli) -> Result<()> {
             }
             Ok(())
         }
+        Command::Prints { build, ldraw } => prints_check(&build, &Library::open(&ldraw)?),
         Command::Build(args) => build_release(&args),
     }
 }
@@ -377,6 +391,11 @@ const ABOVE_LIMIT: &str = "the share of checked pairs that share a cube is above
 const DIFFERS: &str = "a part differs from its reference, or a placement is wrong";
 /// Why the build fails when the lookup's check does (CHK-10, CHK-11).
 const UNREACHED: &str = "the lookup lacks a name, leads a name nowhere, or does not agree with the index";
+/// The name that must end at an exact shape, its own or a rename's: a very common old part that led
+/// nowhere before obsolete parts were converted (CHK-12).
+const MUST_DRAW: &str = "3660";
+/// Why the build fails when it does not.
+const NOT_DRAWN: &str = "3660 does not end at an exact shape";
 
 fn build_release(args: &BuildArgs) -> Result<()> {
     let started = Instant::now();
@@ -406,11 +425,11 @@ fn build_release(args: &BuildArgs) -> Result<()> {
     shapes(&ldraw, &build, &[], Some(&renames_file))?;
     connections(&ldraw, &shadow, &args.pins, &build, &[], Some(&renames_file))?;
     grids(&ldraw, &build, &[], Some(&renames_file))?;
-    let shape_list = build.join(convert::LIST_FILE);
-    catalog_table(&args.sources, &shape_list, &table, &build)?;
-    names_table(&files, &table.renames, &shape_list, &build)?;
+    let (ends, offered) = names_table(&files, &table.renames, &build.join(convert::LIST_FILE), &build)?;
+    catalog_table(&args.sources, &table, &ends, &offered, &build)?;
     let references = references_check(&build, &ldraw, &shadow, &args.references)?;
     let overlap = overlap_check(&build, &args.sources, &args.pins, &args.limits)?;
+    prints_check(&build, &files)?;
     let unreached = package(
         &build,
         &ldraw,
@@ -449,6 +468,10 @@ fn build_release(args: &BuildArgs) -> Result<()> {
         (references.fails(), DIFFERS),
         (overlap.fails(), ABOVE_LIMIT),
         (!unreached.is_empty(), UNREACHED),
+        (
+            !matches!(ends.get(MUST_DRAW), Some(End::Exact | End::Renamed(_))),
+            NOT_DRAWN,
+        ),
     ]
     .into_iter()
     .filter_map(|(fails, why)| fails.then_some(why))
@@ -511,7 +534,35 @@ fn overlap_check(build: &Path, models: &Path, pins_file: &Path, limits: &Path) -
             .limit
             .map_or_else(|| "no limit yet".to_owned(), |limit| format!("limit {limit}%"))
     );
+    for (why, count) in &report.no_shape {
+        println!("no shape, {why}: {} names, placed {} times", count.names, count.placed);
+    }
     Ok(report)
+}
+
+/// Compares the prints of `library` with their plain parts, by the build in `build`, and writes what it
+/// found there (CHK-13).
+fn prints_check(build: &Path, library: &Library) -> Result<()> {
+    let report = prints::check(build, library)?;
+    prints::write(&report, build)?;
+    for outlier in &report.outliers {
+        eprintln!(
+            "{}: reaches {:.1} LDU beyond its plain part, {}{}",
+            outlier.print,
+            outlier.beyond,
+            outlier.plain,
+            if outlier.apart { ", and lies apart from it" } else { "" }
+        );
+    }
+    for (print, problem) in &report.unresolved {
+        eprintln!("{print}: not compared with its plain part: {problem}");
+    }
+    println!(
+        "{} prints compared with their plain parts; {} do not sit on theirs",
+        report.compared,
+        report.outliers.len()
+    );
+    Ok(())
 }
 
 fn references(command: ReferencesCommand) -> Result<()> {
@@ -586,22 +637,30 @@ fn package(
     shadow: &Path,
     pins_file: &Path,
     version: &str,
-    previous: Option<&Path>,
+    previous_index: Option<&Path>,
     out: &Path,
 ) -> Result<Vec<String>> {
     let pins = pins::read_pins(pins_file)?;
-    let previous = previous.map(index::read_previous).transpose()?;
+    let previous = previous_index.map(index::read_previous).transpose()?;
     let version = release_version(version, &pins, previous.as_ref())?;
     let index = index::build(build, version, &pins, results::read(build)?)?;
     let renames = renames::read(&build.join(renames::RENAMES_FILE))?;
     let dropped = changes::read_dropped(&build.join(renames::REPORT_FILE))?;
-    let changes = changes::compare(previous.as_ref(), &index, &renames, &dropped);
     let library = Library::open(ldraw)?;
     let authors = credits::authors(&index, &library, &renames, ldraw)?;
     let lookup = lookup::build(&names::read(&build.join(names::NAMES_FILE))?, &index, version);
     let unreached = lookup::check(&lookup, &lookup::names(&library, &renames), &index);
     index::write(&index, build)?;
     lookup::write(&lookup, build)?;
+    let redrawn = match (previous_index.and_then(Path::parent), &previous) {
+        (Some(folder), Some(previous)) => drawn::compare(
+            &drawn::read(folder, previous.format_version)?,
+            &drawn::read(build, index::FORMAT_VERSION)?,
+        ),
+        _ => Vec::new(),
+    };
+    drawn::write(&redrawn, build)?;
+    let changes = changes::compare(previous.as_ref(), &index, &renames, &dropped, redrawn.len());
     colors::write(&colors::read(ldraw)?, build)?;
     changes::write(&changes, build)?;
     credits::write_licenses(ldraw, shadow, build)?;
@@ -609,13 +668,15 @@ fn package(
     let archive = release::write(build, version, &index, out)?;
     match &changes.previous {
         Some(before) => println!(
-            "{} parts; since {before}: {} added, {} removed, {} renamed, {} changed, {} renames dropped",
+            "{} parts; since {before}: {} added, {} removed, {} renamed, {} changed, {} renames dropped, \
+             {} catalog part numbers drawn as another part",
             index.parts.len(),
             changes.added.len(),
             changes.removed.len(),
             changes.renamed.len(),
             changes.changed.len(),
-            changes.dropped_renames.len()
+            changes.dropped_renames.len(),
+            redrawn.len()
         ),
         None => println!("{} parts; the first release", index.parts.len()),
     }
@@ -635,8 +696,8 @@ fn package(
 fn tables(ldraw: &Path, rebrickable: &Path, shapes: &Path, previous: Option<&Path>, out: &Path) -> Result<()> {
     let library = Library::open(ldraw)?;
     let table = renames_table(&library, previous, out)?;
-    catalog_table(rebrickable, shapes, &table, out)?;
-    names_table(&library, &table.renames, shapes, out)
+    let (ends, offered) = names_table(&library, &table.renames, shapes, out)?;
+    catalog_table(rebrickable, &table, &ends, &offered, out)
 }
 
 /// Writes into `out` the renames table of `library`, with the renames of the previous release's table
@@ -656,30 +717,41 @@ fn renames_table(library: &Library, previous: Option<&Path>, out: &Path) -> Resu
     Ok(table)
 }
 
-/// Writes into `out` the catalog table, from Rebrickable's files in `rebrickable`, the renames
-/// `table` and the shapes list at `shapes` (TBL-1 to TBL-3).
-fn catalog_table(rebrickable: &Path, shapes: &Path, table: &Renames, out: &Path) -> Result<()> {
-    let catalog = catalog::build(
-        &catalog::CatalogFiles::read(rebrickable)?,
-        &table.renames,
-        &catalog::published(shapes)?,
-    );
+/// Writes into `out` the catalog table, from Rebrickable's files in `rebrickable`, where every name
+/// ends, `ends`, and the parts a parts picker offers, `offered` (TBL-1, TBL-3, PTP-3), and counts what
+/// it reached beside the renames `table`'s.
+fn catalog_table(
+    rebrickable: &Path,
+    table: &Renames,
+    ends: &BTreeMap<String, End>,
+    offered: &BTreeSet<String>,
+    out: &Path,
+) -> Result<()> {
+    let catalog = catalog::build(&catalog::CatalogFiles::read(rebrickable)?, ends, offered);
     catalog::write(&catalog, out)?;
-    let reached = catalog.parts.iter().filter(|part| part.file.is_some()).count();
+    let coverage = results::coverage(out)?;
     println!(
-        "{} renames, {} left out, {} dropped; {reached} of {} catalog part numbers reach a shape",
+        "{} renames, {} left out, {} dropped; {} of {} catalog part numbers reach a shape",
         table.renames.len(),
         table.left_out.len(),
         table.dropped.len(),
-        catalog.parts.len()
+        coverage.reached,
+        coverage.parts
     );
     Ok(())
 }
 
 /// Writes into `out` where every name of `library` and the renames `renames` ends, once the shapes
-/// list at `shapes` says which parts have a shape (NAM-1, NAM-2).
-fn names_table(library: &Library, renames: &[Rename], shapes: &Path, out: &Path) -> Result<()> {
-    let ends = names::work_out(library, renames)?.after_shapes(&catalog::published(shapes)?);
+/// list at `shapes` says which parts have a shape (NAM-1, NAM-2). Returns those ends, and the names of
+/// the converted parts a parts picker offers (KND-4).
+fn names_table(
+    library: &Library,
+    renames: &[Rename],
+    shapes: &Path,
+    out: &Path,
+) -> Result<(BTreeMap<String, End>, BTreeSet<String>)> {
+    let names = names::work_out(library, renames)?;
+    let ends = names.after_shapes(&catalog::published(shapes)?);
     names::write(&ends, out)?;
     let counts = names::count(&ends);
     println!(
@@ -690,7 +762,7 @@ fn names_table(library: &Library, renames: &[Rename], shapes: &Path, out: &Path)
         counts.stand_in,
         counts.no_shape
     );
-    Ok(())
+    Ok((ends, names.offered()))
 }
 
 /// The files to convert: those `names` names, or every file selected for conversion, with the renames

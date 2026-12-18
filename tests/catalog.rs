@@ -1,13 +1,13 @@
-//! TBL-1, TBL-2 and TBL-3: each catalog part number reaches the published LDraw part its mapping
-//! names, through the renames table, or its plain part's when it is a print; with no mapping, the
-//! published part of its own name; else it is listed with no file. Each color number gets its LDraw
-//! color, if it has one.
+//! TBL-1, TBL-3 and PTP-3: each catalog part number gets the LDraw name its mapping gives, whatever it
+//! draws through a rename or a print; only when that draws nothing, or there is none, the name equal to
+//! its number or its plain part's, when a parts picker offers what it draws; else the mapped name with
+//! the reason it draws nothing, or no name. Each color number gets its LDraw color, if it has one.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use brick_part_data::tables::catalog::{self, CatalogColor, CatalogFiles, CatalogPart, Matched};
-use brick_part_data::tables::renames::{Rename, RenameKind};
+use brick_part_data::tables::names::{End, Placed, Reason};
 
 #[expect(
     dead_code,
@@ -31,6 +31,10 @@ fn files(dir: &Path) {
          3006,Brick 1 x 10,11,Plastic\n\
          3007,Brick 2 x 8,11,Plastic\n\
          3009,Brick 1 x 6,11,Plastic\n\
+         3010,\"Brick 1 x 4, Old Mold\",11,Plastic\n\
+         3010pr0001,\"Brick 1 x 4, Old Mold, Printed\",11,Plastic\n\
+         3011,\"Brick 2 x 4, Obsolete\",11,Plastic\n\
+         3012pr0001,Sticker on a Brick 2 x 4,11,Plastic\n\
          003383,\"Sticker Sheet for Sets 618-1, 628-2\",58,Plastic\n",
     );
     write_gz(
@@ -47,7 +51,9 @@ fn files(dir: &Path) {
          3006pr0001,LD,3006p01,True,True\n\
          3006,LD,3006,True,True\n\
          3007,LD,3008,True,True\n\
-         3009,LD,n/a,True,True\n",
+         3009,LD,n/a,True,True\n\
+         3010,LD,3010old,True,True\n\
+         3012pr0001,LD,3012d01,True,True\n",
     );
     write_gz(
         &dir.join("part_relationships.csv.gz"),
@@ -55,7 +61,9 @@ fn files(dir: &Path) {
          P,3001pr0001,3001\n\
          P,3001pr0001,3002\n\
          M,3007,3001\n\
-         P,3006pr0001,3006\n",
+         P,3006pr0001,3006\n\
+         P,3010pr0001,3010\n\
+         P,3012pr0001,3001\n",
     );
     write_gz(
         &dir.join("colors.csv.gz"),
@@ -77,59 +85,78 @@ fn files(dir: &Path) {
     );
 }
 
-fn published() -> BTreeSet<String> {
+/// Where each name ends: 3001 to 3007 and 3011 drawn as themselves, old names and a print drawn as
+/// others, and names that draw nothing.
+fn ends() -> BTreeMap<String, End> {
+    let placed = |part: &str| Placed {
+        part: part.to_owned(),
+        position: [0.0; 3],
+        rotation: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0],
+        color: None,
+    };
+    let exact = ["3001", "3002", "3003", "3004", "3005", "3006", "3007", "3010a", "3011"];
+    exact
+        .map(|name| (name, End::Exact))
+        .into_iter()
+        .chain([
+            ("3005old", End::Renamed(placed("3005"))),
+            ("3006p01", End::StandIn(placed("3006"))),
+            ("3010old", End::Renamed(placed("3010a"))),
+            ("3008", End::NoShape { reason: Reason::Failed }),
+            (
+                "3012d01",
+                End::NoShape {
+                    reason: Reason::Sticker,
+                },
+            ),
+        ])
+        .map(|(name, end)| (name.to_owned(), end))
+        .collect()
+}
+
+/// The converted parts a parts picker offers: not 3010a nor 3011, which are obsolete.
+fn offered() -> BTreeSet<String> {
     ["3001", "3002", "3003", "3004", "3005", "3006", "3007"]
         .map(str::to_owned)
         .into()
 }
 
-fn renames() -> Vec<Rename> {
-    vec![Rename {
-        name: "3005old".to_owned(),
-        kind: RenameKind::Redirect,
-        to: "3005".to_owned(),
-        position: [0.0; 3],
-        rotation: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0],
-        color: None,
-    }]
+fn table(dir: &Path) -> catalog::Catalog {
+    files(dir);
+    catalog::build(&CatalogFiles::read(dir).unwrap(), &ends(), &offered())
 }
 
-fn part(
-    number: &str,
-    file: Option<&str>,
-    matched: Option<Matched>,
-    renamed: Option<&str>,
-    print_of: Option<&str>,
-) -> CatalogPart {
+fn part(number: &str, file: Option<&str>, matched: Option<Matched>, shown_plain: bool) -> CatalogPart {
     CatalogPart {
         number: number.to_owned(),
         file: file.map(str::to_owned),
         matched,
-        renamed: renamed.map(str::to_owned),
-        print_of: print_of.map(str::to_owned),
+        shown_plain,
     }
 }
 
 #[test]
-fn each_part_number_reaches_its_published_part_or_none() {
+fn each_part_number_gets_its_mapped_name_or_one_found_another_way() {
     let dir = tempfile::tempdir().unwrap();
-    files(dir.path());
-    let table = catalog::build(&CatalogFiles::read(dir.path()).unwrap(), &renames(), &published());
     let mapping = Some(Matched::Mapping);
     assert_eq!(
-        table.parts,
+        table(dir.path()).parts,
         [
-            part("003383", None, None, None, None),
-            part("3001", Some("3001"), mapping, None, None),
-            part("3001pr0001", Some("3001"), mapping, None, Some("3001")),
-            part("3002", Some("3002"), mapping, None, None),
-            part("3003", Some("3003"), mapping, None, None),
-            part("3004", Some("3004"), Some(Matched::Number), None, None),
-            part("3005", Some("3005"), mapping, Some("3005old"), None),
-            part("3006", Some("3006"), mapping, None, None),
-            part("3006pr0001", Some("3006"), mapping, None, Some("3006")),
-            part("3007", None, None, None, None),
-            part("3009", None, None, None, None),
+            part("003383", None, None, false),
+            part("3001", Some("3001"), mapping, false),
+            part("3001pr0001", Some("3001"), mapping, true),
+            part("3002", Some("3002"), mapping, false),
+            part("3003", Some("3003"), mapping, false),
+            part("3004", Some("3004"), Some(Matched::Number), false),
+            part("3005", Some("3005old"), mapping, false),
+            part("3006", Some("3006"), mapping, false),
+            part("3006pr0001", Some("3006p01"), mapping, false),
+            part("3007", Some("3008"), mapping, false),
+            part("3009", None, None, false),
+            part("3010", Some("3010old"), mapping, false),
+            part("3010pr0001", None, None, false),
+            part("3011", None, None, false),
+            part("3012pr0001", Some("3001"), mapping, true),
         ]
     );
 }
@@ -137,8 +164,7 @@ fn each_part_number_reaches_its_published_part_or_none() {
 #[test]
 fn each_color_number_gets_its_ldraw_color_if_it_has_one() {
     let dir = tempfile::tempdir().unwrap();
-    files(dir.path());
-    let table = catalog::build(&CatalogFiles::read(dir.path()).unwrap(), &renames(), &published());
+    let table = table(dir.path());
     let color = |number, ldraw| CatalogColor { number, ldraw };
     assert_eq!(
         table.colors,
@@ -154,8 +180,7 @@ fn each_color_number_gets_its_ldraw_color_if_it_has_one() {
 #[test]
 fn writes_the_table_with_its_source_statement() {
     let dir = tempfile::tempdir().unwrap();
-    files(dir.path());
-    let table = catalog::build(&CatalogFiles::read(dir.path()).unwrap(), &renames(), &published());
+    let table = table(dir.path());
     catalog::write(&table, dir.path()).unwrap();
     let text = std::fs::read_to_string(dir.path().join("catalog.json")).unwrap();
     let written: serde_json::Value = serde_json::from_str(&text).unwrap();
@@ -166,7 +191,11 @@ fn writes_the_table_with_its_source_statement() {
     assert_eq!(written["parts"][0], serde_json::json!({ "number": "003383" }));
     assert_eq!(
         written["parts"][2],
-        serde_json::json!({ "number": "3001pr0001", "file": "3001", "matched": "mapping", "print_of": "3001" })
+        serde_json::json!({ "number": "3001pr0001", "file": "3001", "matched": "mapping", "shown_plain": true })
+    );
+    assert_eq!(
+        written["parts"][1],
+        serde_json::json!({ "number": "3001", "file": "3001", "matched": "mapping" })
     );
     assert_eq!(written["colors"][0], serde_json::json!({ "number": -1 }));
 }

@@ -234,7 +234,8 @@ pub fn write(index: &Index, out: &Path) -> Result<()> {
 }
 
 /// The fields a later build reads from an earlier index. They keep their names and meaning in
-/// every format version, so a build can read the release before it whatever its format (OUT-1c).
+/// every format version, so a build can read the release before it whatever its format (OUT-1c), as
+/// do the fields [`drawn`](crate::package::drawn) reads from its catalog table and lookup.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct Previous {
     /// Its format version.

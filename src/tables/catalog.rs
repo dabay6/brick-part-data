@@ -1,6 +1,6 @@
-//! The catalog table: from each of the catalog's part numbers to the LDraw part it is drawn with, and
-//! from each of its color numbers to an LDraw color, read from Rebrickable's downloadable files
-//! (TBL-1, TBL-2, TBL-3).
+//! The catalog table: from each of the catalog's part numbers to an LDraw name, whose end in the lookup
+//! says what it draws, and from each of its color numbers to an LDraw color, read from Rebrickable's
+//! downloadable files (TBL-1, TBL-3, PTP-3).
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs::{self, File};
@@ -12,7 +12,7 @@ use serde::Serialize;
 
 use crate::ldraw::file::Color;
 use crate::ldraw::library::{Library, part_name};
-use crate::tables::renames::Rename;
+use crate::tables::names::End;
 
 /// The catalog table, inside the output folder.
 pub const CATALOG_FILE: &str = "catalog.json";
@@ -24,35 +24,33 @@ const LDRAW: &str = "LD";
 /// The `rel_type` of a `part_relationships` row that says a part is a print of another.
 const PRINT_OF: &str = "P";
 
-/// How a part number reached its LDraw file.
+/// How a part number got its LDraw name.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Matched {
     /// Through its row in `part_mappings`.
     Mapping,
-    /// It has no `LD` row in `part_mappings`, and an LDraw part of the same name is published.
+    /// It has no `LD` row in `part_mappings`, and the LDraw name equal to it draws a part a parts
+    /// picker offers.
     Number,
 }
 
-/// One of the catalog's part numbers, and the published LDraw part it reaches, if any.
+/// One of the catalog's part numbers, and its LDraw name, if it has one.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct CatalogPart {
     /// The catalog's part number.
     pub number: String,
-    /// The published LDraw part it is drawn with, by name; none when it reaches no published shape
-    /// (TBL-3).
+    /// The LDraw name it is drawn as, which may be an old name or a print: the lookup says what it
+    /// draws, or why it draws nothing. None when it has no name the lookup holds (TBL-3).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub file: Option<String>,
-    /// How `file` was reached.
+    /// How `file` was found; of a name that is the plain part's, how the plain part's number got it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub matched: Option<Matched>,
-    /// The old LDraw name the mapping gave, when the renames table led it to `file` (TBL-4).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub renamed: Option<String>,
-    /// The catalog's number of the plain part this part is a print of, when `file` is that plain
-    /// part's (TBL-2).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub print_of: Option<String>,
+    /// Whether `file` is the name of the plain part this part is a print of, another part number, so a
+    /// reader can say it is shown plain.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub shown_plain: bool,
 }
 
 /// One of the catalog's color numbers, and its LDraw color, if it has one.
@@ -180,51 +178,44 @@ fn number<T: std::str::FromStr>(text: &str) -> Result<T> {
         .with_context(|| format!("`{text}` is not a whole number"))
 }
 
-/// Builds the table: each part number reaches the published LDraw part its mapping names, or, with
-/// no `LD` row, the published part of its own name; either through the renames table. A part that
-/// reaches none reaches its plain part's, when it is a print of one; else it has no file (TBL-1 to
-/// TBL-3). `published` holds the names of the parts with a shape.
+/// Builds the table, from where every name ends, `ends`, and the converted parts a parts picker offers,
+/// `offered`. Each part number gets the LDraw name its mapping gives, when that name draws a part. One
+/// whose mapped name draws nothing, or that has no `LD` row, gets a name found another way, when that
+/// name draws a part in `offered`: with no `LD` row, the name equal to its number; else the name of the
+/// part it is a print of, shown plain. With none, it keeps a mapped name that ends at no shape, so the
+/// lookup gives the reason, and any other part has no name (TBL-1, TBL-3, PTP-3).
 #[must_use]
-pub fn build(files: &CatalogFiles, renames: &[Rename], published: &BTreeSet<String>) -> Catalog {
-    let by_name: HashMap<&str, &Rename> = renames.iter().map(|rename| (rename.name.as_str(), rename)).collect();
-    let reach = |number: &str| -> Option<CatalogPart> {
-        let (mapped, matched) = match files.part_mappings.get(number) {
+pub fn build(files: &CatalogFiles, ends: &BTreeMap<String, End>, offered: &BTreeSet<String>) -> Catalog {
+    let named = |number: &str| -> (String, Matched) {
+        let (name, matched) = match files.part_mappings.get(number) {
             Some(id) => (id.as_str(), Matched::Mapping),
             None => (number, Matched::Number),
         };
-        let name = part_name(&Library::key(mapped)).to_owned();
-        let (file, old_name) = match by_name.get(name.as_str()) {
-            Some(rename) => (rename.to.clone(), Some(name)),
-            None => (name, None),
-        };
-        published.contains(&file).then(|| CatalogPart {
-            number: number.to_owned(),
-            file: Some(file),
-            matched: Some(matched),
-            renamed: old_name,
-            print_of: None,
-        })
+        (part_name(&Library::key(name)).to_owned(), matched)
     };
+    let drawn = |name: &str| -> Option<String> { ends.get(name)?.drawn(name).map(str::to_owned) };
+    let is_offered = |name: &str| drawn(name).is_some_and(|part| offered.contains(&part));
     let mut parts: Vec<CatalogPart> = files
         .parts
         .iter()
         .map(|number| {
-            reach(number)
-                .or_else(|| {
-                    let plain = files.prints.get(number)?;
-                    reach(plain).map(|part| CatalogPart {
-                        number: number.clone(),
-                        print_of: Some(plain.clone()),
-                        ..part
-                    })
-                })
-                .unwrap_or_else(|| CatalogPart {
-                    number: number.clone(),
-                    file: None,
-                    matched: None,
-                    renamed: None,
-                    print_of: None,
-                })
+            let (name, matched) = named(number);
+            let reaches = match matched {
+                Matched::Mapping => drawn(&name).is_some(),
+                Matched::Number => is_offered(&name),
+            };
+            let plain = files.prints.get(number).map(|plain| named(plain));
+            let plain = plain.filter(|(plain, _)| !reaches && is_offered(plain));
+            let shown_plain = plain.is_some();
+            let kept = reaches || matched == Matched::Mapping && ends.contains_key(&name);
+            let found = plain.or_else(|| kept.then_some((name, matched)));
+            let (file, matched) = found.unzip();
+            CatalogPart {
+                number: number.clone(),
+                file,
+                matched,
+                shown_plain,
+            }
         })
         .collect();
     parts.sort_by(|a, b| a.number.cmp(&b.number));

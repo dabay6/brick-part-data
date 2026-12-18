@@ -1,8 +1,10 @@
-//! CHK-9: the review sample holds every part on the reference lists and with a stale reference, 60
-//! parts at random, up to 40 whose shape changed and up to 20 of each of the run report's lists, picked
-//! the same way again for the same version.
+//! CHK-9, CHK-13 and CHK-15: the review sample holds every part on the reference lists and with a
+//! stale reference, 60 parts at random, up to 40 whose shape changed, up to 20 of each of the run
+//! report's lists and up to 10 converted by each of KND-1's items, picked the same way again for the
+//! same version.
 
-use brick_part_data::checks::sample::{CHANGED, Candidates, LISTED, RANDOM, Sampled, pick, why};
+use brick_part_data::checks::sample::{CHANGED, CONVERTED, Candidates, LISTED, RANDOM, Sampled, pick, why};
+use brick_part_data::tables::names::Item;
 
 fn names(prefix: &str, count: usize) -> Vec<String> {
     (0..count).map(|at| format!("{prefix}{at}")).collect()
@@ -25,6 +27,13 @@ fn many() -> Candidates {
         suspect: names("g", 50),
         off_part: names("o", 50),
         updated: names("u", 50),
+        prints: names("p", 50),
+        converted: [
+            (Item::Obsolete, names("x", 50)),
+            (Item::RenameTarget, names("y", 50)),
+            (Item::PrintedOnly, names("z", 50)),
+        ]
+        .into(),
     }
 }
 
@@ -35,10 +44,19 @@ fn takes_every_reference_and_stale_part_and_at_most_its_share_of_the_rest() {
     assert_eq!(with(&sample, why::STALE).len(), 30);
     assert_eq!(with(&sample, why::RANDOM).len(), RANDOM);
     assert_eq!(with(&sample, why::CHANGED).len(), CHANGED);
-    for reason in [why::SUSPECT, why::OFF_PART, why::UPDATED] {
+    for reason in [why::SUSPECT, why::OFF_PART, why::UPDATED, why::PRINT] {
         assert_eq!(with(&sample, reason).len(), LISTED, "{reason}");
     }
-    assert_eq!(sample.len(), 3 + 30 + RANDOM + CHANGED + 3 * LISTED);
+    for (reason, prefix) in [
+        (why::OBSOLETE, "x"),
+        (why::RENAME_TARGET, "y"),
+        (why::PRINTED_ONLY, "z"),
+    ] {
+        let picked = with(&sample, reason);
+        assert_eq!(picked.len(), CONVERTED, "{reason}");
+        assert!(picked.iter().all(|name| name.starts_with(prefix)), "{picked:?}");
+    }
+    assert_eq!(sample.len(), 3 + 30 + RANDOM + CHANGED + 4 * LISTED + 3 * CONVERTED);
 }
 
 #[test]

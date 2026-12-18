@@ -11,6 +11,7 @@ pub mod archive;
 pub mod changes;
 pub mod colors;
 pub mod credits;
+pub mod drawn;
 pub mod index;
 pub mod lookup;
 pub mod version;

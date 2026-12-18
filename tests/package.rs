@@ -1,8 +1,8 @@
-//! PKG-1, PKG-2, PKG-4, OUT-8, RUN-1, REP-2, LKP-1, FMT-1, CHK-10 and CHK-11 from the command line: the
-//! package command writes a build's index, lookup, color table, change list, credits, readme and
-//! license texts, packs them with every part's files into one archive beside its `SHA256SUMS`, marks
-//! in the index the grids the grids command found suspect, gives the same content checksums whatever
-//! the thread count, and fails, once all is written, when the lookup lacks a name.
+//! PKG-1, PKG-2, PKG-4, PTP-4, OUT-8, RUN-1, REP-2, LKP-1, FMT-1, CHK-10 and CHK-11 from the command
+//! line: the package command writes a build's index, lookup, color table, change list, credits,
+//! readme and license texts, packs them with every part's files into one archive beside its
+//! `SHA256SUMS`, marks in the index the grids the grids command found suspect, gives the same content
+//! checksums whatever the thread count, and fails, once all is written, when the lookup lacks a name.
 
 use std::collections::BTreeSet;
 use std::fs::{self, File};
@@ -249,7 +249,7 @@ fn packs_a_build_into_one_archive_beside_its_checksum() {
     assert_eq!(
         index["checks"],
         json!({ "overlap": { "percent": 0.0, "checked": 0, "overlapping": [] },
-                "coverage": { "percent": 100.0, "reached": 1, "parts": 1 } })
+                "coverage": { "percent": 100.0, "reached": 1, "parts": 1 }, "no_shape": {} })
     );
     assert_eq!(
         index["parts"][1]["missing"],
@@ -333,7 +333,11 @@ fn lists_what_changed_and_refuses_a_version_out_of_order() {
     sources(dir.path());
     build(dir.path(), "out", "4");
     assert!(package(dir.path(), "out", "2.0.0", &[]).status.success());
-    fs::copy(dir.path().join("out/index.json"), dir.path().join("previous.json")).unwrap();
+    fs::rename(dir.path().join("out"), dir.path().join("before")).unwrap();
+    write_gz(
+        &dir.path().join("rebrickable/part_mappings.csv.gz"),
+        "part_num,ext_system,ext_id,is_export_id\n3003,LD,3004,True\n",
+    );
     write_files(
         dir.path(),
         &[
@@ -358,22 +362,27 @@ fn lists_what_changed_and_refuses_a_version_out_of_order() {
         ],
     );
     build(dir.path(), "next", "4");
-    let refused = package(dir.path(), "next", "2.1.0", &["--previous", "previous.json"]);
+    let refused = package(dir.path(), "next", "2.1.0", &["--previous", "before/index.json"]);
     assert!(!refused.status.success());
     assert!(
         String::from_utf8_lossy(&refused.stderr)
             .contains("after 2.0.0, whose sources this build keeps, the version must be 2.0.1")
     );
-    let output = package(dir.path(), "next", "2.0.1", &["--previous", "previous.json"]);
+    let output = package(dir.path(), "next", "2.0.1", &["--previous", "before/index.json"]);
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
-    assert!(
-        String::from_utf8_lossy(&output.stdout)
-            .starts_with("3 parts; since 2.0.0: 1 added, 0 removed, 0 renamed, 1 changed, 0 renames dropped\n")
-    );
+    assert!(String::from_utf8_lossy(&output.stdout).starts_with(
+        "3 parts; since 2.0.0: 1 added, 0 removed, 0 renamed, 1 changed, 0 renames dropped, \
+                          1 catalog part numbers drawn as another part\n"
+    ));
     assert_eq!(
         json(&dir.path().join("next/changes.json")),
         json!({ "previous": "2.0.0", "added": ["3005"], "removed": [], "renamed": [],
-                "changed": [ { "name": "3004", "outputs": ["shape", "grid"] } ], "dropped_renames": [] })
+                "changed": [ { "name": "3004", "outputs": ["shape", "grid"] } ], "dropped_renames": [],
+                "catalog": { "redrawn": 1, "listed_in": "run-report.json" } })
+    );
+    assert_eq!(
+        json(&dir.path().join("next/redrawn.json")),
+        json!([{ "number": "3003", "previous": "3003", "now": "3004" }])
     );
 }
 

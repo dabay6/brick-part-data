@@ -13,19 +13,20 @@ use flate2::Compression;
 use flate2::write::GzEncoder;
 use serde::{Deserialize, Serialize};
 
-use crate::checks::overlap::{self, Overlap};
+use crate::checks::overlap::{self, NoShape, Overlap};
+use crate::checks::prints;
 use crate::checks::results::{self, Coverage};
 use crate::connections::convert::{self as connections, NO_POINTS};
 use crate::grids::convert as grids;
 use crate::package::archive::file_name;
 use crate::package::changes::CHANGES_FILE;
+use crate::package::drawn::{REDRAWN_FILE, Redrawn};
 use crate::package::index::{INDEX_FILE, Previous};
 use crate::package::lookup::LOOKUP_FILE;
 use crate::package::version::Version;
 use crate::references::check::{self as references, REPORT_FILE as REFERENCES_FILE};
 use crate::shapes::convert as shapes;
 use crate::sources::pins::Pins;
-use crate::tables::catalog::CATALOG_FILE;
 use crate::tables::names::Item;
 use crate::tables::renames;
 
@@ -77,8 +78,12 @@ pub struct RunReport {
     /// The share of the catalog's part numbers that reach a published shape, against the release
     /// before (CHK-8).
     pub coverage: CoverageAgainst,
+    /// The catalog's part numbers that draw another part than in the release before (PTP-4).
+    pub redrawn: Vec<Redrawn>,
     /// What the overlap check found, against the release before (CHK-7).
     pub overlap: OverlapAgainst,
+    /// Whether each print sits on the plain part it stands in as (CHK-13).
+    pub prints: prints::Report,
     /// The largest of the parts' files.
     pub largest: Vec<Largest>,
     /// How much the release grew (CHK-14).
@@ -240,7 +245,8 @@ pub struct CoverageAgainst {
     pub previous_percent: Option<f64>,
 }
 
-/// What the overlap check found, and what is new since the release before.
+/// What the overlap check found, names with no shape included, and what is new since the release
+/// before.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct OverlapAgainst {
     /// What it found.
@@ -250,6 +256,9 @@ pub struct OverlapAgainst {
     pub previous_percent: Option<f64>,
     /// The overlapping pairs the release before did not have; none for the first release.
     pub new: Vec<Overlap>,
+    /// The release before's names with no shape on the set models, counted by why, when it counted them
+    /// (CHK-12).
+    pub previous_no_shape: Option<BTreeMap<String, NoShape>>,
 }
 
 /// One of the largest files.
@@ -383,14 +392,17 @@ pub fn build(build: &Path, previous: Option<&Previous>, run: Run, archive: &Path
             made_by_python: [python, shapes],
         },
         coverage: CoverageAgainst {
-            coverage: results::coverage(&build.join(CATALOG_FILE))?,
+            coverage: results::coverage(build)?,
             previous_percent: previous.map(|previous| previous.checks.coverage.percent),
         },
+        redrawn: read(&build.join(REDRAWN_FILE))?,
         overlap: OverlapAgainst {
             new: previous.map_or_else(Vec::new, |previous| new_overlaps(previous, &overlap.overlapping)),
             previous_percent: previous.map(|previous| previous.checks.overlap.percent),
+            previous_no_shape: previous.and_then(|previous| previous.checks.no_shape.clone()),
             report: overlap,
         },
+        prints: prints::read(build)?,
         largest: Vec::new(),
         growth: Growth {
             lookup,

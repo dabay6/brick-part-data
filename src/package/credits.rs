@@ -201,7 +201,8 @@ A reader shows as having no shape a name the lookup does not hold, which this re
 it does not know, and a reason it does not know. It ignores a letter it does not know in a string
 entry, and elements after the ones it knows in a list entry. It takes a part's file paths only from
 the entry of a name the lookup holds, never by building a path from a name in a design file. The
-`file` of a part number in `catalog.json` is looked up the same way. A release's files never change:
+`file` of a part number in `catalog.json` is looked up the same way. With `shown_plain`, that name is
+the plain part of a printed part, which a reader shows as a stand-in. A release's files never change:
 cache them by the release's `version`.
 
 ## What is where
@@ -217,9 +218,11 @@ cache them by the release's `version`.
   little-endian 32-bit integers, its size in cubes as three little-endian 32-bit unsigned integers,
   then one bit a cube, from the lowest bit of each byte, x fastest, then y, then z.
 - `colors.json`: every LDraw color by number, with its color, edge color, alpha and finish.
-- `catalog.json`: Rebrickable's part and color numbers, each with the part or LDraw color it is.
+- `catalog.json`: Rebrickable's part and color numbers, each with the LDraw name or color it is, if it
+  has one; `lookup.json` says what the name draws.
 - `renames.json`: old LDraw names, each with the part it leads to and how that part is placed.
-- `changes.json`: what changed since the release before.
+- `changes.json`: what changed since the release before. Of `catalog.json` it says only how many part
+  numbers draw another part; the release's `run-report.json`, beside the archive, lists them.
 - `CREDITS.md`: the sources, their licenses, and every author.
 - `licenses/`: the license texts.
 

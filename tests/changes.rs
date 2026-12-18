@@ -1,12 +1,13 @@
-//! PKG-4 and OUT-9: the change list names the parts added, removed and renamed since the release
-//! before, the parts whose outputs changed by content checksum, and the carried renames dropped; a
-//! grid's suspect mark alone lists no part as changed; the first release lists nothing.
+//! PKG-4, PTP-4 and OUT-9: the change list names the parts added, removed and renamed since the
+//! release before, the parts whose outputs changed by content checksum, and the carried renames
+//! dropped, and counts the catalog's part numbers that draw another part; a grid's suspect mark alone
+//! lists no part as changed; the first release lists nothing.
 
 use std::collections::BTreeMap;
 use std::path::Path;
 
 use brick_part_data::checks::results::Checks;
-use brick_part_data::package::changes::{self, Changed};
+use brick_part_data::package::changes::{self, CatalogChange, Changed};
 use brick_part_data::package::index::{Build, GridOutput, Index, IndexPart, OutputFile, Previous};
 use brick_part_data::sources::pins::read_pins;
 use brick_part_data::tables::renames::{Rename, RenameKind};
@@ -92,7 +93,7 @@ fn rename(name: &str, to: &str) -> Rename {
 fn lists_parts_added_removed_renamed_and_changed_since_the_release_before() {
     let renames = [rename("3001old", "3001"), rename("4000", "3001")];
     let dropped = [rename("4002", "4003")];
-    let changes = changes::compare(Some(&previous()), &index(), &renames, &dropped);
+    let changes = changes::compare(Some(&previous()), &index(), &renames, &dropped, 2);
     assert_eq!(changes.previous.as_deref(), Some("1.0.0"));
     assert_eq!(changes.added, ["3005"]);
     assert_eq!(changes.removed, ["4001"]);
@@ -111,6 +112,13 @@ fn lists_parts_added_removed_renamed_and_changed_since_the_release_before() {
         ]
     );
     assert_eq!(changes.dropped_renames, dropped);
+    assert_eq!(
+        changes.catalog,
+        Some(CatalogChange {
+            redrawn: 2,
+            listed_in: "run-report.json".to_owned()
+        })
+    );
 }
 
 #[test]
@@ -120,14 +128,14 @@ fn lists_no_part_as_changed_for_its_suspect_mark_alone() {
         grid.suspect = true;
     }
     assert_eq!(
-        changes::compare(Some(&previous()), &marked, &[], &[]),
-        changes::compare(Some(&previous()), &index(), &[], &[])
+        changes::compare(Some(&previous()), &marked, &[], &[], 0),
+        changes::compare(Some(&previous()), &index(), &[], &[], 0)
     );
 }
 
 #[test]
 fn the_first_release_lists_nothing() {
-    let changes = changes::compare(None, &index(), &[rename("4000", "3001")], &[]);
+    let changes = changes::compare(None, &index(), &[rename("4000", "3001")], &[], 0);
     assert_eq!(changes, changes::Changes::default());
     let dir = tempfile::tempdir().unwrap();
     changes::write(&changes, dir.path()).unwrap();
@@ -135,7 +143,8 @@ fn the_first_release_lists_nothing() {
         serde_json::from_str(&std::fs::read_to_string(dir.path().join("changes.json")).unwrap()).unwrap();
     assert_eq!(
         written,
-        json!({ "previous": null, "added": [], "removed": [], "renamed": [], "changed": [], "dropped_renames": [] })
+        json!({ "previous": null, "added": [], "removed": [], "renamed": [], "changed": [], "dropped_renames": [],
+                "catalog": null })
     );
 }
 

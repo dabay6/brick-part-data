@@ -1,6 +1,7 @@
 //! The change list: what changed since the release before this one. Parts added, removed and
 //! renamed (with any turn), parts whose shape, connection points or solid grid changed by content
-//! checksum, and the carried renames dropped because the part they led to is gone (PKG-4, TBL-5).
+//! checksum, the carried renames dropped because the part they led to is gone, and how many of the
+//! catalog's part numbers draw another part (PKG-4, PTP-4, TBL-5).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -14,6 +15,8 @@ use crate::tables::renames::Rename;
 
 /// The change list, inside the output folder.
 pub const CHANGES_FILE: &str = "changes.json";
+/// Where the part numbers that draw another part are listed: the run report, beside the archive.
+const LISTED_IN: &str = "run-report.json";
 
 /// What changed since the release before.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
@@ -31,6 +34,18 @@ pub struct Changes {
     pub changed: Vec<Changed>,
     /// Renames of the release before not carried forward, since the part each led to is gone.
     pub dropped_renames: Vec<Rename>,
+    /// How the catalog table changed; none for the first release.
+    pub catalog: Option<CatalogChange>,
+}
+
+/// How the catalog table changed since the release before: only how many of its part numbers draw
+/// another part, as the run report lists them (PTP-4).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct CatalogChange {
+    /// How many part numbers draw another part.
+    pub redrawn: usize,
+    /// The file, beside the archive, that lists them.
+    pub listed_in: String,
 }
 
 /// A part whose outputs changed: gained, lost, or a different content checksum.
@@ -44,9 +59,16 @@ pub struct Changed {
 
 /// Compares this release's index with the one before it. A name the release before had that is
 /// gone is a rename when the renames table holds it, and a removal otherwise. `dropped` is the
-/// list of the release before's renames that the tables command dropped.
+/// list of the release before's renames that the tables command dropped, and `redrawn` how many of the
+/// catalog's part numbers draw another part.
 #[must_use]
-pub fn compare(previous: Option<&Previous>, index: &Index, renames: &[Rename], dropped: &[Rename]) -> Changes {
+pub fn compare(
+    previous: Option<&Previous>,
+    index: &Index,
+    renames: &[Rename],
+    dropped: &[Rename],
+    redrawn: usize,
+) -> Changes {
     let Some(previous) = previous else {
         return Changes::default();
     };
@@ -70,6 +92,10 @@ pub fn compare(previous: Option<&Previous>, index: &Index, renames: &[Rename], d
             .map(|name| (*name).to_owned())
             .collect(),
         dropped_renames: dropped.to_vec(),
+        catalog: Some(CatalogChange {
+            redrawn,
+            listed_in: LISTED_IN.to_owned(),
+        }),
         ..Changes::default()
     };
     for part in &previous.parts {

@@ -1,10 +1,10 @@
-//! RUN-3 and CHK-14: the run report gives the sources, the counts, every failed part, what each check
-//! found against the release before, the largest files, how much the release grew, and how the run
-//! went.
+//! RUN-3, PTP-4, CHK-12 to CHK-14: the run report gives the sources, the counts, every failed part,
+//! what each check found against the release before, the largest files, how much the release grew,
+//! and how the run went.
 
 use std::path::{Path, PathBuf};
 
-use brick_part_data::checks::overlap::{self, Overlap, Report};
+use brick_part_data::checks::overlap::{self, NoShape, Overlap, Report};
 use brick_part_data::checks::report::{
     self, Before, Failed, Largest, NewParts, OffPoint, Run, Sizes, peak_memory, processor,
 };
@@ -90,10 +90,19 @@ fn build(dir: &Path) {
             ("changes.json", &changes.to_string()),
             ("references.json", &references.to_string()),
             ("catalog.json", &catalog.to_string()),
+            ("names.json", r#"{ "names": { "3001": { "end": "exact" } } }"#),
             ("shapes/3001.glb", "1234567890"),
             ("shapes/3002.glb", "12345678901234567890"),
             ("connections/3001.json", "{}"),
             ("grids/3001.grid", "12345"),
+            (
+                "prints.json",
+                r#"{ "compared": 7, "outliers": [], "unresolved": { "3001p05": "a reference loop" } }"#,
+            ),
+            (
+                "redrawn.json",
+                r#"[ { "number": "925pr0001", "previous": "3008", "now": "925" } ]"#,
+            ),
             ("lookup.json", &"{\"names\":{\"3001\":\"scg\"}}".repeat(10)),
             ("release/part-data-1.1.0.zip", "1234567"),
         ],
@@ -105,6 +114,7 @@ fn build(dir: &Path) {
             overlap("10030-1.mpd", "3001", "3001"),
             overlap("10030-1.mpd", "3001", "3002"),
         ],
+        no_shape: [("sticker".to_owned(), NoShape { names: 1, placed: 1 })].into(),
         ..Report::default()
     };
     overlap::write(&report, dir).unwrap();
@@ -115,7 +125,8 @@ fn previous() -> Previous {
         "format_version": 1, "version": "1.0.0", "sources": pins(), "parts": [],
         "checks": { "overlap": { "percent": 25.0, "checked": 4,
                                  "overlapping": [ { "model": "10030-1.mpd", "parts": ["3001", "3001"], "pairs": 1 } ] },
-                    "coverage": { "percent": 40.0, "reached": 2, "parts": 5 } }
+                    "coverage": { "percent": 40.0, "reached": 2, "parts": 5 },
+                    "no_shape": { "sticker": { "names": 2, "placed": 3 } } }
     }))
     .unwrap()
 }
@@ -200,6 +211,8 @@ fn reports_what_each_check_found() {
         [("3001".to_owned(), "2026-11".to_owned())].into()
     );
     assert_eq!(report.renames_left_out[0]["name"], "4000");
+    assert_eq!(report.prints.compared, 7);
+    assert_eq!(report.prints.unresolved["3001p05"], "a reference loop");
     assert_eq!(report.changes["added"], 1);
     assert_eq!(report.changes["changed"], 1);
     assert_eq!(report.changes["removed"], 0);
@@ -224,10 +237,16 @@ fn sets_the_coverage_and_the_overlaps_against_the_release_before() {
     .unwrap();
     assert_eq!(report.coverage.coverage.percent, 50.0);
     assert_eq!(report.coverage.previous_percent, Some(40.0));
+    assert_eq!(report.redrawn[0].number, "925pr0001");
+    assert_eq!(report.redrawn[0].now.as_deref(), Some("925"));
     assert_eq!(report.overlap.report.percent, 50.0);
     assert_eq!(report.overlap.previous_percent, Some(25.0));
     assert_eq!(report.overlap.new, [overlap("10030-1.mpd", "3001", "3002")]);
+    let sticker = |names, placed| [("sticker".to_owned(), NoShape { names, placed })].into();
+    assert_eq!(report.overlap.report.no_shape, sticker(1, 1));
+    assert_eq!(report.overlap.previous_no_shape, Some(sticker(2, 3)));
     let first = report::build(dir.path(), None, run(), &archive(dir.path()), Before::default()).unwrap();
+    assert_eq!(first.overlap.previous_no_shape, None);
     assert_eq!(first.previous, None);
     assert_eq!(first.coverage.previous_percent, None);
     assert!(
