@@ -1,7 +1,8 @@
 //! LIC-2, LIC-3 and LIC-4: the credits name each source with its version, link and license and the
 //! files each license covers, list every author of every LDraw file used, and carry the trademark
 //! statement; the license texts come from the sources; the readme says what is where, how a reader
-//! treats fields it does not know, and what a suspect grid is (PKG-2, OUT-8, OUT-9, OUT-10).
+//! treats what it does not know, how it opens a design through the lookup, and what a suspect grid
+//! is (PKG-2, OUT-8, OUT-9, OUT-10, NAM-4, NAM-5, LKP-5, LKP-6, FMT-2).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -124,6 +125,7 @@ fn the_credits_name_each_source_its_license_what_it_covers_and_every_author() {
     for expected in [
         "The LDraw Parts Library, https://library.ldraw.org, up to update 2026-11.",
         "These licenses cover `shapes/`, `grids/`, `colors.json`,",
+        "`renames.json`, `lookup.json`, `changes.json` and `index.json`.",
         "https://github.com/RolandMelkert/LDCadShadowLibrary, commit 9b1131fb1991f8c0bfc072325e4e12f6271aba35 of",
         "under CC BY-SA 4.0 (`licenses/CC-BY-SA-4.0.md`). This license covers `connections/` only.",
         "downloaded on 2026-12-15: the",
@@ -157,8 +159,18 @@ fn the_readme_says_what_is_where_and_which_license_covers_it() {
     let readme = fs::read_to_string(dir.path().join("README.md")).unwrap();
     for expected in [
         "# Part data 1.2.3\n",
-        "This is format version 1. A reader ignores fields it does not know, in the index and\n\
-         in every other JSON file of the release, and refuses only a `format_version` it does not know.",
+        "This is format version 2. A reader ignores fields it does not know, in the index and\n\
+         in every other JSON file of the release, and connection points of types it does not know, and\n\
+         refuses only a `format_version` it does not know.",
+        "## Opening a design\n\nA reader opening a design file goes through `lookup.json`,",
+        "write it in lower case, read `\\` as `/`, and remove a trailing\n`.dat`.",
+        "- A string, for a part drawn as itself: `s`, as it has a shape, then `c` if it has connection",
+        "- `[\"r\", part]`, for an old name drawn as another part, and `[\"p\", part]`, for a printed part",
+        "- `[\"n\", reason]`, for a name with no shape: `sticker`, `flexible-section` (a piece of a bendable",
+        "A reader shows as having no shape a name the lookup does not hold, which this release does not know",
+        "It takes a part's file paths only from\nthe entry of a name the lookup holds, never by building a path from a name in a design file.",
+        "cache them by the release's `version`.",
+        "- `lookup.json`: every name a design can use, and what it draws (see above).",
         "each of its files with their checksums, whether its grid is suspect, and\n  why it lacks any.",
         "## Suspect grids\n",
         "`suspect` is `true` when the grid's solid cubes fill less\nthan 2% of the grid's own box",

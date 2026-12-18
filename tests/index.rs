@@ -98,7 +98,7 @@ fn lists_every_part_with_its_files_credits_and_what_it_lacks() {
         written["parts"][1]["credits"],
         json!({ "CC BY 2.0": ["Bob"], "CC BY 4.0": ["Alice", "Bob"] })
     );
-    assert_eq!(written["format_version"], 1);
+    assert_eq!(written["format_version"], 2);
     assert_eq!(written["sources"]["release"], "sources-2026-12-15-1");
     assert_eq!(
         written["checks"],
@@ -123,7 +123,7 @@ fn marks_every_grid_as_suspect_or_not_as_the_grids_list_has_it() {
     index::write(&index, dir.path()).unwrap();
     let written: Value =
         serde_json::from_str(&std::fs::read_to_string(dir.path().join("index.json")).unwrap()).unwrap();
-    assert_eq!(written["format_version"], 1);
+    assert_eq!(written["format_version"], 2);
     assert_eq!(written["parts"][0]["grid"]["suspect"], false);
     assert_eq!(
         written["parts"][1]["grid"],

@@ -1,4 +1,4 @@
-//! RUN-1, RUN-2, RUN-3 and CHK-9: the build command makes a release from the kept sources in one run,
+//! RUN-1, RUN-2, RUN-3, CHK-9 and LKP-1: the build command makes a release from the kept sources in one run,
 //! writes the run report and the review page beside its archive, and fails only once all is written,
 //! when a reference check or the overlap check fails; it refuses sources that do not match their pins,
 //! or a missing viewer, before any work.
@@ -151,10 +151,10 @@ fn json(path: &Path) -> Value {
 fn builds_a_release_and_its_run_report_from_the_kept_sources() {
     let dir = tempfile::tempdir().unwrap();
     sources(dir.path());
-    let output = build(dir.path(), "1.0.0");
+    let output = build(dir.path(), "2.0.0");
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
     let release = dir.path().join("release");
-    for file in ["part-data-1.0.0.zip", "SHA256SUMS", "run-report.json", "review.html"] {
+    for file in ["part-data-2.0.0.zip", "SHA256SUMS", "run-report.json", "review.html"] {
         assert!(release.join(file).is_file(), "{file}");
     }
     let stdout = String::from_utf8_lossy(&output.stdout);
@@ -164,7 +164,7 @@ fn builds_a_release_and_its_run_report_from_the_kept_sources() {
         ),
         "{stdout}"
     );
-    assert!(stdout.contains("1.0.0: built in "), "{stdout}");
+    assert!(stdout.contains("2.0.0: built in "), "{stdout}");
     assert!(stdout.contains("2 parts to review in "), "{stdout}");
     let page = fs::read_to_string(release.join("review.html")).unwrap();
     assert!(page.contains("\"name\":\"3003\""), "{page}");
@@ -175,6 +175,11 @@ fn builds_a_release_and_its_run_report_from_the_kept_sources() {
     let names = json(&dir.path().join("work/build/names.json"));
     assert_eq!(names["names"]["3003"], json!({ "end": "exact" }));
     assert_eq!(names["names"]["3003old"]["part"], "3003");
+    let lookup = json(&dir.path().join("work/build/lookup.json"));
+    assert_eq!(
+        lookup["names"],
+        json!({ "3003": "scg", "3003old": ["r", "3003"], "3004": "sg" })
+    );
     assert_eq!(index["checks"]["overlap"]["checked"], 3);
     assert_eq!(
         index["checks"]["overlap"]["overlapping"],
@@ -185,7 +190,7 @@ fn builds_a_release_and_its_run_report_from_the_kept_sources() {
         json!({ "percent": 100.0, "reached": 2, "parts": 2 })
     );
     let report = json(&release.join("run-report.json"));
-    assert_eq!(report["version"], "1.0.0");
+    assert_eq!(report["version"], "2.0.0");
     assert_eq!(
         report["counts"],
         json!({ "parts": 2, "shapes": 2, "connections": 1, "grids": 2 })
@@ -209,7 +214,7 @@ fn fails_once_all_is_written_when_a_check_fails() {
             ("references/shapes/3004.json", &reference.to_string()),
         ],
     );
-    let output = build(dir.path(), "1.0.0");
+    let output = build(dir.path(), "2.0.0");
     assert!(!output.status.success());
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(
@@ -220,7 +225,7 @@ fn fails_once_all_is_written_when_a_check_fails() {
         "{stderr}"
     );
     let release = dir.path().join("release");
-    assert!(release.join("part-data-1.0.0.zip").is_file());
+    assert!(release.join("part-data-2.0.0.zip").is_file());
     assert_eq!(json(&release.join("run-report.json"))["overlap"]["limit"], 30.0);
 }
 
@@ -229,7 +234,7 @@ fn refuses_before_any_work_sources_that_do_not_match_their_pins() {
     let dir = tempfile::tempdir().unwrap();
     sources(dir.path());
     write_files(dir.path(), &[("sources/model.ldr", "0 Changed\n")]);
-    let output = build(dir.path(), "1.0.0");
+    let output = build(dir.path(), "2.0.0");
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("the sources do not match their pins"));
     assert!(!dir.path().join("work").exists());
@@ -240,7 +245,7 @@ fn refuses_before_any_work_without_the_viewer() {
     let dir = tempfile::tempdir().unwrap();
     sources(dir.path());
     fs::remove_file(dir.path().join("viewer.js")).unwrap();
-    let output = build(dir.path(), "1.0.0");
+    let output = build(dir.path(), "2.0.0");
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("the review page's viewer is made by `npm run viewer`"));
     assert!(!dir.path().join("work").exists());
@@ -250,8 +255,8 @@ fn refuses_before_any_work_without_the_viewer() {
 fn refuses_before_any_work_a_version_out_of_order() {
     let dir = tempfile::tempdir().unwrap();
     sources(dir.path());
-    let output = build(dir.path(), "1.1.0");
+    let output = build(dir.path(), "2.1.0");
     assert!(!output.status.success());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("version 1.1.0: "));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("version 2.1.0: "));
     assert!(!dir.path().join("work").exists());
 }
