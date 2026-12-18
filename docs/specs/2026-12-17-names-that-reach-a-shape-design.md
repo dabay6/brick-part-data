@@ -10,8 +10,9 @@ No issue.
 
 **Amends:** `docs/specs/2026-12-14-part-data-converter-design.md`: its non-goals (printed files and
 helper files are no longer all left out), CNV-2 (which files are converted), OUT-1 (the reader's
-rule for what it does not know), TBL-2 (where a printed part's plain part comes from), PKG-2 (a new
-file in the archive), and the checks (new ones below). Every other requirement there stands. Where
+rule for what it does not know), OUT-2 (each index entry gains `pick`, KND-4), TBL-1 and TBL-3 (what
+the Rebrickable table holds, PTP-3), TBL-2 (replaced by PTP-3), PKG-2 (a new file in the archive),
+PKG-4 (PTP-4), CHK-7 (CHK-17), and the checks (new ones below). Every other requirement there stands. Where
 this spec and that one disagree, this one wins.
 
 **Whose decisions these are:** the owner is the person who owns this repository and approves this
@@ -126,7 +127,9 @@ would. This work makes one format change (format version 2) that fixes both.
   `73200b` is an alias), both end at a stand-in carrying the combined position, rotation and colour.
   A print adds no position or rotation of its own (PTP-2).
 - **NAM-3** A loop in a chain is cut as TBL-4 says, and its names end at `not-converted` and are
-  listed in the run report.
+  listed in the run report. So does any other redirect, alias or physical-colour file the renames
+  table leaves out (one that does not hold exactly one reference, leads to no file, or cannot be
+  read): its name ends at `not-converted`, and the run report lists it with the reason.
 - **NAM-4** The package readme tells readers that a name the lookup does not hold is not known to
   this release, to be shown as having no shape. Session's call. Reason: such a name is a file the
   library does not have (a part the design file carries itself, or a typing error), and the lookup
@@ -159,7 +162,8 @@ would. This work makes one format change (format version 2) that fixes both.
   not the other helper fragments; printed-only parts as their own shape. Session's call: "printed
   only" is tested by whether an exact plain part exists, not by the name alone, so that `809` and
   `u572p01`, which are alike in having no plain part, are treated alike.
-- **KND-2** The kind of a file is decided in this order: redirect (`~Moved to`), then sticker, then
+- **KND-2** The kind of a `Part` or `Shortcut` file is decided in this order (other types keep their
+  kinds as CNV-2 gives them, so an alias stays an alias whatever its description says): redirect (`~Moved to`), then sticker, then
   printed, then helper (`~`), then plain or assembly by type. So an obsolete sticker is a sticker,
   and an obsolete printed file is a print, which goes to its plain part when it has one (KND-1). Today's
   classifier (`src/ldraw/classify.rs`) tests `~` first; that order changes. Session's call.
@@ -197,6 +201,9 @@ would. This work makes one format change (format version 2) that fixes both.
   disagreement checked by hand (about 30 sampled from 248 against the library's sub-file links and
   224 against Rebrickable) it was the right one. Handling the assembly suffix and following renames
   recover about 140 more.
+- **PTP-1a** When a plain name is itself a printed file (a printed-only part such as `809`, whose
+  own end KND-1 item 3 decides), its end is settled before the end of any print whose plain name it
+  is: printed names are settled shortest first. Session's call.
 - **PTP-2** The print code is cut from the name only; the plain part is placed at the printed
   part's own position and rotation (LDraw draws a print and its plain part about the same origin).
   CHK-13 checks this.
@@ -206,9 +213,10 @@ would. This work makes one format change (format version 2) that fixes both.
   not-for-picking part, because Rebrickable chose it. Only for a Rebrickable part with no mapped file
   is a name found another way: the equal number TBL-1 allows, then Rebrickable's "print of" row (`P`
   in `part_relationships.csv.gz`) giving the name of the part it is a print of. A name found another
-  way is used only if it ends at an exact or stand-in part that is for picking. Where TBL-1 says
-  "published", it now means "a name with an exact entry in the lookup". The table's
-  `renamed` and `print_of` fields go: following renames and prints is the lookup's job. A part whose
+  way is used only if it ends at an exact or stand-in part that is for picking; that is also what
+  "published" now means wherever TBL-1 and TBL-3 say it. The table's `file` field holds the name as
+  found, which may be a rename or a print; a reader sends it through the lookup like any design
+  name (LKP-6). The table's `renamed` and `print_of` fields go: following renames and prints is the lookup's job. A part whose
   name is not in the lookup, or with no name, is listed with no name (TBL-3). TBL-2 is replaced by
   this rule. Owner's decision on one route; session's call on doing it through the lookup:
   Rebrickable's rows cross moulds (`925p0z` goes to `3008`, but `925` is a different 1 x 8 brick),
@@ -253,7 +261,8 @@ would. This work makes one format change (format version 2) that fixes both.
   Session's call.
 - **LKP-6** The package readme says that a reader opening a design goes through `lookup.json`; how
   to turn a part reference into a lookup key (NAM-1); what NAM-4, NAM-5 and LKP-5 say; how to read
-  an entry (LKP-2, FMT-2); and that `renames.json` and `index.json` are for builds, change lists,
+  an entry (LKP-2, FMT-2); that the Rebrickable table's `file` names are looked up the same way
+  (PTP-3); and that `renames.json` and `index.json` are for builds, change lists,
   pickers and credits. The
   repository's `README.md` says the same where it describes the renames table today.
 
@@ -276,19 +285,27 @@ would. This work makes one format change (format version 2) that fixes both.
 - **CHK-11** Every path LKP-3 derives exists in the archive, and every file in `shapes/`,
   `connections/` and `grids/` belongs to an exact entry. A mismatch fails the build.
 - **CHK-12** For the set models of SRC-1, the run report counts the names with no shape, by reason,
-  and records the counts in the index's check results (as OUT-1b), so the next build compares with
-  them. For 2.0.0, the before figures are the ones this spec's Intent measured for 1.0.0; no code
+  and records the counts in the index's check results (as OUT-1b), so the next build's run report
+  compares its counts with them. The comparison is reported, not a gate, and not in the change
+  list. For 2.0.0, the before figures are the ones this spec's Intent measured for 1.0.0; no code
   reads the 1.0.0 layout for this. `3660` ends at an exact shape, and the build fails if not.
 - **CHK-13** For each print that stands in for a plain part, the build compares the two shapes'
-  bounding boxes. A print whose box is more than 4 LDU larger than its plain part's in any direction,
+  bounding boxes. A print whose box reaches more than 4 LDU beyond the plain part's box on any side,
   or that does not overlap it, is listed in the run report, with up to 20 of them added to the review
   sample (CHK-9). Reported, not a gate. Session's call on the numbers.
 - **CHK-14** The run report gives: the lookup's size raw, with gzip and with brotli; the archive's
   size and the build's wall time against the previous release; how many parts KND-1 newly converts,
-  by item, and how many of them have connection points; and every printed part converted as its
+  by item (a part that two items convert, such as `3660a`, counts under the first: item 1, then 2,
+  then 3), and how many of them have connection points; and every printed part converted as its
   own shape by KND-1 item 3. Reported, not gates. The owner sees the growth before publishing.
-- **CHK-15** The review sample (CHK-9) gains up to 10 parts of each new kind KND-1 converts, picked
+- **CHK-15** The review sample (CHK-9) gains up to 10 parts converted by each item of KND-1 (counted
+  as CHK-14 counts them), picked
   at random with the version as the seed. Session's call on the number.
+- **CHK-17** CHK-7 resolves each model part through the same name endings as the lookup (NAM-2), not
+  only the renames table. A part that ends at a stand-in is checked with its plain part's grid, at the
+  placement the end carries; a part with no shape is skipped and counted by its reason. Session's
+  call: one way of resolving names, and a print drawn as its plain part has its plain part's solid
+  form.
 - **CHK-16** A test holds known print-to-plain cases: `3001p01` to `3001`, `u9496p01c01` to
   `u9496c01`, a printed part whose plain name is a rename (`73200bpx1`), a printed part with no plain
   file (`u572p01`, exact as its own shape), a printed-only part (`809`, exact), and a `~` printed
@@ -349,8 +366,8 @@ would. This work makes one format change (format version 2) that fixes both.
   CHK-14 reports the growth and the owner sees it before publishing.
 - **Newly converted parts with no connection points.** They draw but join nothing. CHK-14 counts
   them; the connection-points item is where they get fixed.
-- **Overlap check failures from the new parts.** CHK-7 resolves model parts through renames, so it
-  will now meet obsolete parts. If the overlap share rises past its limit, that is a real finding
+- **Overlap check failures from the new parts.** CHK-7 now resolves model parts through the
+  lookup's ends (CHK-17), so it will meet obsolete parts and prints checked as their plain part. If the overlap share rises past its limit, that is a real finding
   the owner sees; the limit changes only by a pull request with the reason, as CHK-7 says.
 - **A reader built for format 1.** It refuses format 2 (OUT-1), as intended. Nothing reads 1.0.0
   yet.
