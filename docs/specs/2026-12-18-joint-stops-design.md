@@ -404,3 +404,45 @@ as measured on 2026-12-18:
 - The size limit for a solid of STP-2. Only the part of a shape within the other half's reach of the joint
   needs filling in.
 - How the review page draws a joint at its stops.
+
+## Amendments
+
+### 2026-12-19: A larger allowance for locking hinges
+
+<!-- cspell:words lckHng -->
+
+STP-2 gives every hinge joint an allowance of 0.15 LDU. The owner chose it on plain hinges; the trial
+left locking hinges out. A **locking hinge** is a hinge joint whose finger points have the `group`
+`lckHng`: its fingers carry teeth that click from one position to the next. Drawn, the teeth of the two
+halves overlap between clicks by more than 0.15 LDU. The halves then count as meeting at nearly every angle,
+the joint comes out as `blocked` (STP-6), and a reader treats it as free. Every hinge joint was worked out
+on the data with the points of PNT-1 and PNT-2 added. Of 5,116, 2,464 are locking hinges. A joint is counted
+as having stops when at least one way of going together (STP-3a) has a free range:
+
+| Allowance (LDU) | Locking hinges with stops, of 2,464 | `30383` in `30365` |
+|---|---|---|
+| 0.15 | 128 | `blocked` |
+| 0.2 | 2,360 | 4 ranges, each 7 or 8 degrees wide |
+| 0.25 | 2,360 | 7 ranges, each 5 to 12 degrees wide |
+| 0.3 (chosen) | 2,368 | -53 to 90 |
+| 0.4 | 2,368 | -54 to 95 |
+
+At 0.2 and 0.25 the ranges of this pair, and of `44301b` in `44302b`, lie round their click positions, 22.5
+degrees apart. Click steps are not part of this work (Non-goals). At 0.3 they join into one range, which
+hardly changes at 0.4, so 0.3 leaves room on both sides. It is also the allowance of a ball joint.
+
+Alternatives weighed:
+
+- **0.3 for every hinge.** Rejected: `4275b` with `4276b` then turns 113 degrees each way, outside what VER-1
+  allows, and the owner chose 0.15 for plain hinges by looking at them.
+- **0.15 for every hinge, as it was.** Rejected: 95 in 100 locking hinges would have no stops.
+
+What stays as it is: 1,334 of the 2,652 plain hinge joints have no stops, 1,320 of them because they are
+`blocked`. 912 of those are joints of one part in six colorings, the control stick base `73587`, and those
+of its joints that were tried stay blocked at an allowance of 2 LDU, so no small change to the allowance
+would free them. The run report counts them (VER-3).
+
+- **STP-7** The allowance of STP-2 is 0.3 LDU for a hinge joint whose two finger points have the `group`
+  `lckHng`, in capitals or not. For every other hinge joint it stays 0.15 LDU. Everything else in STP-2 stands.
+  Owner's decision. A test holds that `30383` in `30365` has one free range each way, -53 to 90, the first end
+  give or take 2.
