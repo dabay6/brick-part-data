@@ -476,8 +476,8 @@ Three things this changes in what the spec says above:
 - The non-goal on click steps says the shapes do not show them. For locking hinges the ranges at 0.25 suggest
   that they do. That is for the queued item it names, and click steps stay out of this work.
 - JNT-1 and VER-6 count 4,730 hinge joints, from 2.0.0; with the added points there are 5,116. Trying every degree
-  for all of them, at 0.15, took 12 minutes on four threads and 4.5 GB at most, for this step alone and not on the
-  runner. VER-6 allows 60 minutes on the runner, which has 16 GB. The limit still looks likely, and is still to be
+  for all of them, with STP-7 and STP-8, took 13 minutes on four threads and 4.2 GB at most, for this step alone and not
+  on the runner. 3,676 of the joints then have a free range at least one way. VER-6 allows 60 minutes on the runner, which has 16 GB. The limit still looks likely, and is still to be
   measured there.
 
 The measurements, and the code that made them, are kept with this work item's reports, as `hinge-allowance.md`.
