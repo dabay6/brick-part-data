@@ -412,15 +412,22 @@ as measured on 2026-12-18:
 <!-- cspell:words lckHng -->
 
 STP-2 gives every hinge joint an allowance of 0.15 LDU. The owner chose it on plain hinges; the trial
-left locking hinges out. A **locking hinge** is a hinge joint whose finger points have the `group`
-`lckHng`: its fingers carry teeth that click from one position to the next. Drawn, the teeth of the two
-halves overlap between clicks by more than 0.15 LDU. The halves then count as meeting at nearly every angle,
-the joint comes out as `blocked` (STP-6), and a reader treats it as free. Every hinge joint was worked out
-on the data with the points of PNT-1 and PNT-2 added. Of 5,116, 2,464 are locking hinges, each worked out both
-ways of going together (STP-3a), so 4,928 ways. At 0.15 only 128 of the 2,464 have a free range either way. At
-more:
+left locking hinges out. Below, a **locking hinge** is a hinge joint whose two finger points have the `group`
+`lckHng`, whichever item of JNT-1 pairs them: its fingers carry teeth that click from one position to the next.
+Every other hinge joint is a **plain hinge**, such as a single finger in a gap with no `group`.
 
-| Allowance (LDU) | Ways `blocked` | 1 or 2 free ranges | 3 or more | Widest range, median | `30383` in `30365` |
+Drawn, the teeth of a locking hinge's halves overlap between clicks by more than 0.15 LDU. The halves then count
+as meeting at nearly every angle, the joint comes out as `blocked` (STP-6), and a reader treats it as free.
+
+A first version of this step worked out every hinge joint on the data with the points of PNT-1 and PNT-2 added,
+trying every whole degree. There are 5,116: 2,464 locking and 2,652 plain. The figures below are after the tidying
+of STP-4. A joint is called **stuck** here when every way of going together that is worked out for it (STP-3a) is
+`blocked`.
+
+At 0.15, 2,336 of the 2,464 locking hinges are stuck. Each is worked out both as `same` and as `opposite`, which
+makes 4,928 ways. At larger allowances:
+
+| Allowance (LDU) | Ways `blocked` | Ways with 1 or 2 free ranges | With 3 or more | Widest range of a way, median | `30383` in `30365`, `same` |
 |---|---|---|---|---|---|
 | 0.2 | 224 | 128 | 4,576 | 8 degrees | 4 ranges |
 | 0.25 | 224 | 44 | 4,660 | 12 degrees | 7 ranges |
@@ -429,10 +436,11 @@ more:
 
 At 0.2 and 0.25 nearly every locking hinge is free only in narrow ranges. In the two pairs looked at, this one
 and `44301b` in `44302b`, they lie round the click positions, 22.5 degrees apart. Click steps are not part of
-this work (Non-goals). At 0.3 the narrow ranges have joined: `44301b` in `44302b` is free from 175 to 365. The
-change comes between 0.25 and 0.3, so a much smaller allowance would not do. A larger one changes little: from
-0.3 to 0.4, 4,414 of the 4,712 ways keep their ranges with every end within 5 degrees. 0.3 is also the
-allowance of a ball joint.
+this work (Non-goals). At 0.3 the narrow ranges have joined: `44301b` in `44302b`, `same`, is free from 175 to 365.
+The change comes between 0.25 and 0.3, so a much smaller allowance would not do. A larger one changes little:
+from 0.3 to 0.4, 4,414 of the 4,712 ways keep their ranges with every end within 5 degrees. 0.3 is also the
+allowance of a ball joint. The 216 ways still `blocked` at 0.3 include 96 locking hinges that are stuck. Why was not
+looked into, and they are left so.
 
 Alternatives weighed:
 
@@ -440,22 +448,30 @@ Alternatives weighed:
   allows, and the owner chose 0.15 for plain hinges by looking at them.
 - **0.15 for every hinge, as it was.** Rejected: 95 in 100 locking hinges would have no stops.
 
-What stays as it is: 1,320 of the 2,652 plain hinge joints are `blocked`. 912 of those are joints of one part in
-six colorings, the control stick base `73587`, and those of its joints that were tried stay blocked at an
-allowance of 2 LDU. Of the other 408, 155 would have stops at 0.3 and 203 at 0.5. They are left `blocked` to keep
-the plain hinges' stops where the owner chose them; a reader treats them as free, the run report counts
-them (VER-3), and a correction can give a pair its stops (FIX-1).
+What stays as it is: 1,320 of the 2,652 plain hinges are stuck, and stay so to keep the plain hinges' stops
+where the owner chose them. A reader treats them as free, and a correction can give a pair its stops (FIX-1). The
+run report counts all `blocked` hinges together (VER-3).
 
-Two things this changes in what the spec says above:
+- 912 are joints of the control stick, six files that differ only in color: `73587a`, and `73587p01` to
+  `73587p05`. Each file holds the base and the stick already joined, so nothing else fits there. JNT-4 does not see the
+  joint as made, because the two points are 2 LDU apart and it looks within 1. JNT-4 is left as it is: the
+  joints are listed as `blocked` and mislead no one who would not build them.
+- Of the other 408, 155 would have stops at 0.3 and 203 at 0.5.
+
+Three things this changes in what the spec says above:
 
 - A locking hinge can show up to 0.3 LDU (0.12 mm) of one half's teeth inside the other's between clicks. That is
   one more small case the anti-goal on visible overlap accepts. The owner chose it from the figures here,
   not on screen; the review page draws a pair (VER-7).
 - The non-goal on click steps says the shapes do not show them. For locking hinges the ranges at 0.25 suggest
   that they do. That is for the queued item it names, and click steps stay out of this work.
+- JNT-1 and VER-6 count 4,730 hinge joints, from 2.0.0; with the added points there are 5,116. Trying every degree
+  for all of them took 12 minutes on four threads, not on the runner, and at most 4.6 GB, so VER-6's limit still looks
+  likely. It is still to be measured on the runner.
 
 - **STP-7** The allowance of STP-2 is 0.3 LDU for a hinge joint whose two finger points have the `group`
-  `lckHng`. For every other hinge joint it stays 0.15 LDU. Everything else in STP-2 stands. Owner's decision.
+  `lckHng`, by either item of JNT-1. For every other hinge joint it stays 0.15 LDU. Everything else in
+  STP-2 stands. Owner's decision.
 - **VER-7** The build checks a fourth pair beside the three of VER-1, in the same way and with the same rule for
   changed source files: `30383` in `30365`, `same`, has the one free range -53 to 90, the first end give or take
   2 and the second exact. VER-4 draws it with the others. Session's call.
