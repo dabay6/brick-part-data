@@ -115,6 +115,10 @@ fn lists_the_stops_that_moved_by_more_than_5_degrees_or_came_or_went() {
         (free(0, 90), Stops::Free(vec![[0, 40], [50, 90]]), true),
         // Nearly the same ends, but free all the way round in one and hardly at all in the other.
         (free(0, 360), free(0, 8), true),
+        // Free all the way round in one, with a narrow stop near 0 in the other.
+        (free(0, 360), free(4, 360), true),
+        (free(4, 360), free(0, 360), true),
+        (free(0, 360), free(0, 360), false),
     ] {
         let found = compare(&[hinge("a", before.clone())], &[hinge("a", now.clone())]).moved;
         assert_eq!(found.len(), usize::from(moved), "{before:?} {now:?}");

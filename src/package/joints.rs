@@ -217,6 +217,10 @@ fn moved(was: Option<&Stops>, is: Option<&Stops>) -> bool {
         (Some(Stops::Free(_)), _) | (_, Some(Stops::Free(_))) => return true,
         _ => return false,
     };
+    // 0 to 360 means the hinge never stops: its ends are not stops to compare.
+    if (*was == [[0, 360]]) != (*is == [[0, 360]]) {
+        return true;
+    }
     // A range near 180 can be written a whole turn away from where it was.
     let near = |a: i32, b: i32| {
         let apart = (a - b).rem_euclid(360);
