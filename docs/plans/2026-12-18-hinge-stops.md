@@ -2145,6 +2145,10 @@ pub fn free(first: &Half, second: &Half, place: impl Fn(i32) -> Placement) -> Ve
 /// The free ranges of a hinge that is free at the whole degrees `free` gives, from -180 on, tidied: each
 /// from its first degree to its last, sorted, or 0 to 360 alone when the hinge never stops (STP-3,
 /// STP-4).
+///
+/// # Panics
+///
+/// Panics when `free` does not have one value for each of the 360 degrees.
 #[must_use]
 pub fn ranges(free: &[bool]) -> Vec<[i32; 2]> {
     // Two ends 6 degrees apart have 5 degrees between them that are not free.
@@ -2596,6 +2600,7 @@ fn refuses_stops_that_are_neither_free_ranges_nor_by_hand() {
         (json!([]), false),
         (json!([[90, 0]]), false),
         (json!([[180, 200]]), false),
+        (json!([[i32::MAX, i32::MAX]]), false),
         (json!([[10, 20], [-40, -30]]), false),
         (json!([[-100, 20], [150, 261]]), false),
     ] {
@@ -2962,7 +2967,7 @@ fn are_ranges(ranges: &[[i32; 2]]) -> bool {
     ranges.first().is_some_and(|[first, _]| {
         ranges
             .iter()
-            .zip(starts_next.chain([first + 360]))
+            .zip(starts_next.chain([first.saturating_add(360)]))
             .all(|([start, end], next)| (-180..180).contains(start) && start < end && *end < next)
     })
 }
@@ -4475,9 +4480,12 @@ export type Pose = {
 <<<<<<< find
  * its shape from its GLB, its connection points as markers, and, when asked, its solid grid. Every
  * text from the sources goes into the page as text, never as HTML. `npm run viewer` bundles this file
+ * and three.js into the one script the `build` command puts in the page.
 =======
  * its shape from its GLB, its connection points as markers, and, when asked, its solid grid. It lists the
- * sampled joints after them, and draws the chosen one turned to each of its stops (VER-4). Every text from the sources goes into the page as text, never as HTML. `npm run viewer` bundles this file
+ * sampled joints after them, and draws the chosen one turned to each of its stops (VER-4). Every text
+ * from the sources goes into the page as text, never as HTML. `npm run viewer` bundles this file and
+ * three.js into the one script the `build` command puts in the page.
 >>>>>>> replace
 <<<<<<< find
 import type { GridCubes } from "./types/grid-cubes.type.ts";
@@ -4543,12 +4551,12 @@ async function load(packed: string): Promise<THREE.Object3D> {
  */
 function placeOf(pose: Pose): THREE.Matrix4 {
   const turn = pose.rotation;
-  const [x, y, z] = pose.position;
+  const moved = pose.position;
   // Row by row, as a pose gives its rotation.
   return new THREE.Matrix4().set(
-    turn[0], turn[1], turn[2], x,
-    turn[3], turn[4], turn[5], y,
-    turn[6], turn[7], turn[8], z,
+    turn[0], turn[1], turn[2], moved[0],
+    turn[3], turn[4], turn[5], moved[1],
+    turn[6], turn[7], turn[8], moved[2],
     0, 0, 0, 1,
   );
 }
@@ -4616,6 +4624,13 @@ async function showJoint(joint: Joint): Promise<void> {
     button.append(text("small", part.description), text("small", part.why.join("; ")));
 =======
   const buttons: HTMLButtonElement[] = [];
+  /**
+   * Adds a button to the list, which shows what it names when pressed and marks itself as the one shown.
+   *
+   * @param name - The button's name.
+   * @param notes - What to say under the name.
+   * @param open - Shows what the button names.
+   */
   const add = (name: string, notes: string[], open: () => Promise<void>): void => {
     const button = text("button", name);
     button.append(...notes.map((note) => text("small", note)));
@@ -4776,7 +4791,8 @@ pub fn pick<'a>(joints: &'a Joints, version: &str) -> Vec<(&'a Hinge, &'static s
         .collect()
 }
 
-/// `hinge` at each of its stops, or at 0 when it has none. `rows` gives its parts' rows of fingers.
+/// `hinge` at each of its stops, or at 0 when it has none. `rows` gives its parts' rows of fingers; a hinge
+/// whose points or gap they lack has no poses.
 #[must_use]
 pub fn draw(hinge: &Hinge, why: &str, rows: &BTreeMap<String, Vec<Row>>) -> Drawn {
     let row = |half: usize| {
@@ -4784,8 +4800,13 @@ pub fn draw(hinge: &Hinge, why: &str, rows: &BTreeMap<String, Vec<Row>>) -> Draw
         rows.into_iter().find(|row| row.point == hinge.points[half])
     };
     let mut poses = Vec::new();
-    if let (Some(first), Some(second)) = (row(0), row(1)) {
-        let offset = hinge.gap.map_or(0.0, |gap| second.gaps()[gap].0);
+    let offset = |second: &Row| match hinge.gap {
+        Some(gap) => second.gaps().get(gap).map(|(offset, _)| *offset),
+        None => Some(0.0),
+    };
+    if let (Some(first), Some(second)) = (row(0), row(1))
+        && let Some(offset) = offset(second)
+    {
         for (way, stops) in hinge.ways() {
             let angles: Vec<i32> = match stops {
                 Stops::Free(ranges) if stops.kind() == "stops" => ranges.iter().flatten().copied().collect(),
