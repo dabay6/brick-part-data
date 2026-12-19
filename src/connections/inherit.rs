@@ -14,6 +14,11 @@ use crate::ldraw::library::Library;
 
 /// How far a length may be from another and still count as the same, relative to it.
 const SAME_LENGTH: f64 = 1e-6;
+/// How near another finger point, in LDU, a mirrored one repeats it (PNT-1a).
+const REPEATS_WITHIN: f64 = 2.0;
+/// How far the cosine between two axes may be from 1 and still count as along the same line: less than
+/// a degree.
+const SAME_LINE: f64 = 1e-4;
 
 /// One connection point, in a file's own coordinates.
 #[derive(Clone, Debug, PartialEq)]
@@ -26,6 +31,9 @@ pub struct Connection {
     pub orientation: Matrix,
     /// Every other value its line gives, by name in lower case, as written.
     pub values: BTreeMap<String, String>,
+    /// Whether it is a finger point that gives no `mirror` value and came through a mirrored reference
+    /// on its way (PNT-1), so that it gives way to another at its place (PNT-1a).
+    mirrored_finger: bool,
 }
 
 /// Gathers the connection points of the parts of one LDraw library from one Shadow Library. Every
@@ -93,6 +101,7 @@ impl<'a> Inheritance<'a> {
             let lines = self.shadow_file(key)?;
             self.apply(&lines, &mut out, &IDENTITY, &[0.0; 3], true)?;
         }
+        drop_repeats(&mut out);
         let out = Arc::new(out);
         self.cache
             .write()
@@ -126,6 +135,7 @@ impl<'a> Inheritance<'a> {
                     position: add(&turn(frame, &placement.position), origin),
                     orientation: multiply(frame, &placement.orientation),
                     values: values.clone(),
+                    mirrored_finger: false,
                 })),
                 Meta::Clear { id } => out.retain(|point| match id {
                     None => false,
@@ -153,7 +163,9 @@ impl<'a> Inheritance<'a> {
 /// A child's point placed in its parent by a reference, or `None` when the point does not pass
 /// through it. Through a mirrored reference, a point whose `mirror` is `none` is dropped, and any
 /// other has one axis flipped back: z for `corZ`, y for `corY`, x otherwise. `mirror` is `cor` for a
-/// `cyl` point that gives none, and `none` for any other. Through a reference that scales the point's
+/// `cyl` or `fgr` point that gives none, and `none` for any other. LDCad's documentation gives `none`
+/// for `fgr` too, but a mirrored row of fingers is still a row of fingers (PNT-1). Through a
+/// reference that scales the point's
 /// axes, it is kept only as its `scale` allows: `YOnly` when only its y axis is scaled, `ROnly` when
 /// its x and z axes are scaled alike and y is not, `YandR` when x and z are scaled alike, and never
 /// for `none`, the default, or any other value.
@@ -179,8 +191,13 @@ fn through(point: &Connection, rotation: &Matrix, position: &Point) -> Option<Co
             return None;
         }
     }
-    if determinant(rotation) < 0.0 {
-        let default = if point.kind == "cyl" { "cor" } else { "none" };
+    let mirrored = determinant(rotation) < 0.0;
+    if mirrored {
+        let default = if matches!(point.kind.as_str(), "cyl" | "fgr") {
+            "cor"
+        } else {
+            "none"
+        };
         let mirror = point
             .values
             .get("mirror")
@@ -201,7 +218,37 @@ fn through(point: &Connection, rotation: &Matrix, position: &Point) -> Option<Co
         position: add(&turn(rotation, &point.position), position),
         orientation,
         values: point.values.clone(),
+        mirrored_finger: point.mirrored_finger
+            || (mirrored && point.kind == "fgr" && !point.values.contains_key("mirror")),
     })
+}
+
+/// Leaves out each finger point kept by PNT-1 that repeats one the file has in another way: one within
+/// `REPEATS_WITHIN` of it whose y axis runs along the same line (PNT-1a).
+fn drop_repeats(points: &mut Vec<Connection>) {
+    let others: Vec<(Point, Point)> = points
+        .iter()
+        .filter(|point| point.kind == "fgr" && !point.mirrored_finger)
+        .map(|point| (point.position, y_axis(&point.orientation)))
+        .collect();
+    points.retain(|point| {
+        !point.mirrored_finger
+            || !others.iter().any(|(position, axis)| {
+                let apart = [0, 1, 2].map(|at| position[at] - point.position[at]);
+                dot(&apart, &apart).sqrt() <= REPEATS_WITHIN
+                    && dot(axis, &y_axis(&point.orientation)).abs() >= 1.0 - SAME_LINE
+            })
+    });
+}
+
+/// The direction of a matrix's y axis, of length 1.
+fn y_axis(matrix: &Matrix) -> Point {
+    let length = lengths(matrix)[1];
+    [matrix[1], matrix[4], matrix[7]].map(|value| value / length)
+}
+
+fn dot(a: &Point, b: &Point) -> f64 {
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
 
 /// The lengths of a matrix's columns: how long it makes each axis.
