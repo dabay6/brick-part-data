@@ -8,6 +8,7 @@ use std::sync::{Arc, PoisonError, RwLock};
 
 use anyhow::{Context, Result, bail};
 
+use crate::connections::convert::Written;
 use crate::connections::meta::{self, IDENTITY, Matrix, Meta, multiply, turn};
 use crate::ldraw::file::{Line, Point};
 use crate::ldraw::library::Library;
@@ -31,9 +32,26 @@ pub struct Connection {
     pub orientation: Matrix,
     /// Every other value its line gives, by name in lower case, as written.
     pub values: BTreeMap<String, String>,
+    /// Whether it was placed by hand, where the Shadow Library has none (PNT-3).
+    pub added: bool,
     /// Whether it is a finger point that gives no `mirror` value and came through a mirrored reference
     /// on its way (PNT-1), so that it gives way to another at its place (PNT-1a).
     mirrored_finger: bool,
+}
+
+impl Connection {
+    /// A point placed by hand, as its file holds it.
+    #[must_use]
+    pub fn by_hand(point: &Written) -> Self {
+        Self {
+            kind: point.kind.clone(),
+            position: point.position,
+            orientation: point.orientation,
+            values: point.values.clone(),
+            added: true,
+            mirrored_finger: false,
+        }
+    }
 }
 
 /// Gathers the connection points of the parts of one LDraw library from one Shadow Library. Every
@@ -42,6 +60,7 @@ pub struct Connection {
 pub struct Inheritance<'a> {
     library: &'a Library,
     shadow: &'a Library,
+    added: BTreeMap<String, Vec<Connection>>,
     cache: RwLock<HashMap<String, Arc<Vec<Connection>>>>,
 }
 
@@ -52,8 +71,17 @@ impl<'a> Inheritance<'a> {
         Self {
             library,
             shadow,
+            added: BTreeMap::new(),
             cache: RwLock::new(HashMap::new()),
         }
+    }
+
+    /// Also gives each file under a key of `added` those points, after its own Shadow Library file's, so
+    /// a file that references it inherits them too (PNT-3).
+    #[must_use]
+    pub fn with_added(mut self, added: BTreeMap<String, Vec<Connection>>) -> Self {
+        self.added = added;
+        self
     }
 
     /// The points of the LDraw file under `key`, in its own coordinates, in the order they were
@@ -101,6 +129,7 @@ impl<'a> Inheritance<'a> {
             let lines = self.shadow_file(key)?;
             self.apply(&lines, &mut out, &IDENTITY, &[0.0; 3], true)?;
         }
+        out.extend(self.added.get(key).into_iter().flatten().cloned());
         drop_repeats(&mut out);
         let out = Arc::new(out);
         self.cache
@@ -135,6 +164,7 @@ impl<'a> Inheritance<'a> {
                     position: add(&turn(frame, &placement.position), origin),
                     orientation: multiply(frame, &placement.orientation),
                     values: values.clone(),
+                    added: false,
                     mirrored_finger: false,
                 })),
                 Meta::Clear { id } => out.retain(|point| match id {
@@ -218,6 +248,7 @@ fn through(point: &Connection, rotation: &Matrix, position: &Point) -> Option<Co
         position: add(&turn(rotation, &point.position), position),
         orientation,
         values: point.values.clone(),
+        added: point.added,
         mirrored_finger: point.mirrored_finger
             || (mirrored && point.kind == "fgr" && !point.values.contains_key("mirror")),
     })

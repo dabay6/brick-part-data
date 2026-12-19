@@ -70,6 +70,10 @@ pub struct Written {
     pub orientation: [f64; 9],
     /// Every other value the Shadow Library gives it, by name.
     pub values: BTreeMap<String, String>,
+    /// Whether it was placed by hand, where the Shadow Library has none; left out when it was not
+    /// (PNT-3).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub added: bool,
 }
 
 impl Written {
@@ -81,6 +85,7 @@ impl Written {
             position: point.position.map(|value| round(value, 64.0)),
             orientation: point.orientation.map(|value| round(value, 1e6)),
             values: point.values.clone(),
+            added: point.added,
         }
     }
 

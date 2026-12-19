@@ -11,6 +11,7 @@ use anyhow::{Context, Result, bail};
 use brick_part_data::checks::report::{self as run_report, Before, Run};
 use brick_part_data::checks::sample::{self, Candidates};
 use brick_part_data::checks::{overlap, prints, results, review};
+use brick_part_data::connections::by_hand;
 use brick_part_data::connections::convert::{self as connections_convert, NO_POINTS};
 use brick_part_data::grids::convert as grids_convert;
 use brick_part_data::ldraw::library::Library;
@@ -147,6 +148,9 @@ enum Command {
     /// Compare a build with the committed references, or remake a reference.
     #[command(subcommand)]
     References(ReferencesCommand),
+    /// Keep up what is set by hand.
+    #[command(subcommand)]
+    ByHand(ByHandCommand),
     /// Check the solid grids on the set models, count the names they place that have no shape, and
     /// write what was found into the build's folder. Fails when a limit is committed and the share of
     /// checked pairs that share a cube is above it.
@@ -217,6 +221,24 @@ struct BuildArgs {
     /// The folder to write the archive, its `SHA256SUMS`, the run report and the review page into.
     #[arg(long)]
     out: PathBuf,
+}
+
+#[derive(Subcommand)]
+enum ByHandCommand {
+    /// Keep the SHA-256 of every LDraw file a part is made from now, once its points have been looked
+    /// at, so a later build can tell when one changes.
+    Record {
+        /// The unpacked LDraw library: the folder holding `parts` and `p`.
+        #[arg(long)]
+        ldraw: PathBuf,
+        /// The folder of what is set by hand.
+        #[arg(long, default_value = BY_HAND)]
+        by_hand: PathBuf,
+        /// A part whose files to keep, by name, such as 44568; repeat for more. Every part given points
+        /// when none is given.
+        #[arg(long = "part")]
+        parts: Vec<String>,
+    },
 }
 
 #[derive(Subcommand)]
@@ -369,6 +391,7 @@ fn run(cli: Cli) -> Result<()> {
             Ok(())
         }
         Command::References(command) => references(command),
+        Command::ByHand(command) => by_hand_files(command),
         Command::Overlap {
             build,
             models,
@@ -385,6 +408,8 @@ fn run(cli: Cli) -> Result<()> {
     }
 }
 
+/// The committed folder of what is set by hand.
+const BY_HAND: &str = "by-hand";
 /// Why the build fails when the overlap check does (RUN-2).
 const ABOVE_LIMIT: &str = "the share of checked pairs that share a cube is above the committed limit";
 /// Why the build fails when the reference checks do (RUN-2).
@@ -562,6 +587,25 @@ fn prints_check(build: &Path, library: &Library) -> Result<()> {
         report.compared,
         report.outliers.len()
     );
+    Ok(())
+}
+
+fn by_hand_files(command: ByHandCommand) -> Result<()> {
+    match command {
+        ByHandCommand::Record { ldraw, by_hand, parts } => {
+            let parts = if parts.is_empty() {
+                by_hand::read_points(&by_hand)?
+                    .parts
+                    .into_iter()
+                    .map(|entry| entry.part)
+                    .collect()
+            } else {
+                parts
+            };
+            by_hand::record(&Library::open(&ldraw)?, &by_hand, &parts)?;
+            println!("kept the files of {} parts", parts.len());
+        }
+    }
     Ok(())
 }
 

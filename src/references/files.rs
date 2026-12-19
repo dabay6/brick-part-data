@@ -142,7 +142,7 @@ impl PointsReference {
 }
 
 /// Each key whose file in `library` is not as `made_from` gives it, named with `prefix`.
-fn changed<'a>(
+pub(crate) fn changed<'a>(
     made_from: impl Iterator<Item = (&'a String, Option<&'a String>)>,
     library: &Library,
     prefix: &str,
