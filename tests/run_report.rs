@@ -8,6 +8,7 @@ use brick_part_data::checks::overlap::{self, NoShape, Overlap, Report};
 use brick_part_data::checks::report::{
     self, Before, Failed, Largest, NewParts, OffPoint, Run, Sizes, peak_memory, processor,
 };
+use brick_part_data::checks::sample::Candidates;
 use brick_part_data::package::index::Previous;
 use brick_part_data::tables::names::Item;
 use serde_json::{Value, json};
@@ -65,7 +66,9 @@ fn build(dir: &Path) {
     let grids = json!({ "parts": [
         { "name": "3001", "grid": { "suspect": true } }, { "name": "3002" }, { "name": "3003" },
     ] });
-    let connections = json!({ "parts": [
+    let connections = json!({ "by_hand": { "given": ["3001"], "stale": { "3001": ["stud.dat"] },
+                                           "lost": { "3998": ["3998.dat"] }, "unneeded": { "3999": ["ball"] } },
+                              "parts": [
         { "name": "3001", "connections": { "updated_after_shadow": "2026-11",
           "off_part": [ { "point": 3, "reason": "more than 8 LDU from the part's surface" } ] } },
         { "name": "3002" }, { "name": "3003" },
@@ -210,6 +213,11 @@ fn reports_what_each_check_found() {
         report.updated_after_shadow,
         [("3001".to_owned(), "2026-11".to_owned())].into()
     );
+    assert_eq!(
+        serde_json::to_value(&report).unwrap()["by_hand"],
+        json!({ "given": ["3001"], "stale": { "3001": ["stud.dat"] }, "lost": { "3998": ["3998.dat"] },
+                "unneeded": { "3999": ["ball"] } })
+    );
     assert_eq!(report.renames_left_out[0]["name"], "4000");
     assert_eq!(report.prints.compared, 7);
     assert_eq!(report.prints.unresolved["3001p05"], "a reference loop");
@@ -221,6 +229,32 @@ fn reports_what_each_check_found() {
         report.references.report.stale_parts().into_iter().collect::<Vec<_>>(),
         ["3002"]
     );
+}
+
+#[test]
+fn samples_points_placed_by_hand_when_new_or_changed_and_when_stale() {
+    let dir = tempfile::tempdir().unwrap();
+    build(dir.path());
+    let report = report::build(
+        dir.path(),
+        Some(&previous()),
+        run(),
+        &archive(dir.path()),
+        Before::default(),
+    )
+    .unwrap();
+    let gather = || Candidates::gather(dir.path(), &report).unwrap();
+    // Only its grid changed, so its points were looked at for the release before.
+    assert_eq!(gather().by_hand, Vec::<String>::new());
+    assert_eq!(gather().by_hand_stale, ["3001"]);
+    for changes in [
+        json!({ "previous": "1.0.0", "added": [], "changed": [ { "name": "3001", "outputs": ["connections"] } ] }),
+        json!({ "previous": "1.0.0", "added": ["3001"], "changed": [] }),
+        json!({ "previous": null, "added": [], "changed": [] }),
+    ] {
+        write_files(dir.path(), &[("changes.json", &changes.to_string())]);
+        assert_eq!(gather().by_hand, ["3001"], "{changes}");
+    }
 }
 
 #[test]

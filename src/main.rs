@@ -11,6 +11,7 @@ use anyhow::{Context, Result, bail};
 use brick_part_data::checks::report::{self as run_report, Before, Run};
 use brick_part_data::checks::sample::{self, Candidates};
 use brick_part_data::checks::{overlap, prints, results, review};
+use brick_part_data::connections::by_hand;
 use brick_part_data::connections::convert::{self as connections_convert, NO_POINTS};
 use brick_part_data::grids::convert as grids_convert;
 use brick_part_data::ldraw::library::Library;
@@ -68,6 +69,9 @@ enum Command {
         /// The pins file, which says the last LDraw update the Shadow Library covers.
         #[arg(long)]
         pins: PathBuf,
+        /// The folder of what is set by hand, which holds points the Shadow Library lacks.
+        #[arg(long, default_value = BY_HAND)]
+        by_hand: PathBuf,
         /// The folder to write the connection points and their list into.
         #[arg(long)]
         out: PathBuf,
@@ -147,6 +151,9 @@ enum Command {
     /// Compare a build with the committed references, or remake a reference.
     #[command(subcommand)]
     References(ReferencesCommand),
+    /// Keep up what is set by hand.
+    #[command(subcommand)]
+    ByHand(ByHandCommand),
     /// Check the solid grids on the set models, count the names they place that have no shape, and
     /// write what was found into the build's folder. Fails when a limit is committed and the share of
     /// checked pairs that share a cube is above it.
@@ -205,6 +212,9 @@ struct BuildArgs {
     /// The folder of references.
     #[arg(long, default_value = "references")]
     references: PathBuf,
+    /// The folder of what is set by hand.
+    #[arg(long, default_value = BY_HAND)]
+    by_hand: PathBuf,
     /// The committed limits.
     #[arg(long, default_value = overlap::LIMITS_FILE)]
     limits: PathBuf,
@@ -217,6 +227,24 @@ struct BuildArgs {
     /// The folder to write the archive, its `SHA256SUMS`, the run report and the review page into.
     #[arg(long)]
     out: PathBuf,
+}
+
+#[derive(Subcommand)]
+enum ByHandCommand {
+    /// Keep the SHA-256 of every LDraw file a part is made from now, once its points have been looked
+    /// at, so a later build can tell when one changes.
+    Record {
+        /// The unpacked LDraw library: the folder holding `parts` and `p`.
+        #[arg(long)]
+        ldraw: PathBuf,
+        /// The folder of what is set by hand.
+        #[arg(long, default_value = BY_HAND)]
+        by_hand: PathBuf,
+        /// A part whose files to keep, by name, such as 44568; repeat for more. Every part given points
+        /// when none is given.
+        #[arg(long = "part")]
+        parts: Vec<String>,
+    },
 }
 
 #[derive(Subcommand)]
@@ -337,10 +365,11 @@ fn run(cli: Cli) -> Result<()> {
             ldraw,
             shadow,
             pins,
+            by_hand,
             out,
             parts,
             renames,
-        } => connections(&ldraw, &shadow, &pins, &out, &parts, renames.as_deref()),
+        } => connections(&ldraw, &shadow, &pins, &by_hand, &out, &parts, renames.as_deref()),
         Command::Grids {
             ldraw,
             out,
@@ -369,6 +398,7 @@ fn run(cli: Cli) -> Result<()> {
             Ok(())
         }
         Command::References(command) => references(command),
+        Command::ByHand(command) => by_hand_files(command),
         Command::Overlap {
             build,
             models,
@@ -385,6 +415,8 @@ fn run(cli: Cli) -> Result<()> {
     }
 }
 
+/// The committed folder of what is set by hand.
+const BY_HAND: &str = "by-hand";
 /// Why the build fails when the overlap check does (RUN-2).
 const ABOVE_LIMIT: &str = "the share of checked pairs that share a cube is above the committed limit";
 /// Why the build fails when the reference checks do (RUN-2).
@@ -423,7 +455,15 @@ fn build_release(args: &BuildArgs) -> Result<()> {
     let table = renames_table(&files, previous_renames.as_deref(), &build)?;
     let renames_file = build.join(renames::RENAMES_FILE);
     shapes(&ldraw, &build, &[], Some(&renames_file))?;
-    connections(&ldraw, &shadow, &args.pins, &build, &[], Some(&renames_file))?;
+    connections(
+        &ldraw,
+        &shadow,
+        &args.pins,
+        &args.by_hand,
+        &build,
+        &[],
+        Some(&renames_file),
+    )?;
     grids(&ldraw, &build, &[], Some(&renames_file))?;
     let (ends, offered) = names_table(&files, &table.renames, &build.join(convert::LIST_FILE), &build)?;
     catalog_table(&args.sources, &table, &ends, &offered, &build)?;
@@ -562,6 +602,25 @@ fn prints_check(build: &Path, library: &Library) -> Result<()> {
         report.compared,
         report.outliers.len()
     );
+    Ok(())
+}
+
+fn by_hand_files(command: ByHandCommand) -> Result<()> {
+    match command {
+        ByHandCommand::Record { ldraw, by_hand, parts } => {
+            let parts = if parts.is_empty() {
+                by_hand::read_points(&by_hand)?
+                    .parts
+                    .into_iter()
+                    .map(|entry| entry.part)
+                    .collect()
+            } else {
+                parts
+            };
+            by_hand::record(&Library::open(&ldraw)?, &by_hand, &parts)?;
+            println!("kept the files of {} parts", parts.len());
+        }
+    }
     Ok(())
 }
 
@@ -804,6 +863,7 @@ fn connections(
     ldraw: &Path,
     shadow: &Path,
     pins_file: &Path,
+    by_hand: &Path,
     out: &Path,
     names: &[String],
     renames: Option<&Path>,
@@ -817,8 +877,24 @@ fn connections(
         .into_iter()
         .map(|part| part.key)
         .collect();
-    let parts = connections_convert::convert(&library, &shadow, &keys, covers, out)?;
-    connections_convert::write_list(&parts, out)?;
+    let converted: BTreeSet<String> = if names.is_empty() {
+        keys.iter().cloned().collect()
+    } else {
+        selected(&library, &[], renames)?
+            .into_iter()
+            .map(|part| part.key)
+            .collect()
+    };
+    let settled = by_hand::settle(
+        &by_hand::read_points(by_hand)?,
+        &by_hand::read_sources(by_hand)?,
+        &library,
+        &shadow,
+        &converted,
+    )?;
+    print_by_hand(&settled.report);
+    let parts = connections_convert::convert(&library, &shadow, settled.points, &keys, covers, out)?;
+    connections_convert::write_list(&parts, &settled.report, out)?;
     let (mut with, mut without, mut off, mut updated) = (0, 0, 0, 0);
     for part in &parts {
         match (&part.connections, &part.missing) {
@@ -843,6 +919,32 @@ fn connections(
          {updated} updated after the Shadow Library"
     );
     Ok(())
+}
+
+/// Says what became of the points placed by hand (PNT-4).
+fn print_by_hand(report: &by_hand::Report) {
+    for (part, files) in &report.stale {
+        eprintln!(
+            "{part}: points placed by hand, stale: files changed since: {}",
+            files.join(", ")
+        );
+    }
+    for (part, files) in &report.lost {
+        eprintln!(
+            "{part}: points placed by hand, lost: not converted, and files changed since: {}",
+            files.join(", ")
+        );
+    }
+    for part in report.unneeded.keys() {
+        eprintln!("{part}: points placed by hand, no longer needed: the Shadow Library gives it its own");
+    }
+    println!(
+        "{} parts given points by hand: {} stale; {} lost and {} no longer needed",
+        report.given.len(),
+        report.stale.len(),
+        report.lost.len(),
+        report.unneeded.len()
+    );
 }
 
 fn shapes(ldraw: &Path, out: &Path, names: &[String], renames: Option<&Path>) -> Result<()> {

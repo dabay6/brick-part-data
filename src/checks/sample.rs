@@ -1,6 +1,7 @@
 //! The review sample: the parts the owner looks at before publishing a release (CHK-9). Every part on
 //! the reference lists; 60 parts at random; up to 40 whose shape changed since the release before, at
-//! random; every part with a stale reference (CHK-2a); up to 20 each, at random, of the parts with a
+//! random; every part with a stale reference (CHK-2a), given points by hand that are new or changed since
+//! the release before (VER-4), or whose points by hand are stale (PNT-4); up to 20 each, at random, of the parts with a
 //! suspect grid (OUT-5a), a connection point off the part (CHK-4) and connection points out of step
 //! with their shape (CHK-4a), and of the prints that do not sit on their plain part (CHK-13); and up
 //! to 10 each, at random, of the obsolete parts, the helper files a rename leads to and the printed
@@ -41,6 +42,10 @@ pub mod why {
     pub const CHANGED: &str = "its shape changed since the release before";
     /// A reference of the part is stale (CHK-2a).
     pub const STALE: &str = "a reference of it is stale";
+    /// The part was given points by hand, and its points changed since the release before (VER-4).
+    pub const BY_HAND: &str = "new points placed by hand";
+    /// A file of the part changed since its points were placed by hand (PNT-4).
+    pub const BY_HAND_STALE: &str = "its points placed by hand are stale";
     /// The part's grid is suspect (OUT-5a).
     pub const SUSPECT: &str = "its grid is suspect";
     /// A connection point of the part is off it (CHK-4).
@@ -68,6 +73,10 @@ pub struct Candidates {
     pub changed: Vec<String>,
     /// The parts with a stale reference.
     pub stale: Vec<String>,
+    /// The parts given points by hand whose points changed since the release before.
+    pub by_hand: Vec<String>,
+    /// The parts whose points placed by hand are stale.
+    pub by_hand_stale: Vec<String>,
     /// The parts with a suspect grid.
     pub suspect: Vec<String>,
     /// The parts with a connection point off the part.
@@ -114,6 +123,8 @@ struct ShapeView {
 
 #[derive(Deserialize)]
 struct ChangesView {
+    previous: Option<String>,
+    added: Vec<String>,
     changed: Vec<ChangedView>,
 }
 
@@ -149,6 +160,20 @@ impl Candidates {
             .map(|outcome| outcome.part.clone())
             .collect();
         let off_part: BTreeSet<String> = report.points_off_part.iter().map(|off| off.part.clone()).collect();
+        let new_points: BTreeSet<&str> = changes
+            .changed
+            .iter()
+            .filter(|changed| changed.outputs.iter().any(|output| output == "connections"))
+            .map(|changed| changed.name.as_str())
+            .chain(changes.added.iter().map(String::as_str))
+            .collect();
+        let by_hand = report
+            .by_hand
+            .given
+            .iter()
+            .filter(|part| changes.previous.is_none() || new_points.contains(part.as_str()))
+            .cloned()
+            .collect();
         Ok(Self {
             shapes: index
                 .parts
@@ -164,6 +189,8 @@ impl Candidates {
                 .map(|changed| changed.name)
                 .collect(),
             stale: references.stale_parts().into_iter().map(str::to_owned).collect(),
+            by_hand,
+            by_hand_stale: report.by_hand.stale.keys().cloned().collect(),
             suspect: report.suspect_grids.clone(),
             off_part: off_part.into_iter().collect(),
             updated: report.updated_after_shadow.keys().cloned().collect(),
@@ -183,11 +210,13 @@ impl Candidates {
 #[must_use]
 pub fn pick(version: &str, candidates: &Candidates) -> Vec<Sampled> {
     let converted = |item| candidates.converted.get(&item).map_or(&[][..], Vec::as_slice);
-    let groups: [(&str, &[String], Option<usize>); 11] = [
+    let groups: [(&str, &[String], Option<usize>); 13] = [
         (why::REFERENCE, &candidates.references, None),
         (why::RANDOM, &candidates.shapes, Some(RANDOM)),
         (why::CHANGED, &candidates.changed, Some(CHANGED)),
         (why::STALE, &candidates.stale, None),
+        (why::BY_HAND, &candidates.by_hand, None),
+        (why::BY_HAND_STALE, &candidates.by_hand_stale, None),
         (why::SUSPECT, &candidates.suspect, Some(LISTED)),
         (why::OFF_PART, &candidates.off_part, Some(LISTED)),
         (why::UPDATED, &candidates.updated, Some(LISTED)),

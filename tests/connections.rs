@@ -1,4 +1,4 @@
-//! OUT-4, OUT-7, OUT-2a, CHK-4, CHK-4a and RUN-2: the connections command writes every part's points
+//! OUT-4, OUT-7, OUT-2a, CHK-4, CHK-4a, PNT-4 and RUN-2: the connections command writes every part's points
 //! in a folder of their own, each identical point once, and lists every part with its file, its
 //! checks, or why it has none.
 
@@ -48,6 +48,8 @@ fn sources(dir: &Path) {
             ("shadow/parts/3005.dat", "0 !LDCAD SNAP_CYL [gender=M] [pos=0 -30 0]\n"),
             ("shadow/parts/3006.dat", "0 !LDCAD SNAP_CLEAR\n"),
             ("shadow/parts/3007.dat", "0 !LDCAD SNAP_CYL [pos=0 0]\n"),
+            ("by-hand/points.json", r#"{ "parts": [], "without": [] }"#),
+            ("by-hand/sources.json", "{}"),
         ],
     );
     let pins = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("sources/pins.json")).unwrap();
@@ -60,7 +62,14 @@ fn run(dir: &Path, out: &str, threads: &str, extra: &[&str]) -> Output {
     let path = |name: &str| dir.join(name).to_str().unwrap().to_owned();
     Command::new(env!("CARGO_BIN_EXE_brick-part-data"))
         .args(["connections", "--ldraw", &path("ldraw"), "--shadow", &path("shadow")])
-        .args(["--pins", &path("pins.json"), "--out", &path(out)])
+        .args([
+            "--pins",
+            &path("pins.json"),
+            "--by-hand",
+            &path("by-hand"),
+            "--out",
+            &path(out),
+        ])
         .args(extra)
         .env("RAYON_NUM_THREADS", threads)
         .output()
@@ -87,7 +96,8 @@ fn writes_each_parts_points_once_in_their_own_folder_and_lists_every_part() {
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
     assert_eq!(
         String::from_utf8_lossy(&output.stdout),
-        "3 parts with connection points, 2 without; 1 with points off the part, 1 updated after the Shadow Library\n"
+        "0 parts given points by hand: 0 stale; 0 lost and 0 no longer needed\n\
+         3 parts with connection points, 2 without; 1 with points off the part, 1 updated after the Shadow Library\n"
     );
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert_eq!(
@@ -142,6 +152,56 @@ fn writes_each_parts_points_once_in_their_own_folder_and_lists_every_part() {
         ["3003.json", "3004.json", "3005.json"],
         "the folder holds only point files"
     );
+}
+
+#[test]
+fn adds_the_points_placed_by_hand_and_lists_what_became_of_them() {
+    let dir = tempfile::tempdir().unwrap();
+    sources(dir.path());
+    let finger = serde_json::json!({
+        "type": "fgr", "position": [20.0, 12.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0],
+        "values": { "genderofs": "M", "mirror": "cor", "seq": "8" },
+    });
+    let entry = |part: &str| serde_json::json!({ "part": part, "note": "Measured.", "points": [finger] });
+    let points = serde_json::json!({ "parts": [entry("3006"), entry("3999")], "without": [] });
+    // 3999 is gone from the library, and 3006 changed since its files were recorded.
+    let recorded = r#"{ "3006": { "3006.dat": "0" }, "3999": { "3999.dat": "0" } }"#;
+    write_files(
+        dir.path(),
+        &[
+            ("by-hand/points.json", &points.to_string()),
+            ("by-hand/sources.json", recorded),
+        ],
+    );
+    // Naming another part does not make 3006 one the build does not convert.
+    for extra in [&["--part", "3005"][..], &[]] {
+        let output = run(dir.path(), "out", "2", extra);
+        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        assert!(
+            stdout.starts_with("1 parts given points by hand: 1 stale; 1 lost and 0 no longer needed\n"),
+            "{stdout}"
+        );
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            stderr.contains("3006: points placed by hand, stale: files changed since: 3006.dat\n"),
+            "{stderr}"
+        );
+        assert!(
+            stderr.contains("3999: points placed by hand, lost: not converted, and files changed since: 3999.dat\n"),
+            "{stderr}"
+        );
+    }
+    let out = dir.path().join("out");
+    let list: Value = serde_json::from_str(&fs::read_to_string(out.join("connections.json")).unwrap()).unwrap();
+    assert_eq!(
+        list["by_hand"],
+        serde_json::json!({ "given": ["3006"], "stale": { "3006": ["3006.dat"] },
+                            "lost": { "3999": ["3999.dat"] }, "unneeded": {} })
+    );
+    let file: Value = serde_json::from_str(&fs::read_to_string(out.join("connections/3006.json")).unwrap()).unwrap();
+    assert_eq!(file["points"].as_array().unwrap().len(), 1);
+    assert_eq!(file["points"][0]["added"], true);
 }
 
 #[test]
