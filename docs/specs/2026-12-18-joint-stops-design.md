@@ -440,10 +440,19 @@ Alternatives weighed:
   allows, and the owner chose 0.15 for plain hinges by looking at them.
 - **0.15 for every hinge, as it was.** Rejected: 95 in 100 locking hinges would have no stops.
 
-What stays as it is: 1,334 of the 2,652 plain hinge joints have no stops, 1,320 of them because they are
-`blocked`. 912 of those are joints of one part in six colorings, the control stick base `73587`, and those
-of its joints that were tried stay blocked at an allowance of 2 LDU, so no small change to the allowance
-would free them. The run report counts them (VER-3).
+What stays as it is: 1,320 of the 2,652 plain hinge joints are `blocked`. 912 of those are joints of one part in
+six colorings, the control stick base `73587`, and those of its joints that were tried stay blocked at an
+allowance of 2 LDU. Of the other 408, 155 would have stops at 0.3 and 203 at 0.5. They are left `blocked` to keep
+the plain hinges' stops where the owner chose them; a reader treats them as free, the run report counts
+them (VER-3), and a correction can give a pair its stops (FIX-1).
+
+Two things this changes in what the spec says above:
+
+- A locking hinge can show up to 0.3 LDU (0.12 mm) of one half's teeth inside the other's between clicks. That is
+  one more small case the anti-goal on visible overlap accepts. The owner chose it from the figures here,
+  not on screen; the review page draws a pair (VER-7).
+- The non-goal on click steps says the shapes do not show them. For locking hinges the ranges at 0.25 suggest
+  that they do. That is for the queued item it names, and click steps stay out of this work.
 
 - **STP-7** The allowance of STP-2 is 0.3 LDU for a hinge joint whose two finger points have the `group`
   `lckHng`. For every other hinge joint it stays 0.15 LDU. Everything else in STP-2 stands. Owner's decision.
