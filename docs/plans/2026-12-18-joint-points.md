@@ -181,7 +181,8 @@ const SAME_LINE: f64 = 1e-4;
 /// `cyl` point that gives none, and `none` for any other. Through a reference that scales the point's
 =======
 /// `cyl` or `fgr` point that gives none, and `none` for any other. LDCad's documentation gives `none`
-/// for `fgr` too, but a mirrored row of fingers is still a row of fingers (PNT-1). Through a reference that scales the point's
+/// for `fgr` too, but a mirrored row of fingers is still a row of fingers (PNT-1). Through a
+/// reference that scales the point's
 >>>>>>> replace
 <<<<<<< find
     if determinant(rotation) < 0.0 {
@@ -1627,7 +1628,8 @@ fn samples_points_placed_by_hand_when_new_or_changed_and_when_stale() {
 <<<<<<< find
 //! stale reference, 60 parts at random, up to 40 whose shape changed, up to 20 of each of the run
 =======
-//! stale reference, every one given new points by hand or whose points by hand are stale, 60 parts at random, up to 40 whose shape changed, up to 20 of each of the run
+//! stale reference, every one given new points by hand or whose points by hand are stale, 60 parts
+//! at random, up to 40 whose shape changed, up to 20 of each of the run
 >>>>>>> replace
 <<<<<<< find
         stale: names("t", 30),
@@ -1744,7 +1746,8 @@ use crate::connections::check::{OffPart, off_part};
 /// (year, number). A part with no points is kept with the reason (RUN-2).
 =======
 /// the connections folder in `out`. `added` holds the points placed by hand, by the key of the file each
-/// belongs to. `covers` is the last LDraw update the Shadow Library covers, as (year, number). A part with no points is kept with the reason (RUN-2).
+/// belongs to. `covers` is the last LDraw update the Shadow Library covers, as (year, number). A
+/// part with no points is kept with the reason (RUN-2).
 >>>>>>> replace
 <<<<<<< find
     shadow: &Library,
