@@ -3,6 +3,7 @@
 pub mod checks;
 pub mod connections;
 pub mod grids;
+pub mod joints;
 pub mod ldraw;
 pub mod package;
 pub mod references;

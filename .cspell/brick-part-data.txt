@@ -19,6 +19,7 @@ idents
 invertnext
 jessiman
 kapoulkine
+lckhng
 ldcad
 ldconfig
 ldraw
