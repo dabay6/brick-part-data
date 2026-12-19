@@ -17,7 +17,9 @@ use brick_part_data::grids::convert as grids_convert;
 use brick_part_data::joints::{by_hand as stops_by_hand, convert as joints_convert};
 use brick_part_data::ldraw::library::Library;
 use brick_part_data::package::version::{self, Version};
-use brick_part_data::package::{archive as release, changes, colors, credits, drawn, index, lookup};
+use brick_part_data::package::{
+    archive as release, changes, colors, credits, drawn, index, joints as package_joints, lookup,
+};
 use brick_part_data::references::check as references_check;
 use brick_part_data::shapes::convert;
 use brick_part_data::sources::archive::{self, Limits};
@@ -140,7 +142,7 @@ enum Command {
     /// once all is written, when the lookup lacks a name a design can use, holds an entry that leads
     /// nowhere, or does not agree with the index.
     Package {
-        /// The folder the shapes, connections, grids and tables commands wrote into.
+        /// The folder the shapes, connections, grids, joints and tables commands wrote into.
         #[arg(long)]
         build: PathBuf,
         /// The unpacked LDraw library: the folder holding `parts` and `p`.
@@ -155,8 +157,8 @@ enum Command {
         /// The release version, MAJOR.MINOR.PATCH.
         #[arg(long)]
         version: String,
-        /// The index of the release before this one, in its unpacked archive, beside its catalog table
-        /// and its lookup; none for the first release.
+        /// The index of the release before this one, in its unpacked archive, beside its catalog
+        /// table, its lookup and its joints; none for the first release.
         #[arg(long)]
         previous: Option<PathBuf>,
         /// The folder to write the archive and its `SHA256SUMS` into.
@@ -217,7 +219,7 @@ struct BuildArgs {
     #[arg(long)]
     version: String,
     /// The unpacked archive of the release before this one: the folder holding its index, renames
-    /// table, catalog table and lookup. None for the first release.
+    /// table, catalog table, lookup and joints. None for the first release.
     #[arg(long)]
     previous: Option<PathBuf>,
     /// The folder the release before's files were downloaded into, holding its archive and its run
@@ -740,7 +742,16 @@ fn package(
         _ => Vec::new(),
     };
     drawn::write(&redrawn, build)?;
-    let changes = changes::compare(previous.as_ref(), &index, &renames, &dropped, redrawn.len());
+    let joints = joints_convert::read_list(build)?.hinges;
+    let before = previous_index
+        .and_then(Path::parent)
+        .map(package_joints::read)
+        .transpose()?;
+    let difference = before.flatten().map(|before| package_joints::compare(&before, &joints));
+    let mut changes = changes::compare(previous.as_ref(), &index, &renames, &dropped, redrawn.len());
+    changes.joints = difference.as_ref().map(|difference| difference.counts);
+    package_joints::write(&package_joints::build(&joints, version), build)?;
+    package_joints::write_moved(difference.map(|difference| difference.moved).as_deref(), build)?;
     colors::write(&colors::read(ldraw)?, build)?;
     changes::write(&changes, build)?;
     credits::write_licenses(ldraw, shadow, build)?;
@@ -761,6 +772,16 @@ fn package(
         None => println!("{} parts; the first release", index.parts.len()),
     }
     println!("{} names in {}", lookup.names.len(), lookup::LOOKUP_FILE);
+    match changes.joints {
+        Some(counts) => println!(
+            "{} hinge joints: {} added, {} removed, {} changed",
+            joints.len(),
+            counts.added,
+            counts.removed,
+            counts.changed
+        ),
+        None => println!("{} hinge joints; no release before to compare them with", joints.len()),
+    }
     println!(
         "{}: {} files, SHA-256 {}",
         archive.path.display(),

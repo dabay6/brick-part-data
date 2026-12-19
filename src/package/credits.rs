@@ -129,8 +129,8 @@ pub fn credits(pins: &Pins, authors: &Credits) -> String {
     let _ = writeln!(
         text,
         "- The LDCad Shadow Library, https://github.com/RolandMelkert/LDCadShadowLibrary, commit {} of \
-         {}, under CC BY-SA 4.0 (`licenses/CC-BY-SA-4.0.md`). This license covers `connections/` only, the \
-         points brick-part-data placed there by hand included.",
+         {}, under CC BY-SA 4.0 (`licenses/CC-BY-SA-4.0.md`). This license covers `connections/`, the points \
+         brick-part-data placed there by hand included, and `joints/`, which is worked out from them.",
         pins.shadow.commit, pins.shadow.date
     );
     let _ = writeln!(
@@ -154,10 +154,57 @@ pub fn credits(pins: &Pins, authors: &Credits) -> String {
     text
 }
 
+/// The readme's part on hinges: which finger points make one, what its entry holds and how a reader applies its
+/// stops (FIL-6).
+const HINGES: &str = "\
+## Hinges and where they stop
+
+`joints/joints.json` holds `format_version`, `version` and `hinges`, which lists every hinge joint a point
+of one part makes with a point of another, or of another copy of the same part, under the first half's
+part name, then the second's. Look each name up in `lookup.json` first, so a printed part has the hinges of
+its plain part, and an old name those of the part it leads to.
+
+Two connection points of type `fgr`, rows of hinge fingers, make a hinge joint when they have the same
+`group`, or neither has one, the same `radius`, or neither has one, and either:
+
+- the same `seq`, one with `genderofs` `M` and the other with `F`; or
+- one is a single finger, a `seq` of one width with `genderofs` `M`, and the other's row has a gap
+  whose width is within 0.5 LDU of it. Each such gap is a joint of its own.
+
+A row's widths run toward the point's -y, by turns a finger and a gap, a finger first when `genderofs` is
+`M`. The row is centered on the point, unless `center` is `false`: then it starts there. The first half is the
+one whose row starts with a finger, or the single finger. A joint already made inside an assembly is not
+listed, and of two points of a part that are alike and in one place, only the first is. A reader still pairs
+points of every other type itself, balls and their sockets included.
+
+Each joint has:
+
+- `points`: each half's point, by its place in `points` in its part's file in `connections/`, from 0.
+- `gap`: for a single finger, which gap of the second half's row it goes in, from 0 in the order of `seq`.
+- `same`: where the hinge is free to turn when the two points' y directions are the same way, and
+  `opposite`: when they are opposite ways, where the halves can go together so too.
+- `by_hand`: which of those two were set by hand, if any.
+
+Put the two halves together with their points' y directions along one line and the middles of their rows
+at one place, or a single finger's middle at the middle of its gap. The angle is the turn about the first
+half's y direction, by the right-hand rule, from its x direction to the second half's. `same` and `opposite`
+each list the free ranges of that angle in whole degrees, every one from its first angle, from -180 to 179, to
+its last, so a range across 180 reads `[72, 288]`. A hinge that never stops has the one range `[0, 360]`.
+
+In place of the ranges there can be a reason why they are not known: `no-solid` (a half's shape has a gap, so
+it has no solid to trust), `blocked` (the halves, as drawn, meet at every angle), `catches` (the drawn teeth of
+a locking hinge hold it at one click), `skipped` (a half is too big) or `by-hand` (what was worked out is not to be
+trusted). A joint with a reason, one that is not listed and a reason a reader does not know all mean
+the same: no known stop, so it turns freely.
+
+A joint that a design places outside every free range is not to be moved or refused, only left without a
+stop. The stops cover the joint's own two halves and nothing else nearby. They come from drawn shapes, not
+from real parts, so they can be a few degrees off. A release has no friction and no click steps.";
+
 /// The readme: what is where in the release, which license covers each file and folder, how a reader
 /// treats the format version and what it does not know, how a reader opening a design goes through
-/// the lookup, and what a suspect grid is, with the threshold this release used (PKG-2, OUT-8, OUT-9,
-/// OUT-10, NAM-4, NAM-5, LKP-5, LKP-6, FMT-2).
+/// the lookup, what a hinge's entry holds, and what a suspect grid is, with the threshold this release used
+/// (PKG-2, OUT-8, OUT-9, OUT-10, NAM-4, NAM-5, LKP-5, LKP-6, FMT-2, FIL-6).
 #[must_use]
 pub fn readme(version: Version) -> String {
     format!(
@@ -220,14 +267,18 @@ cache them by the release's `version`.
 - `grids/<part>.grid`: each part's solid grid of 1 LDU cubes: the center of its first cube as three
   little-endian 32-bit integers, its size in cubes as three little-endian 32-bit unsigned integers,
   then one bit a cube, from the lowest bit of each byte, x fastest, then y, then z.
+- `joints/joints.json`: every hinge two parts can make, with the angles at which it stops (see below).
 - `colors.json`: every LDraw color by number, with its color, edge color, alpha and finish.
 - `catalog.json`: Rebrickable's part and color numbers, each with the LDraw name or color it is, if it
   has one; `lookup.json` says what the name draws.
 - `renames.json`: old LDraw names, each with the part it leads to and how that part is placed.
 - `changes.json`: what changed since the release before. Of `catalog.json` it says only how many part
-  numbers draw another part; the release's `run-report.json`, beside the archive, lists them.
+  numbers draw another part; the release's `run-report.json`, beside the archive, lists them. `joints` counts
+  the hinges added, removed and changed, and is `null` when the release before had no `joints/joints.json`.
 - `CREDITS.md`: the sources, their licenses, and every author.
 - `licenses/`: the license texts.
+
+{HINGES}
 
 ## Suspect grids
 
@@ -243,6 +294,7 @@ trip, not that the grid is right: a hollow grid with thick enough walls passes i
   `index.json`: CC BY 4.0, or CC BY 2.0, or both, as the LDraw files they come from are;
   `index.json` gives each part's.
 - `connections/`: CC BY-SA 4.0, as the LDCad Shadow Library is, the points placed by hand included.
+- `joints/`: CC BY-SA 4.0 too, since it is worked out from those points.
 - `catalog.json`: data sourced from Rebrickable, under its terms.
 "
     )

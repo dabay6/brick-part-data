@@ -95,6 +95,7 @@ fn sources(dir: &Path) {
             ("shadow/LICENSE.md", "Attribution-ShareAlike 4.0 International\n"),
             ("by-hand/points.json", r#"{ "parts": [], "without": [] }"#),
             ("by-hand/sources.json", "{}"),
+            ("by-hand/stops.json", r#"{ "checks": [], "corrections": [] }"#),
         ],
     );
     let rebrickable = dir.join("rebrickable");
@@ -128,10 +129,10 @@ fn command(dir: &Path, threads: &str, args: &[&str]) -> Output {
         .unwrap()
 }
 
-/// Runs the shapes, connections, grids, tables and overlap commands into `out`, on `threads`
+/// Runs the shapes, connections, grids, joints, tables and overlap commands into `out`, on `threads`
 /// threads. The pins name set models this folder does not keep, so the overlap check reads none.
 fn build(dir: &Path, out: &str, threads: &str) {
-    let steps: [&[&str]; 5] = [
+    let steps: [&[&str]; 6] = [
         &["shapes", "--ldraw", "ldraw", "--out", out],
         &[
             "connections",
@@ -145,6 +146,7 @@ fn build(dir: &Path, out: &str, threads: &str) {
             out,
         ],
         &["grids", "--ldraw", "ldraw", "--out", out],
+        &["joints", "--ldraw", "ldraw", "--build", out],
         &[
             "tables",
             "--ldraw",
@@ -211,7 +213,8 @@ fn packs_a_build_into_one_archive_beside_its_checksum() {
         String::from_utf8_lossy(&output.stdout),
         format!(
             "2 parts; the first release\n3 names in lookup.json\n\
-             out-release/part-data-2.0.0.zip: 16 files, SHA-256 {sha256}\n"
+             0 hinge joints; no release before to compare them with\n\
+             out-release/part-data-2.0.0.zip: 17 files, SHA-256 {sha256}\n"
         )
     );
     assert_eq!(
@@ -237,6 +240,7 @@ fn packs_a_build_into_one_archive_beside_its_checksum() {
         "connections/3003.json",
         "grids/3003.grid",
         "grids/3004.grid",
+        "joints/joints.json",
     ]
     .iter()
     .map(|name| format!("part-data-2.0.0/{name}"))
@@ -380,8 +384,11 @@ fn lists_what_changed_and_refuses_a_version_out_of_order() {
         json(&dir.path().join("next/changes.json")),
         json!({ "previous": "2.0.0", "added": ["3005"], "removed": [], "renamed": [],
                 "changed": [ { "name": "3004", "outputs": ["shape", "grid"] } ], "dropped_renames": [],
-                "catalog": { "redrawn": 1, "listed_in": "run-report.json" } })
+                "catalog": { "redrawn": 1, "listed_in": "run-report.json" },
+                "joints": { "added": 0, "removed": 0, "changed": 0 } })
     );
+    assert_eq!(json(&dir.path().join("before/moved-stops.json")), Value::Null);
+    assert_eq!(json(&dir.path().join("next/moved-stops.json")), json!([]));
     assert_eq!(
         json(&dir.path().join("next/redrawn.json")),
         json!([{ "number": "3003", "previous": "3003", "now": "3004" }])

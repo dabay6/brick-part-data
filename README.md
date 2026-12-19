@@ -101,23 +101,25 @@ cargo run --release -- package --build <folder> --ldraw <library>/ldraw --shadow
   --pins sources/pins.json --version 2.0.0 --out <release>
 ```
 
-It writes the index, the lookup, the color table, the change list, the credits, a readme and the license
-texts into `<folder>`, then packs them with every part's files into `<release>/part-data-2.0.0.zip`,
-beside a `SHA256SUMS` that lists its checksum. The lookup maps every name a design can use to what it
-draws, in a few characters: a part drawn as itself, with which files it has; a part drawn in its place,
-as a rename or as the plain part of a print, with how it is placed and colored; or no shape, with why.
-The command fails, once all is written, when the lookup lacks a name a design can use, holds a name that
-leads to no part drawn as itself, or does not agree with the index on a part's files. The index gives
-every part's files with their checksums, whether its grid is suspect, its authors and licenses, and why
-it lacks any output; it also records the converter's commit, the Rust toolchain and the pins it was built
-from, and the check results the next release compares against: the overlap check's share and pairs, the
-set models' names with no shape, and the share of Rebrickable's part numbers that reach a shape. The
-version is `MAJOR.MINOR.PATCH`: MAJOR is the index's format version, MINOR goes up when the sources
-change, and PATCH when only the converter does. Given the previous release's index with `--previous`, in
-its unpacked archive, the command checks the version follows it and lists the parts added, removed,
-renamed and changed since, and counts Rebrickable's part numbers that draw another part, which
-`<folder>/redrawn.json` and the run report list; the first release of a format version is `<format>.0.0`,
-and this format's is `2.0.0`.
+It writes the index, the lookup, the joints, the color table, the change list, the credits, a readme and
+the license texts into `<folder>`, then packs them with every part's files into
+`<release>/part-data-2.0.0.zip`, beside a `SHA256SUMS` that lists its checksum. The lookup maps every name
+a design can use to what it draws, in a few characters: a part drawn as itself, with which files it has; a
+part drawn in its place, as a rename or as the plain part of a print, with how it is placed and colored;
+or no shape, with why. The command fails, once all is written, when the lookup lacks a name a design can
+use, holds a name that leads to no part drawn as itself, or does not agree with the index on a part's
+files. The index gives every part's files with their checksums, whether its grid is suspect, its authors
+and licenses, and why it lacks any output; it also records the converter's commit, the Rust toolchain and
+the pins it was built from, and the check results the next release compares against: the overlap check's
+share and pairs, the set models' names with no shape, and the share of Rebrickable's part numbers that
+reach a shape. The version is `MAJOR.MINOR.PATCH`: MAJOR is the index's format version, MINOR goes up when
+the sources change, and PATCH when only the converter does. Given the previous release's index with
+`--previous`, in its unpacked archive, the command checks the version follows it and lists the parts
+added, removed, renamed and changed since, and counts Rebrickable's part numbers that draw another part,
+which `<folder>/redrawn.json` and the run report list, and the joints added, removed and changed, as long
+as that release has a joints file, with those whose stops moved by more than 5 degrees in
+`<folder>/moved-stops.json`; the first release of a format version is `<format>.0.0`, and this format's is
+`2.0.0`.
 
 From the folder the `shapes`, `connections` and `grids` commands wrote into, and the unpacked LDraw
 library and Shadow Library:

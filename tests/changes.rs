@@ -144,7 +144,7 @@ fn the_first_release_lists_nothing() {
     assert_eq!(
         written,
         json!({ "previous": null, "added": [], "removed": [], "renamed": [], "changed": [], "dropped_renames": [],
-                "catalog": null })
+                "catalog": null, "joints": null })
     );
 }
 

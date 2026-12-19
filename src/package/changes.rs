@@ -1,7 +1,8 @@
 //! The change list: what changed since the release before this one. Parts added, removed and
 //! renamed (with any turn), parts whose shape, connection points or solid grid changed by content
-//! checksum, the carried renames dropped because the part they led to is gone, and how many of the
-//! catalog's part numbers draw another part (PKG-4, PTP-4, TBL-5).
+//! checksum, the carried renames dropped because the part they led to is gone, how many of the
+//! catalog's part numbers draw another part, and how many joints were added, removed and changed (PKG-4,
+//! PTP-4, TBL-5, FIL-1a).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -11,6 +12,7 @@ use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 
 use crate::package::index::{Index, OutputFile, Previous};
+use crate::package::joints::Counts;
 use crate::tables::renames::Rename;
 
 /// The change list, inside the output folder.
@@ -36,6 +38,8 @@ pub struct Changes {
     pub dropped_renames: Vec<Rename>,
     /// How the catalog table changed; none for the first release.
     pub catalog: Option<CatalogChange>,
+    /// How many joints were added, removed and changed; none when the release before had no joints file.
+    pub joints: Option<Counts>,
 }
 
 /// How the catalog table changed since the release before: only how many of its part numbers draw
