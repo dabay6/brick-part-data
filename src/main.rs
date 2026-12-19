@@ -14,6 +14,7 @@ use brick_part_data::checks::{overlap, prints, results, review};
 use brick_part_data::connections::by_hand;
 use brick_part_data::connections::convert::{self as connections_convert, NO_POINTS};
 use brick_part_data::grids::convert as grids_convert;
+use brick_part_data::joints::convert as joints_convert;
 use brick_part_data::ldraw::library::Library;
 use brick_part_data::package::version::{self, Version};
 use brick_part_data::package::{archive as release, changes, colors, credits, drawn, index, lookup};
@@ -100,6 +101,15 @@ enum Command {
         /// lead to; worked out from the library alone when none is given.
         #[arg(long)]
         renames: Option<PathBuf>,
+    },
+    /// Work out every hinge joint two converted parts can make and where it stops, and list them.
+    Joints {
+        /// The unpacked LDraw library: the folder holding `parts` and `p`.
+        #[arg(long)]
+        ldraw: PathBuf,
+        /// The folder the shapes, connections and grids commands wrote into, to write the list into.
+        #[arg(long)]
+        build: PathBuf,
     },
     /// Write the renames table, where every name a design can use ends and the catalog table, from the
     /// LDraw library, Rebrickable's files and the shapes list.
@@ -376,6 +386,7 @@ fn run(cli: Cli) -> Result<()> {
             parts,
             renames,
         } => grids(&ldraw, &out, &parts, renames.as_deref()),
+        Command::Joints { ldraw, build } => joints(&ldraw, &build),
         Command::Tables {
             ldraw,
             rebrickable,
@@ -856,6 +867,30 @@ fn grids(ldraw: &Path, out: &Path, names: &[String], renames: Option<&Path>) -> 
         }
     }
     println!("{written} grids written, {suspect} of them suspect; {missing} parts without a grid");
+    Ok(())
+}
+
+/// Works out the joints of the build in `build`, and lists them there (STP-1).
+fn joints(ldraw: &Path, build: &Path) -> Result<()> {
+    let started = Instant::now();
+    let library = Library::open(ldraw)?;
+    let joints = joints_convert::Joints {
+        hinges: joints_convert::work_out(&library, build)?,
+        seconds: started.elapsed().as_secs_f64(),
+    };
+    joints_convert::write_list(&joints, build)?;
+    let counts = joints_convert::count(&joints.hinges);
+    let ways: Vec<String> = counts
+        .ways
+        .iter()
+        .map(|(kind, count)| format!("{count} {kind}"))
+        .collect();
+    println!(
+        "{} hinge joints in {:.0} s; by way: {}",
+        counts.joints,
+        joints.seconds,
+        ways.join(", ")
+    );
     Ok(())
 }
 

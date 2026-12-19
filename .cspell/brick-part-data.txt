@@ -38,6 +38,7 @@ rrggbb
 rustc
 rustup
 serde
+signum
 subarray
 submodel
 submodels

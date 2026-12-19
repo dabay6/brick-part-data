@@ -179,6 +179,56 @@ impl Grid {
 /// triangle has area, or when the box the fill works in, with its empty layers, holds 2^32 cubes or
 /// more.
 pub fn fill(triangles: &[Triangle]) -> Result<Fill> {
+    Ok(match flooded(triangles, 1, CUBE_LIMIT)? {
+        Flooded::TooBig(cubes) => Fill::TooBig(cubes),
+        Flooded::Filled(Filled { space, mut state }) => space.shrink(&mut state).map_or(Fill::Empty, Fill::Solid),
+    })
+}
+
+/// A part filled in with no layer taken off: which cubes, of a size of the caller's choosing, its
+/// surface passes through or encloses.
+pub(crate) struct Filled {
+    space: Space,
+    state: Vec<u8>,
+}
+
+/// What filling a part with no layer taken off gives.
+pub(crate) enum Flooded {
+    /// The part, filled in.
+    Filled(Filled),
+    /// Its bounding box holds this many cubes, more than the limit given.
+    TooBig(u64),
+}
+
+impl Filled {
+    /// The box that holds every solid cube: its lowest and highest cube.
+    pub(crate) fn bounds(&self) -> ([i64; 3], [i64; 3]) {
+        let high = [0, 1, 2].map(|axis| self.space.low[axis] + to_i64(self.space.size[axis]) - 1);
+        (self.space.low, high)
+    }
+
+    /// Whether each cube of the row along x at `y` and `z` is solid, from the box's lowest to its highest.
+    pub(crate) fn row(&self, y: i64, z: i64) -> impl Iterator<Item = bool> {
+        let start = self.space.index([self.space.low[0], y, z]);
+        self.state[start..start + self.space.size[0]]
+            .iter()
+            .map(|state| *state != OUTSIDE)
+    }
+
+    /// Whether the cube at `at`, counted in cubes from the part's origin, is solid.
+    pub(crate) fn solid(&self, at: [i64; 3]) -> bool {
+        let (low, high) = self.bounds();
+        (0..3).all(|axis| (low[axis]..=high[axis]).contains(&at[axis])) && self.state[self.space.index(at)] != OUTSIDE
+    }
+}
+
+/// Fills the part the triangles draw with cubes `per_ldu` to the LDU, each centered on a whole multiple
+/// of its size in the part's coordinates, as long as its bounding box holds at most `limit` of them.
+///
+/// # Errors
+///
+/// As [`fill`].
+pub(crate) fn flooded(triangles: &[Triangle], per_ldu: u32, limit: u64) -> Result<Flooded> {
     if triangles
         .iter()
         .flat_map(|triangle| triangle.corners.iter().flatten())
@@ -193,19 +243,23 @@ pub fn fill(triangles: &[Triangle]) -> Result<Fill> {
     {
         bail!("a triangle has a corner more than {FARTHEST} LDU from the origin");
     }
-    let triangles: Vec<&[Point; 3]> = triangles
+    let triangles: Vec<[Point; 3]> = triangles
         .iter()
-        .map(|triangle| &triangle.corners)
+        .map(|triangle| {
+            triangle
+                .corners
+                .map(|corner| corner.map(|value| value * f64::from(per_ldu)))
+        })
         .filter(|corners| !is_zero(cross(sub(corners[1], corners[0]), sub(corners[2], corners[0]))))
         .collect();
-    let Some((low, high)) = cube_bounds(triangles.iter().copied()) else {
+    let Some((low, high)) = cube_bounds(triangles.iter()) else {
         bail!("no triangle of the part has area");
     };
     let cubes = (0..3)
         .map(|axis| u64::try_from(high[axis] - low[axis] + 1).unwrap_or(u64::MAX))
         .fold(1, u64::saturating_mul);
-    if cubes > CUBE_LIMIT {
-        return Ok(Fill::TooBig(cubes));
+    if cubes > limit {
+        return Ok(Flooded::TooBig(cubes));
     }
     // A triangle may mark the cube past the one nearest its corner. Round those, one empty layer
     // joins everything outside the part, and the layer round that keeps the flood on the box.
@@ -222,7 +276,7 @@ pub fn fill(triangles: &[Triangle]) -> Result<Fill> {
         mark(&space, &mut state, corners);
     }
     flood(&space, &mut state);
-    Ok(space.shrink(&mut state).map_or(Fill::Empty, Fill::Solid))
+    Ok(Flooded::Filled(Filled { space, state }))
 }
 
 const EMPTY: u8 = 0;
@@ -408,7 +462,8 @@ fn mark(space: &Space, state: &mut [u8], corners: &[Point; 3]) {
 
 /// Floods the empty cubes reachable from outside the part, through the faces of cubes. The box's
 /// outer layer is outside, and the empty layer within it joins every cube outside the part, so the
-/// flood starts from one cube of that layer and never steps off the box.
+/// flood starts from one cube of that layer and never steps off the box. It goes by whole runs of cubes
+/// along x, so what it has yet to visit stays small however big the box is.
 fn flood(space: &Space, state: &mut [u8]) {
     let [nx, ny, nz] = space.size;
     for z in 0..nz {
@@ -422,16 +477,28 @@ fn flood(space: &Space, state: &mut [u8]) {
             }
         }
     }
-    let start = space.strides.iter().sum::<usize>();
-    state[start] = OUTSIDE;
-    let mut stack = vec![to_u32(start)];
+    let mut stack = vec![to_u32(space.strides.iter().sum::<usize>())];
     while let Some(index) = stack.pop() {
         let index = to_usize(index);
-        for stride in space.strides {
-            for next in [index - stride, index + stride] {
-                if state[next] == EMPTY {
-                    state[next] = OUTSIDE;
-                    stack.push(to_u32(next));
+        if state[index] != EMPTY {
+            continue;
+        }
+        let mut first = index;
+        while state[first - 1] == EMPTY {
+            first -= 1;
+        }
+        let mut last = index;
+        while state[last + 1] == EMPTY {
+            last += 1;
+        }
+        state[first..=last].fill(OUTSIDE);
+        for stride in [space.strides[1], space.strides[2]] {
+            for row in [first - stride, first + stride] {
+                let beside = &state[row..=row + last - first];
+                for (at, cube) in beside.iter().enumerate() {
+                    if *cube == EMPTY && (at == 0 || beside[at - 1] != EMPTY) {
+                        stack.push(to_u32(row + at));
+                    }
                 }
             }
         }
@@ -489,6 +556,10 @@ fn cube(value: f64) -> i64 {
 )]
 fn to_f64(value: i64) -> f64 {
     value as f64
+}
+
+fn to_i64(value: usize) -> i64 {
+    i64::try_from(value).expect("the box is under the limit")
 }
 
 fn to_usize(value: u32) -> usize {

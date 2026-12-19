@@ -1,14 +1,15 @@
 # brick-part-data
 
 Converts openly licensed brick part libraries into files a web page can draw and fit together:
-each part's shape, its connection points, and its solid form.
+each part's shape, its connection points, its solid form, and where a hinge of two parts stops.
 
 The converter keeps an exact copy of every source it reads, converts
 LDraw's plain parts and plain assemblies, its obsolete parts, the helper files a rename leads to and
 its printed parts that have no plain part into GLB shapes, each checked against the LDraw files it
 came from, gathers their connection points from the LDCad Shadow Library and the few placed by hand in
 `by-hand/`, fills each shape into a
-solid grid for telling when parts overlap, writes the tables that lead renamed parts and
+solid grid for telling when parts overlap, works out which parts make a hinge and the angles at which it
+stops, writes the tables that lead renamed parts and
 Rebrickable's part and color numbers to them, packages it all as a release, checks a build against
 references committed in `references/` and its solid grids on real set models, builds a whole
 release in one run, with a report of it, and makes each release on GitHub as a draft for the owner to
@@ -53,6 +54,17 @@ first cube, in LDU, and its size in cubes, then one bit a cube. Each cube is 1 L
 centered on whole LDU, and the grid is the part's solid shrunk by half an LDU all round, so parts
 that touch or press together share no cube. `<folder>/grids.json` lists every part with its grid's
 checksums, its size and whether it is suspect, or why it has none.
+
+From an unpacked LDraw library, and the folder the three commands above wrote into:
+
+```sh
+cargo run --release -- joints --ldraw <library>/ldraw --build <folder>
+```
+
+It finds every two finger points that make a hinge, fills in both parts with cubes of 1/8 LDU, and turns one
+about the hinge's line, a degree at a time, to find the angles at which the two do not meet. All parts take
+about 15 minutes on four threads and 5 GB of memory. `<folder>/joints.json` lists every hinge with its free
+ranges or why they are not known.
 
 From an unpacked LDraw library, the folder holding Rebrickable's five files from the sources release,
 and the list the `shapes` command wrote:
