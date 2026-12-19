@@ -195,15 +195,31 @@ fn records_only_the_parts_named() {
     let folder = dir.path().join("by-hand");
     let mut sources = read_sources(&folder).unwrap();
     assert_eq!(sources["hinge"].keys().collect::<Vec<_>>(), ["hinge.dat", "s/sub.dat"]);
+    let entry = |part: &str| json!({ "part": part, "note": "Measured.", "points": [finger()] });
+    let points = json!({ "parts": [entry("hinge"), entry("other")], "without": [] });
+    fs::write(folder.join(POINTS_FILE), points.to_string()).unwrap();
     sources.insert("other".to_owned(), BTreeMap::new());
     fs::write(folder.join(SOURCES_FILE), serde_json::to_string(&sources).unwrap()).unwrap();
     record(&ldraw(dir.path()), &folder, &["hinge".to_owned()]).unwrap();
     assert_eq!(read_sources(&folder).unwrap(), sources);
+}
+
+#[test]
+fn drops_the_files_of_a_part_with_no_entry() {
+    let dir = tempfile::tempdir().unwrap();
+    sources(dir.path(), "0 Hinge\n");
+    let folder = dir.path().join("by-hand");
+    let kept = read_sources(&folder).unwrap();
+    let mut sources = kept.clone();
+    sources.insert("gone".to_owned(), BTreeMap::new());
+    fs::write(folder.join(SOURCES_FILE), serde_json::to_string(&sources).unwrap()).unwrap();
     let error = format!(
         "{:#}",
-        record(&ldraw(dir.path()), &folder, &["other".to_owned()]).unwrap_err()
+        record(&ldraw(dir.path()), &folder, &["gone".to_owned()]).unwrap_err()
     );
-    assert!(error.starts_with("other has no points in "), "{error}");
+    assert!(error.starts_with("gone has no points in "), "{error}");
+    record(&ldraw(dir.path()), &folder, &["hinge".to_owned()]).unwrap();
+    assert_eq!(read_sources(&folder).unwrap(), kept);
 }
 
 #[test]

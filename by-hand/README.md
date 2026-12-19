@@ -28,7 +28,9 @@ The build's output and its run report say what became of the entries:
   ```
 
 - **Lost:** the part is no longer converted, and its files have changed or gone, as when LDraw renames
-  it. The build leaves the points out. Give the entry the part's new name, or remove it.
+  it. The build leaves the points out. Give the entry the part's new name, or remove it. Then run the
+  command above, which also drops the files of any part with no entry: for the new name, or, after a
+  removal, for any part that is not stale.
 
 An entry for a part that is not converted, though none of its files changed, is a mistake, and fails
 the build. To add a part, write its entry, then run the command above for it.

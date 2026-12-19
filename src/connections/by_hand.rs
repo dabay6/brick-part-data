@@ -208,7 +208,8 @@ pub fn settle(
 }
 
 /// Keeps, in `folder`, the SHA-256 of every LDraw file each of `parts` is made from now, once their
-/// points have been looked at. The other parts' stay as they are.
+/// points have been looked at. The other parts' stay as they are, but those of a part with no entry in
+/// the points file are dropped.
 ///
 /// # Errors
 ///
@@ -222,6 +223,7 @@ pub fn record(library: &Library, folder: &Path, parts: &[String]) -> Result<()> 
     } else {
         Sources::new()
     };
+    sources.retain(|part, _| points.parts.iter().any(|entry| entry.part == *part));
     for part in parts {
         if !points.parts.iter().any(|entry| entry.part == *part) {
             bail!("{part} has no points in {}", folder.join(POINTS_FILE).display());
