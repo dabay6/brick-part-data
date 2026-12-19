@@ -6,7 +6,8 @@ each part's shape, its connection points, and its solid form.
 The converter keeps an exact copy of every source it reads, converts
 LDraw's plain parts and plain assemblies, its obsolete parts, the helper files a rename leads to and
 its printed parts that have no plain part into GLB shapes, each checked against the LDraw files it
-came from, gathers their connection points from the LDCad Shadow Library, fills each shape into a
+came from, gathers their connection points from the LDCad Shadow Library and the few placed by hand in
+`by-hand/`, fills each shape into a
 solid grid for telling when parts overlap, writes the tables that lead renamed parts and
 Rebrickable's part and color numbers to them, packages it all as a release, checks a build against
 references committed in `references/` and its solid grids on real set models, builds a whole
@@ -36,7 +37,10 @@ cargo run --release -- connections --ldraw <library>/ldraw --shadow <shadow libr
 Each part's points go in `<folder>/connections/<part>.json`, a folder of their own since they are
 under the Shadow Library's CC BY-SA 4.0 license. `<folder>/connections.json` lists every part with
 its file's checksums, the points that are not on its shape, and whether LDraw changed the part after
-the Shadow Library was made, or why it has no points.
+the Shadow Library was made, or why it has no points. The command also adds the points in `by-hand/`,
+which the Shadow Library lacks, or those in the folder `--by-hand` names. Each is marked `added` in its
+part's file, and `<folder>/connections.json` says which parts were given them, and which entries are
+stale, lost or no longer needed (see `by-hand/README.md`).
 
 From an unpacked LDraw library, all parts, or one:
 

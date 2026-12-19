@@ -93,6 +93,8 @@ fn sources(dir: &Path) {
             ("ldraw/CAlicense4.txt", "Attribution 4.0 International\n"),
             ("shadow/parts/3003.dat", "0 !LDCAD SNAP_CYL [gender=M] [pos=0 0 0]\n"),
             ("shadow/LICENSE.md", "Attribution-ShareAlike 4.0 International\n"),
+            ("by-hand/points.json", r#"{ "parts": [], "without": [] }"#),
+            ("by-hand/sources.json", "{}"),
         ],
     );
     let rebrickable = dir.join("rebrickable");

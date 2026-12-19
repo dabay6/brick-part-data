@@ -56,7 +56,7 @@ fn part(description: &str, body: &str) -> String {
 /// library of a 2x2 brick, a 1x2 brick, a print of it 10 LDU longer and 3660, a redirect to the 2x2;
 /// a Shadow Library that gives the 2x2 a stud; Rebrickable's files; and a set model that stacks two
 /// 2x2 bricks, one through the redirect, and puts the 1x2 inside the lower one. Also empty
-/// references, no limit and a viewer.
+/// references, a ball point placed by hand on the 1x2, no limit and a viewer.
 fn sources(dir: &Path) {
     let sources = dir.join("sources");
     fs::create_dir_all(&sources).unwrap();
@@ -112,6 +112,17 @@ fn sources(dir: &Path) {
         &[
             ("sources/model.ldr", &model),
             ("references/placements.json", r#"{ "pairs": [] }"#),
+            (
+                "by-hand/points.json",
+                r#"{ "parts": [ { "part": "3004", "note": "A test.", "points": [
+                     { "type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1, 0, 0, 0, 1, 0, 0, 0, 1],
+                       "values": { "bounding": "sph 8", "gender": "M", "mirror": "cor" } } ] } ],
+                     "without": [] }"#,
+            ),
+            (
+                "by-hand/sources.json",
+                &json!({ "3004": { "3004.dat": sha256_bytes(small.as_bytes()) } }).to_string(),
+            ),
             ("limits.json", r#"{ "overlap_percent": null }"#),
             ("viewer.js", "viewer();"),
         ],
@@ -178,6 +189,7 @@ fn builds_a_release_and_its_run_report_from_the_kept_sources() {
     assert!(page.contains("\"name\":\"3003\""), "{page}");
     assert!(page.contains("\"name\":\"3004\""), "{page}");
     assert!(page.contains("\"name\":\"3004p01\""), "{page}");
+    assert!(page.contains("new points placed by hand"), "{page}");
     assert!(page.contains("<script>\nviewer();\n</script>"), "{page}");
     let index = json(&dir.path().join("work/build/index.json"));
     assert_eq!(index["parts"][0]["pick"], true);
@@ -187,7 +199,7 @@ fn builds_a_release_and_its_run_report_from_the_kept_sources() {
     let lookup = json(&dir.path().join("work/build/lookup.json"));
     assert_eq!(
         lookup["names"],
-        json!({ "3003": "scg", "3004": "sg", "3004p01": ["p", "3004"], "3660": ["r", "3003"] })
+        json!({ "3003": "scg", "3004": "scg", "3004p01": ["p", "3004"], "3660": ["r", "3003"] })
     );
     assert_eq!(index["checks"]["overlap"]["checked"], 3);
     assert_eq!(
@@ -202,9 +214,13 @@ fn builds_a_release_and_its_run_report_from_the_kept_sources() {
     assert_eq!(report["version"], "2.0.0");
     assert_eq!(
         report["counts"],
-        json!({ "parts": 2, "shapes": 2, "connections": 1, "grids": 2 })
+        json!({ "parts": 2, "shapes": 2, "connections": 2, "grids": 2 })
     );
     assert_eq!(report["failed"], json!([]));
+    assert_eq!(
+        report["by_hand"],
+        json!({ "given": ["3004"], "stale": {}, "lost": {}, "unneeded": {} })
+    );
     assert_eq!(report["prints"]["outliers"][0]["print"], "3004p01");
     assert_eq!(report["overlap"]["percent"], index["checks"]["overlap"]["percent"]);
     assert_eq!(report["run"]["threads"], 2);

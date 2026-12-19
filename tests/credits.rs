@@ -127,7 +127,7 @@ fn the_credits_name_each_source_its_license_what_it_covers_and_every_author() {
         "These licenses cover `shapes/`, `grids/`, `colors.json`,",
         "`renames.json`, `lookup.json`, `changes.json` and `index.json`.",
         "https://github.com/RolandMelkert/LDCadShadowLibrary, commit 9b1131fb1991f8c0bfc072325e4e12f6271aba35 of",
-        "under CC BY-SA 4.0 (`licenses/CC-BY-SA-4.0.md`). This license covers `connections/` only.",
+        "under CC BY-SA 4.0 (`licenses/CC-BY-SA-4.0.md`). This license covers `connections/` only, the points brick-part-data placed there by hand included.",
         "downloaded on 2026-12-15: the",
         "The data is sourced from Rebrickable",
         "LEGO is a trademark of the LEGO Group, which does not sponsor, authorize or endorse this data.",
@@ -178,7 +178,8 @@ fn the_readme_says_what_is_where_and_which_license_covers_it() {
         "`false` means only that this test did not\ntrip, not that the grid is right",
         "- `shapes/<part>.glb`:",
         "the release's `run-report.json`, beside the archive, lists them.",
-        "- `connections/`: CC BY-SA 4.0",
+        "- `connections/`: CC BY-SA 4.0, as the LDCad Shadow Library is, the points placed by hand included.",
+        "A point with\n  `added` set to `true` was placed by hand by brick-part-data, where the LDCad Shadow Library has none",
         "- `catalog.json`: data sourced from Rebrickable",
     ] {
         assert!(readme.contains(expected), "{expected}\n---\n{readme}");
