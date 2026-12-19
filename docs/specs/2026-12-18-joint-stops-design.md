@@ -434,8 +434,8 @@ makes 4,928 ways. At larger allowances:
 | 0.3 (chosen) | 216 | 4,712 | 0 | 189 degrees | -53 to 90 |
 | 0.4 | 208 | 4,720 | 0 | 193 degrees | -54 to 95 |
 
-At 0.2 and 0.25 nearly every locking hinge is free only in narrow ranges. In the two pairs looked at, this one
-and `44301b` in `44302b`, they lie round the click positions, 22.5 degrees apart. Click steps are not part of
+At 0.2 and 0.25 nearly every locking hinge is free only in narrow ranges. In the two pairs looked at,
+`30383` in `30365` and `44301b` in `44302b`, they lie round the click positions, 22.5 degrees apart. Click steps are not part of
 this work (Non-goals). At 0.3 the narrow ranges have joined: `44301b` in `44302b`, `same`, is free from 175 to 365.
 The change comes between 0.25 and 0.3, so a much smaller allowance would not do. A larger one changes little:
 from 0.3 to 0.4, 4,414 of the 4,712 ways keep their ranges with every end within 5 degrees. 0.3 is also the
@@ -456,7 +456,7 @@ run report counts all `blocked` hinges together (VER-3).
   `73587p05`. Each file holds the base and the stick already joined, so nothing else fits there. JNT-4 does not see the
   joint as made, because the two points are 2 LDU apart and it looks within 1. JNT-4 is left as it is: the
   joints are listed as `blocked` and mislead no one who would not build them.
-- Of the other 408, 155 would have stops at 0.3 and 203 at 0.5.
+- Of the other 408, 155 would have stops at 0.3, and 203, those among them, at 0.5.
 
 Three things this changes in what the spec says above:
 
@@ -466,8 +466,10 @@ Three things this changes in what the spec says above:
 - The non-goal on click steps says the shapes do not show them. For locking hinges the ranges at 0.25 suggest
   that they do. That is for the queued item it names, and click steps stay out of this work.
 - JNT-1 and VER-6 count 4,730 hinge joints, from 2.0.0; with the added points there are 5,116. Trying every degree
-  for all of them took 12 minutes on four threads, not on the runner, and at most 4.6 GB, so VER-6's limit still looks
-  likely. It is still to be measured on the runner.
+  for all of them took 12 minutes on four threads, not on the runner, and at most 4.6 GB. VER-6 allows 60
+  minutes on the runner, which has 16 GB. The limit still looks likely, and is still to be measured there.
+
+The requirements:
 
 - **STP-7** The allowance of STP-2 is 0.3 LDU for a hinge joint whose two finger points have the `group`
   `lckHng`, by either item of JNT-1. For every other hinge joint it stays 0.15 LDU. Everything else in
