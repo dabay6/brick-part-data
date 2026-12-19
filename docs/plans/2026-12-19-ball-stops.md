@@ -2953,7 +2953,9 @@ fn ball_problem(check: &BallCheck, balls: &[Ball]) -> Option<String> {
     }
     joints.find_map(|joint| {
         let holds = matches!(&joint.tilts, Limit::Tilts(tilts)
-            if check.tilts.iter().all(|(direction, [low, high])| (low..=high).contains(&&tilts[*direction])));
+        if check.tilts.iter().all(|(direction, [low, high])| {
+            tilts.get(*direction).is_some_and(|tilt| (low..=high).contains(&tilt))
+        }));
         (!holds).then(|| format!("tilts {}, not {:?}", joint.tilts.in_words(), check.tilts))
     })
 }
