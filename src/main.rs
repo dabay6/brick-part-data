@@ -10,7 +10,7 @@ use std::time::Instant;
 use anyhow::{Context, Result, bail};
 use brick_part_data::checks::report::{self as run_report, Before, Run};
 use brick_part_data::checks::sample::{self, Candidates};
-use brick_part_data::checks::{overlap, prints, results, review};
+use brick_part_data::checks::{joints as joints_check, overlap, prints, results, review};
 use brick_part_data::connections::by_hand;
 use brick_part_data::connections::convert::{self as connections_convert, NO_POINTS};
 use brick_part_data::grids::convert as grids_convert;
@@ -509,7 +509,8 @@ fn build_release(args: &BuildArgs) -> Result<()> {
     let report = run_report::build(&build, previous.as_ref(), Run::measure(started), &archive, before)?;
     run_report::write(&report, &args.out)?;
     let sampled = sample::pick(&report.version, &Candidates::gather(&build, &report)?);
-    let page = review::write(&build, &report.version, &sampled, &viewer, &args.out)?;
+    let drawn = joints_check::sample(&build, &report.version)?;
+    let page = review::write(&build, &report.version, &sampled, &drawn, &viewer, &args.out)?;
     println!(
         "{}: built in {:.0} s on {} threads, at most {}; the run report is {}",
         report.version,
@@ -529,7 +530,12 @@ fn build_release(args: &BuildArgs) -> Result<()> {
         lookup.gzip,
         lookup.brotli
     );
-    println!("{} parts to review in {}", sampled.len(), page.display());
+    println!(
+        "{} parts and {} joints to review in {}",
+        sampled.len(),
+        drawn.len(),
+        page.display()
+    );
     let failures: Vec<&str> = [
         (references.fails(), DIFFERS),
         (overlap.fails(), ABOVE_LIMIT),

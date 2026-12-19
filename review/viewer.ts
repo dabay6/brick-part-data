@@ -1,8 +1,9 @@
 /**
  * The review page's viewer (CHK-9): lists the sampled parts, and draws the chosen one with three.js,
- * its shape from its GLB, its connection points as markers, and, when asked, its solid grid. Every
- * text from the sources goes into the page as text, never as HTML. `npm run viewer` bundles this file
- * and three.js into the one script the `build` command puts in the page.
+ * its shape from its GLB, its connection points as markers, and, when asked, its solid grid. It lists the
+ * sampled joints after them, and draws the chosen one turned to each of its stops (VER-4). Every text
+ * from the sources goes into the page as text, never as HTML. `npm run viewer` bundles this file and
+ * three.js into the one script the `build` command puts in the page.
  */
 
 /*! The meshopt decoder, part of meshoptimizer: Copyright (C) 2016-2026, by Arseny Kapoulkine. MIT License. */
@@ -16,8 +17,10 @@ import { outerCubes, readGrid, unpack } from "./files.ts";
 import type { Data } from "./types/data.type.ts";
 import type { DrawnColor } from "./types/drawn-color.type.ts";
 import type { GridCubes } from "./types/grid-cubes.type.ts";
+import type { Joint } from "./types/joint.type.ts";
 import type { Part } from "./types/part.type.ts";
 import type { Point } from "./types/point.type.ts";
+import type { Pose } from "./types/pose.type.ts";
 
 /** LDraw's main color, which a part takes from where it is used. */
 const MAIN = 16;
@@ -35,6 +38,8 @@ const GENDERS: Record<string, number> = { M: 0xd01012, F: 0x1060d0 };
 const NO_GENDER = 0x10a040;
 /** How long a connection point's axis is drawn, in LDU. */
 const AXIS_LENGTH = 8;
+/** The color a joint's second half is drawn in where it has the main color, to tell it from the first. */
+const SECOND_HALF = 0x4a90d9;
 
 /**
  * The page's element with `id`.
@@ -248,7 +253,7 @@ function frame(): void {
   controls.target.copy(center);
 }
 
-/** How many times `show` has been called: what loads after another part was chosen is dropped. */
+/** How many times a part or a joint was chosen: what loads after another was chosen is dropped. */
 let shows = 0;
 
 /**
@@ -318,17 +323,93 @@ async function show(part: Part): Promise<void> {
   }
   if (part.shape) {
     try {
-      const bytes = await unpack(part.shape);
-      const gltf = await loader.parseAsync(bytes.buffer as ArrayBuffer, "");
+      const shape = await load(part.shape);
       if (showing !== shows) {
         return;
       }
-      paint(gltf.scene);
-      shown.add(gltf.scene);
+      shown.add(shape);
     } catch (error) {
       if (showing === shows) {
         header.append(text("p", `The shape did not load: ${String(error)}`));
       }
+    }
+  }
+  frame();
+}
+
+/**
+ * Reads a shape and colors it.
+ *
+ * @param packed - The GLB, gzipped, in base64.
+ * @returns The shape.
+ */
+async function load(packed: string): Promise<THREE.Object3D> {
+  const bytes = await unpack(packed);
+  const gltf = await loader.parseAsync(bytes.buffer as ArrayBuffer, "");
+  paint(gltf.scene);
+  return gltf.scene;
+}
+
+/**
+ * Where a pose puts a joint's second half.
+ *
+ * @param pose - The pose.
+ * @returns The half's place, as three.js takes it.
+ */
+function placeOf(pose: Pose): THREE.Matrix4 {
+  const turn = pose.rotation;
+  const moved = pose.position;
+  // Row by row, as a pose gives its rotation.
+  return new THREE.Matrix4().set(
+    turn[0], turn[1], turn[2], moved[0],
+    turn[3], turn[4], turn[5], moved[1],
+    turn[6], turn[7], turn[8], moved[2],
+    0, 0, 0, 1,
+  );
+}
+
+/**
+ * Shows `joint`: what it is and why it is in the sample, then its two halves, the second in blue, with a
+ * button for each of its stops.
+ *
+ * @param joint - The joint.
+ */
+async function showJoint(joint: Joint): Promise<void> {
+  const showing = ++shows;
+  clear();
+  const header = element("part");
+  header.replaceChildren(
+    text("h1", joint.parts.join(" with ")),
+    text("p", joint.about),
+    text("p", `In the sample: ${joint.why}. The second part is drawn in blue.`),
+  );
+  try {
+    const [first, second] = await Promise.all(joint.shapes.map(load));
+    if (showing !== shows) {
+      return;
+    }
+    second.traverse((object) => {
+      if (object instanceof THREE.Mesh && (object.material as THREE.Material).name === `ldraw:${MAIN}`) {
+        (object.material as THREE.MeshStandardMaterial).color.set(SECOND_HALF);
+      }
+    });
+    const half = new THREE.Group();
+    half.matrixAutoUpdate = false;
+    half.add(second);
+    shown.add(first, half);
+    const buttons = joint.poses.map((pose) => {
+      const button = text("button", pose.label);
+      button.addEventListener("click", () => {
+        half.matrix.copy(placeOf(pose));
+        half.matrixWorldNeedsUpdate = true;
+      });
+      return button;
+    });
+    header.append(...buttons);
+    buttons[0]?.click();
+  } catch (error) {
+    if (showing === shows) {
+      header.append(text("p", `The joint did not load: ${String(error)}`));
     }
   }
   frame();
@@ -349,22 +430,39 @@ function assetList(): HTMLElement {
   return section;
 }
 
-/** Lists the files the draft release must hold, then the parts, each a button that shows it, and shows the first. */
+/**
+ * Lists the files the draft release must hold, then the parts and the joints, each a button that shows it,
+ * and shows the first.
+ */
 function list(): void {
-  document.title = `Part data ${data.version}: review of ${data.parts.length} parts`;
+  document.title = `Part data ${data.version}: review of ${data.parts.length} parts and ${data.joints.length} joints`;
   const nav = element("parts");
-  const buttons = data.parts.map((part) => {
-    const button = text("button", part.name);
-    button.append(text("small", part.description), text("small", part.why.join("; ")));
+  const buttons: HTMLButtonElement[] = [];
+  /**
+   * Adds a button to the list, which shows what it names when pressed and marks itself as the one shown.
+   *
+   * @param name - The button's name.
+   * @param notes - What to say under the name.
+   * @param open - Shows what the button names.
+   */
+  const add = (name: string, notes: string[], open: () => Promise<void>): void => {
+    const button = text("button", name);
+    button.append(...notes.map((note) => text("small", note)));
     button.addEventListener("click", () => {
       for (const other of buttons) {
         other.removeAttribute("aria-current");
       }
       button.setAttribute("aria-current", "true");
-      void show(part);
+      void open();
     });
-    return button;
-  });
+    buttons.push(button);
+  };
+  for (const part of data.parts) {
+    add(part.name, [part.description, part.why.join("; ")], () => show(part));
+  }
+  for (const joint of data.joints) {
+    add(joint.parts.join(" with "), [joint.about, joint.why], () => showJoint(joint));
+  }
   nav.replaceChildren(text("h2", document.title), assetList(), ...buttons);
   buttons[0]?.click();
 }

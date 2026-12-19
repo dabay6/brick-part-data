@@ -249,7 +249,7 @@ pub fn pick(version: &str, candidates: &Candidates) -> Vec<Sampled> {
 
 /// `most` of `names` at random, seeded by the version and the reason: those whose SHA-256 of the
 /// version, the reason and the name, one a line, comes first.
-fn at_random<'a>(version: &str, reason: &str, names: &'a [String], most: usize) -> Vec<&'a str> {
+pub(crate) fn at_random<'a>(version: &str, reason: &str, names: &'a [String], most: usize) -> Vec<&'a str> {
     let mut ranked: Vec<(String, &str)> = names
         .iter()
         .map(|name| {

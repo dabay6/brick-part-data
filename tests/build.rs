@@ -185,7 +185,7 @@ fn builds_a_release_and_its_run_report_from_the_kept_sources() {
         stdout.contains("1 prints compared with their plain parts; 1 do not sit on theirs\n"),
         "{stdout}"
     );
-    assert!(stdout.contains("3 parts to review in "), "{stdout}");
+    assert!(stdout.contains("3 parts and 0 joints to review in "), "{stdout}");
     let page = fs::read_to_string(release.join("review.html")).unwrap();
     assert!(page.contains("\"name\":\"3003\""), "{page}");
     assert!(page.contains("\"name\":\"3004\""), "{page}");

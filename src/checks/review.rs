@@ -3,7 +3,8 @@
 //! and solid grid files, gzipped, since a suspect grid is mostly empty cubes, its connection points,
 //! the color table, and the viewer, a bundle of three.js that the `npm run viewer` script makes from
 //! `review/viewer.ts`. A print that does not sit on its plain part has its own shape there, and no
-//! grid or connection points (CHK-13). Text from the sources reaches the page only inside its JSON,
+//! grid or connection points (CHK-13). It holds the sampled joints too, each with both its parts'
+//! shapes and where the second is at each stop (VER-4). Text from the sources reaches the page only inside its JSON,
 //! with every character that could end the script escaped, and the viewer writes it into the page as
 //! text, never as HTML. The page also lists the files the draft release must hold (RUN-5), so the
 //! owner can check the draft against it before publishing.
@@ -20,6 +21,7 @@ use flate2::write::GzEncoder;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::checks::joints::Drawn;
 use crate::checks::prints;
 use crate::checks::report::REPORT_FILE;
 use crate::checks::sample::Sampled;
@@ -39,6 +41,16 @@ struct Data<'a> {
     assets: Vec<Asset>,
     colors: Value,
     parts: Vec<Part<'a>>,
+    joints: Vec<Joint<'a>>,
+}
+
+/// A sampled joint, as the page holds it.
+#[derive(Serialize)]
+struct Joint<'a> {
+    #[serde(flatten)]
+    drawn: &'a Drawn,
+    /// Each half's GLB, gzipped, in base64, the first half's first.
+    shapes: Vec<String>,
 }
 
 /// A file the draft release must hold, with its SHA-256 when `SHA256SUMS` lists it.
@@ -111,15 +123,22 @@ impl From<prints::Outlier> for PartView {
     }
 }
 
-/// Writes the review page of the build in `build`, release `version`, for `sample`, into `out`, with
-/// `viewer`, the viewer's script. Returns the page's path.
+/// Writes the review page of the build in `build`, release `version`, for `sample` and
+/// `joints`, into `out`, with `viewer`, the viewer's script. Returns the page's path.
 ///
 /// # Errors
 ///
 /// Fails when `SHA256SUMS` in `out` cannot be read or holds a line that is not a checksum and a name,
-/// a sampled part is in neither the index nor the report on the prints, a file of the build cannot be
+/// a sampled part is in neither the index nor the report on the prints, a joint's part has no shape, a file of the build cannot be
 /// read, the viewer's script could end its script element, or the page cannot be written.
-pub fn write(build: &Path, version: &str, sample: &[Sampled], viewer: &str, out: &Path) -> Result<PathBuf> {
+pub fn write(
+    build: &Path,
+    version: &str,
+    sample: &[Sampled],
+    joints: &[Drawn],
+    viewer: &str,
+    out: &Path,
+) -> Result<PathBuf> {
     let assets = assets(out)?;
     let index: IndexView = serde_json::from_str(&read_text(&build.join(INDEX_FILE))?)
         .with_context(|| format!("reading {}", build.join(INDEX_FILE).display()))?;
@@ -130,6 +149,20 @@ pub fn write(build: &Path, version: &str, sample: &[Sampled], viewer: &str, out:
         .chain(outliers)
         .map(|part| (part.name.clone(), part))
         .collect();
+    let joints = joints
+        .iter()
+        .map(|drawn| {
+            let shape = |name: &String| {
+                let shape = by_name.get(name).and_then(|part| part.shape.as_ref());
+                read_packed(
+                    build,
+                    shape.with_context(|| format!("{name} is in a sampled joint, but has no shape"))?,
+                )
+            };
+            let shapes = drawn.parts.iter().map(shape).collect::<Result<_>>()?;
+            Ok(Joint { drawn, shapes })
+        })
+        .collect::<Result<_>>()?;
     let mut parts = Vec::with_capacity(sample.len());
     for sampled in sample {
         let part = by_name.remove(&sampled.name).with_context(|| {
@@ -172,6 +205,7 @@ pub fn write(build: &Path, version: &str, sample: &[Sampled], viewer: &str, out:
         assets,
         colors,
         parts,
+        joints,
     };
     let page = page(&serde_json::to_string(&data)?, viewer)?;
     let path = out.join(REVIEW_FILE);

@@ -2,6 +2,7 @@
 //! on the plain part it stands in as (CHK-13), the results a later build compares against (OUT-1b,
 //! CHK-8), the run report (RUN-3), and the owner's review page and the sample it shows (CHK-9).
 
+pub mod joints;
 pub mod models;
 pub mod overlap;
 pub mod prints;

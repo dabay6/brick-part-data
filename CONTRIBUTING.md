@@ -72,9 +72,10 @@ draft release `v<version>` holding four files: `part-data-<version>.zip`, `SHA25
 To publish a draft:
 
 1. Download `review.html` from the draft and open it. Check that the draft holds exactly the files the page
-   lists, the archive with the SHA-256 the page gives, then look over the parts.
-2. Read `run-report.json`: the parts that failed an output, the checks set against the release before, and
-   the run's peak memory.
+   lists, the archive with the SHA-256 the page gives, then look over the parts, and the hinges at their
+   stops: the two halves touch at each, and do not go into each other.
+2. Read `run-report.json`: the parts that failed an output, the checks set against the release before, the
+   hinges whose stops moved, and the run's peak memory.
 3. Publish the draft, or delete it. A published release is never edited: no file is replaced and no tag moved.
 
 The repository has release immutability turned on in its settings (General, Releases), so GitHub refuses any
