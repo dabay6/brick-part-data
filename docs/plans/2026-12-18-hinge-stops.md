@@ -707,7 +707,11 @@ fn tidied(free: &[[i32; 2]]) -> Vec<[i32; 2]> {
                 .any(|angle| (start..=end).contains(&angle))
         })
     };
-    ranges(&(-180..180).map(is_free).collect::<Vec<bool>>())
+    let mut degrees = [false; 360];
+    for (angle, degree) in (-180..).zip(&mut degrees) {
+        *degree = is_free(angle);
+    }
+    ranges(&degrees)
 }
 
 #[test]
@@ -2032,6 +2036,8 @@ use crate::ldraw::file::Point;
 
 /// The whole degrees of a turn.
 const TURN: i32 = 360;
+/// A value for each whole degree of a turn, from -180 on.
+pub type Degrees = [bool; 360];
 /// The widest stretch, in degrees, free or not, that is tidied away (STP-4).
 const NARROW: i32 = 6;
 /// How near a right angle an end is set to it, in degrees. The owner's decision (STP-4).
@@ -2125,7 +2131,7 @@ impl Finder<'_> {
 /// At which whole degrees, from -180 to 179, the halves do not meet. `place` says where the second half
 /// is in the first's coordinates at each.
 #[must_use]
-pub fn free(first: &Half, second: &Half, place: impl Fn(i32) -> Placement) -> Vec<bool> {
+pub fn free(first: &Half, second: &Half, place: impl Fn(i32) -> Placement) -> Degrees {
     let mut of_first = Finder {
         half: first,
         last: None,
@@ -2134,23 +2140,19 @@ pub fn free(first: &Half, second: &Half, place: impl Fn(i32) -> Placement) -> Ve
         half: second,
         last: None,
     };
-    (-TURN / 2..TURN / 2)
-        .map(|angle| {
-            let placement = place(angle);
-            !of_second.meets(first, &placement) && !of_first.meets(second, &undo(&placement))
-        })
-        .collect()
+    let mut free = [false; 360];
+    for (angle, free) in (-TURN / 2..).zip(&mut free) {
+        let placement = place(angle);
+        *free = !of_second.meets(first, &placement) && !of_first.meets(second, &undo(&placement));
+    }
+    free
 }
 
 /// The free ranges of a hinge that is free at the whole degrees `free` gives, from -180 on, tidied: each
 /// from its first degree to its last, sorted, or 0 to 360 alone when the hinge never stops (STP-3,
 /// STP-4).
-///
-/// # Panics
-///
-/// Panics when `free` does not have one value for each of the 360 degrees.
 #[must_use]
-pub fn ranges(free: &[bool]) -> Vec<[i32; 2]> {
+pub fn ranges(free: &Degrees) -> Vec<[i32; 2]> {
     // Two ends 6 degrees apart have 5 degrees between them that are not free.
     let joined = without_runs(free, false, NARROW - 1);
     let kept = without_runs(&joined, true, NARROW + 1);
@@ -2183,8 +2185,8 @@ fn square(angle: i32) -> i32 {
 }
 
 /// `free` with every run of `value` that is at most `most` degrees long turned into the other.
-fn without_runs(free: &[bool], value: bool, most: i32) -> Vec<bool> {
-    let mut changed = free.to_vec();
+fn without_runs(free: &Degrees, value: bool, most: i32) -> Degrees {
+    let mut changed = *free;
     for (start, length) in runs(free, value) {
         if length <= most {
             for angle in start..start + length {
@@ -2197,7 +2199,7 @@ fn without_runs(free: &[bool], value: bool, most: i32) -> Vec<bool> {
 
 /// Each run of `value` round the circle: its first degree, from -180 to 179, and how many it has. None
 /// when the whole circle is one.
-fn runs(free: &[bool], value: bool) -> Vec<(i32, i32)> {
+fn runs(free: &Degrees, value: bool) -> Vec<(i32, i32)> {
     let at = |angle: i32| free[place_of(angle)] == value;
     (-TURN / 2..TURN / 2)
         .filter(|angle| at(*angle) && !at(angle - 1))
@@ -4505,6 +4507,11 @@ const AXIS_LENGTH = 8;
 const AXIS_LENGTH = 8;
 /** The color a joint's second half is drawn in where it has the main color, to tell it from the first. */
 const SECOND_HALF = 0x4a90d9;
+>>>>>>> replace
+<<<<<<< find
+/** How many times `show` has been called: what loads after another part was chosen is dropped. */
+=======
+/** How many times a part or a joint was chosen: what loads after another was chosen is dropped. */
 >>>>>>> replace
 <<<<<<< find
       const bytes = await unpack(part.shape);
