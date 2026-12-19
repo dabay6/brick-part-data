@@ -416,20 +416,23 @@ left locking hinges out. A **locking hinge** is a hinge joint whose finger point
 `lckHng`: its fingers carry teeth that click from one position to the next. Drawn, the teeth of the two
 halves overlap between clicks by more than 0.15 LDU. The halves then count as meeting at nearly every angle,
 the joint comes out as `blocked` (STP-6), and a reader treats it as free. Every hinge joint was worked out
-on the data with the points of PNT-1 and PNT-2 added. Of 5,116, 2,464 are locking hinges. A joint is counted
-as having stops when at least one way of going together (STP-3a) has a free range:
+on the data with the points of PNT-1 and PNT-2 added. Of 5,116, 2,464 are locking hinges, each worked out both
+ways of going together (STP-3a), so 4,928 ways. At 0.15 only 128 of the 2,464 have a free range either way. At
+more:
 
-| Allowance (LDU) | Locking hinges with stops, of 2,464 | `30383` in `30365` |
-|---|---|---|
-| 0.15 | 128 | `blocked` |
-| 0.2 | 2,360 | 4 ranges, each 7 or 8 degrees wide |
-| 0.25 | 2,360 | 7 ranges, each 5 to 12 degrees wide |
-| 0.3 (chosen) | 2,368 | -53 to 90 |
-| 0.4 | 2,368 | -54 to 95 |
+| Allowance (LDU) | Ways `blocked` | 1 or 2 free ranges | 3 or more | Widest range, median | `30383` in `30365` |
+|---|---|---|---|---|---|
+| 0.2 | 224 | 128 | 4,576 | 8 degrees | 4 ranges |
+| 0.25 | 224 | 44 | 4,660 | 12 degrees | 7 ranges |
+| 0.3 (chosen) | 216 | 4,712 | 0 | 189 degrees | -53 to 90 |
+| 0.4 | 208 | 4,720 | 0 | 193 degrees | -54 to 95 |
 
-At 0.2 and 0.25 the ranges of this pair, and of `44301b` in `44302b`, lie round their click positions, 22.5
-degrees apart. Click steps are not part of this work (Non-goals). At 0.3 they join into one range, which
-hardly changes at 0.4, so 0.3 leaves room on both sides. It is also the allowance of a ball joint.
+At 0.2 and 0.25 nearly every locking hinge is free only in narrow ranges. In the two pairs looked at, this one
+and `44301b` in `44302b`, they lie round the click positions, 22.5 degrees apart. Click steps are not part of
+this work (Non-goals). At 0.3 the narrow ranges have joined: `44301b` in `44302b` is free from 175 to 365. The
+change comes between 0.25 and 0.3, so a much smaller allowance would not do. A larger one changes little: from
+0.3 to 0.4, 4,414 of the 4,712 ways keep their ranges with every end within 5 degrees. 0.3 is also the
+allowance of a ball joint.
 
 Alternatives weighed:
 
@@ -443,6 +446,7 @@ of its joints that were tried stay blocked at an allowance of 2 LDU, so no small
 would free them. The run report counts them (VER-3).
 
 - **STP-7** The allowance of STP-2 is 0.3 LDU for a hinge joint whose two finger points have the `group`
-  `lckHng`, in capitals or not. For every other hinge joint it stays 0.15 LDU. Everything else in STP-2 stands.
-  Owner's decision. A test holds that `30383` in `30365` has one free range each way, -53 to 90, the first end
-  give or take 2.
+  `lckHng`. For every other hinge joint it stays 0.15 LDU. Everything else in STP-2 stands. Owner's decision.
+- **VER-7** The build checks a fourth pair beside the three of VER-1, in the same way and with the same rule for
+  changed source files: `30383` in `30365`, `same`, has the one free range -53 to 90, the first end give or take
+  2 and the second exact. VER-4 draws it with the others. Session's call.
