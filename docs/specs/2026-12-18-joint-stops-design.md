@@ -194,10 +194,11 @@ as measured on 2026-12-18:
   multiples of 0.125 LDU in the part's own coordinates. The halves
   **meet** when a cube of either half that is deeper than the allowance has its center, once the halves are
   placed, nearest to a cube of the other that is deeper than it too. The allowance is 0.15 LDU for a
-  hinge joint (owner's decision) and 0.3 LDU for a ball joint. The owner first chose 0.15 for both, and looked
+  hinge joint and 0.3 LDU for a ball joint, both the owner's decision. The owner first chose 0.15 for both, and looked
   at the ball's stops on screen; closer measurements then showed that the drawn ball rubs its socket
   there and sticks. It still catches in some directions at 0.2, turns from 0.25 up, and has nearly the same
-  stops from there to 0.4, so 0.3 leaves room on both sides.
+  stops from there to 0.4, so 0.3 leaves room on both sides. The owner had
+  found the ball hard to move on the page, and prefers easy movement to the smaller overlap.
   The build may use coarser solids or fewer steps to find where a stop is near, as long as each published
   stop, before STP-4, is within 1 degree of the one this rule gives when every whole degree is tried. A test
   holds that for a fixed list of joints.
