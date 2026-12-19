@@ -437,9 +437,11 @@ makes 4,928 ways. At larger allowances:
 At 0.2 and 0.25 nearly every locking hinge is free only in narrow ranges. In the two pairs looked at,
 `30383` in `30365` and `44301b` in `44302b`, they lie round the click positions, 22.5 degrees apart. Click steps are not part of
 this work (Non-goals). At 0.3 the narrow ranges have joined: `44301b` in `44302b`, `same`, is free from 175 to 365.
-The change comes between 0.25 and 0.3, so a much smaller allowance would not do. A larger one changes little:
-from 0.3 to 0.4, 4,414 of the 4,712 ways keep their ranges with every end within 5 degrees. 0.3 is also the
-allowance of a ball joint. The 216 ways still `blocked` at 0.3 include 96 locking hinges that are stuck. Why was not
+In a sample of 440
+locking hinges, the ranges are still split at 0.265, have joined at 0.28, and are the same in number up to 0.35. So 0.3
+is past the change by at least 0.02, and a larger allowance changes little: from 0.3 to 0.4, 4,414 of the 4,712 ways keep
+their ranges with every end within 5 degrees. 0.3 is also the allowance of a ball joint. At 0.3, 12 ways still have no
+range wider than 22 degrees, about one click; every other is wider than 45. The 216 ways still `blocked` at 0.3 include 96 locking hinges that are stuck. Why was not
 looked into, and they are left so.
 
 Alternatives weighed:
@@ -447,16 +449,23 @@ Alternatives weighed:
 - **0.3 for every hinge.** Rejected: `4275b` with `4276b` then turns 113 degrees each way, outside what VER-1
   allows, and the owner chose 0.15 for plain hinges by looking at them.
 - **0.15 for every hinge, as it was.** Rejected: 95 in 100 locking hinges would have no stops.
+- **A smaller allowance for locking hinges, with ranges joined across a click.** STP-4 joins ranges 6 degrees or less
+  apart. At 0.25 the gaps between clicks are 10 to 12 degrees in `30383` in `30365`, so the limit would have to double.
+  Rejected: any real stop that narrow would be joined over too, where a larger allowance still finds a place in which the
+  halves go deep into each other. Session's call.
+- **0.3 for a plain hinge only when it is stuck at 0.15.** It would give 155 more joints stops and change none that has
+  them. Rejected: one kind of hinge would have stops by two rules, and nobody has looked at a stop of the second. A
+  correction (FIX-1) can serve a pair that matters. Session's call, for the owner to change.
 
-What stays as it is: 1,320 of the 2,652 plain hinges are stuck, and stay so to keep the plain hinges' stops
-where the owner chose them. A reader treats them as free, and a correction can give a pair its stops (FIX-1). The
+What stays as it is: 1,320 of the 2,652 plain hinges are stuck. A reader treats them as free, and a correction can give a pair its stops (FIX-1). The
 run report counts all `blocked` hinges together (VER-3).
 
 - 912 are joints of the control stick, six files that differ only in color: `73587a`, and `73587p01` to
   `73587p05`. Each file holds the base and the stick already joined, so nothing else fits there. JNT-4 does not see the
   joint as made, because the two points are 2 LDU apart and it looks within 1. JNT-4 is left as it is: the
   joints are listed as `blocked` and mislead no one who would not build them.
-- Of the other 408, 155 would have stops at 0.3, and 203, those among them, at 0.5.
+- Of the other 408, 155 would have stops at 0.3, and 203, those among them, at 0.5. Why
+  was not looked into.
 
 Three things this changes in what the spec says above:
 
@@ -466,8 +475,11 @@ Three things this changes in what the spec says above:
 - The non-goal on click steps says the shapes do not show them. For locking hinges the ranges at 0.25 suggest
   that they do. That is for the queued item it names, and click steps stay out of this work.
 - JNT-1 and VER-6 count 4,730 hinge joints, from 2.0.0; with the added points there are 5,116. Trying every degree
-  for all of them took 12 minutes on four threads, not on the runner, and at most 4.6 GB. VER-6 allows 60
+  for all of them took 12 minutes on four threads, not on the runner, and at most 4.6 GB, for this step
+  alone. VER-6 allows 60
   minutes on the runner, which has 16 GB. The limit still looks likely, and is still to be measured there.
+
+The measurements, and the code that made them, are kept with this work item's reports, as `hinge-allowance.md`.
 
 The requirements:
 
@@ -476,4 +488,11 @@ The requirements:
   STP-2 stands. Owner's decision.
 - **VER-7** The build checks a fourth pair beside the three of VER-1, in the same way and with the same rule for
   changed source files: `30383` in `30365`, `same`, has the one free range -53 to 90, the first end give or take
-  2 and the second exact. VER-4 draws it with the others. Session's call.
+  2 and the second exact. VER-4 draws it with the others. It holds the value steady, and does not show that it is
+  right: the owner looks at it on the review page before the first release with stops. Session's call.
+- **VER-8** Tests hold which allowance a hinge joint gets: 0.3 for the `group` `lckHng` by item 1 of JNT-1 and by item
+  2, and 0.15 for a single finger in a gap with no `group` and for another `group`. The fixed list of STP-2, if the build
+  takes a shortcut, has a locking hinge in it.
+- **VER-9** The run report lists the locking hinges with a way that has three or more free ranges, or none wider than 22
+  degrees. Such a joint may be held at one click by its drawn teeth, and a correction can mend it (FIX-1). Session's
+  call.
