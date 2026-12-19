@@ -6,12 +6,36 @@ What a build takes from this folder, since no source gives it.
   and the ball points of ball joints. Each entry under `parts` names a part, says in `note` how its
   points were placed, and gives them as a connection-point file holds them. `without` lists the parts
   looked at and given none, with why.
-- `sources.json` keeps the SHA-256 of every LDraw file each of those parts was made from when its
-  points were last looked at. A command writes it; don't edit it.
+- `stops.json` holds two lists about hinges. `checks` names pairs whose stops are known, with the lowest and
+  the highest angle their one free range may start and end at: a build fails when one stops elsewhere.
+  `corrections` replaces what a build works out for one hinge, one way of going together.
+- `sources.json` keeps the SHA-256 of every LDraw file each part named in the other two was made from when
+  what is set for it was last looked at. A command writes it; don't edit it.
 
 A build adds the points to each part's own and marks them `added` in the part's file. Their positions
 are in LDU, in the part's coordinates. They give `mirror` as `cor`, so a part that uses this one
 mirrored keeps them.
+
+## Correcting a hinge
+
+An entry of `corrections` names each half's point by part, type and position, the half whose row starts
+with a finger first, as `joints/joints.json` in a release has them; a `gap`, when that half is a single finger;
+and the `way`, `same` or `opposite`. `stops` gives the free ranges, or `"by-hand"` when what is worked out is not
+to be trusted, so that the hinge has no known stop. `why` says why.
+
+```json
+{
+  "halves": [
+    { "part": "3938", "type": "fgr", "position": [0, 10, 0] },
+    { "part": "3937", "type": "fgr", "position": [0, 10, 0] }
+  ],
+  "way": "same",
+  "stops": [[0, 90]],
+  "why": "Measured on the real parts."
+}
+```
+
+Then run the command below for both parts. The checks look at what the build worked out, before any correction.
 
 ## Upkeep
 
@@ -29,11 +53,15 @@ The build's output and its run report say what became of the entries:
 
 - **Lost:** the part is no longer converted, and its files have changed or gone, as when LDraw renames
   it. The build leaves the points out. Give the entry the part's new name, or remove it. Then run the
-  command above, which also drops the files of any part with no entry: for the new name, or, after a
+  command above, which also drops the files of any part nothing is set for: for the new name, or, after a
   removal, for any part that is not stale.
 
 An entry for a part that is not converted, though none of its files changed, is a mistake, and fails
 the build. To add a part, write its entry, then run the command above for it.
+
+Corrections and checks of hinges follow the same rule. A stale correction still applies, and a lost one is left
+out: the build and its run report list both. A correction that names no hinge, though none of its parts' files
+changed, fails the build. A stale check that comes out wrong is reported, and does not fail it.
 
 ## License
 

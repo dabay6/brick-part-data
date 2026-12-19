@@ -69,8 +69,9 @@ fn every_point_has_the_values_its_mates_pair_by() {
 fn every_part_has_the_files_it_was_made_from() {
     let points = read_points(&folder()).unwrap();
     let sources = read_sources(&folder()).unwrap();
-    let parts: BTreeSet<&str> = points.parts.iter().map(|entry| entry.part.as_str()).collect();
-    assert_eq!(sources.keys().map(String::as_str).collect::<BTreeSet<_>>(), parts);
+    for entry in &points.parts {
+        assert!(sources.contains_key(&entry.part), "{}", entry.part);
+    }
     for (part, files) in &sources {
         assert!(files.contains_key(&format!("{part}.dat")), "{part}");
         assert!(files.values().all(|sha| sha.len() == 64), "{part}");

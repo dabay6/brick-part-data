@@ -30,6 +30,7 @@ meshoptimizer
 metalness
 nofile
 pearlescent
+peekable
 powi
 println
 rebrickable

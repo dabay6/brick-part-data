@@ -49,6 +49,7 @@ fn sources(dir: &Path, shadow: &str) {
             ),
             ("shadow/parts/hinge.dat", shadow),
             ("by-hand/points.json", &points.to_string()),
+            ("by-hand/stops.json", r#"{ "checks": [], "corrections": [] }"#),
         ],
     );
     record(&ldraw(dir), &dir.join("by-hand"), &["hinge".to_owned()]).unwrap();
@@ -217,7 +218,7 @@ fn drops_the_files_of_a_part_with_no_entry() {
         "{:#}",
         record(&ldraw(dir.path()), &folder, &["gone".to_owned()]).unwrap_err()
     );
-    assert!(error.starts_with("gone has no points in "), "{error}");
+    assert!(error.ends_with("sets nothing by hand for gone"), "{error}");
     record(&ldraw(dir.path()), &folder, &["hinge".to_owned()]).unwrap();
     assert_eq!(read_sources(&folder).unwrap(), kept);
 }

@@ -1,6 +1,7 @@
-//! STP-1, STP-2, STP-6 to STP-8 and VER-5 from the command line: the joints command works out where small
-//! hinges with known stops stop, says why when it cannot, and gives the same list on any number of
-//! threads.
+//! STP-1, STP-2, STP-6 to STP-8, VER-1, VER-5 and FIX-1 from the command line: the joints command works
+//! out where small hinges with known stops stop, says why when it cannot, gives the same list on any
+//! number of threads, puts corrections in, and fails, once the list is written, when a pair whose stops
+//! are known comes out wrong.
 
 use std::fmt::Write;
 use std::fs;
@@ -101,6 +102,7 @@ fn build(dir: &Path, parts: &[Part]) {
         &[
             ("by-hand/points.json", r#"{ "parts": [], "without": [] }"#),
             ("by-hand/sources.json", "{}"),
+            ("by-hand/stops.json", r#"{ "checks": [], "corrections": [] }"#),
         ],
     );
     let pins = concat!(env!("CARGO_MANIFEST_DIR"), "/sources/pins.json");
@@ -350,4 +352,54 @@ fn gives_the_same_list_on_any_number_of_threads() {
     let one = hinges(dir.path());
     succeeds(&joints(dir.path(), "8"));
     assert_eq!(one, hinges(dir.path()));
+}
+
+#[test]
+fn corrects_a_joint_by_hand_and_fails_when_a_known_one_is_wrong() {
+    let dir = tempfile::tempdir().unwrap();
+    let part = |name, cuboids, points| Part {
+        name,
+        cuboids,
+        slit: false,
+        points,
+    };
+    build(
+        dir.path(),
+        &[
+            part("finger", &[FINGER], &["[genderOfs=M] [seq=4]"]),
+            part("fork", &FORK, &["[genderOfs=M] [seq=2 4 2]"]),
+        ],
+    );
+    let half = |part: &str| json!({ "part": part, "type": "fgr", "position": [0.0, 0.0, 0.0] });
+    let by_hand = |end: [i32; 2]| {
+        json!({
+            "checks": [ { "parts": ["finger", "fork"], "way": "same", "start": [-150, -144], "end": end } ],
+            "corrections": [ { "halves": [half("finger"), half("fork")], "gap": 0, "way": "same",
+                               "stops": [[-90, 90]], "why": "A test." } ],
+        })
+        .to_string()
+    };
+    write_files(dir.path(), &[("by-hand/stops.json", &by_hand([144, 150]))]);
+    let unrecorded = joints(dir.path(), "4");
+    assert!(
+        String::from_utf8_lossy(&unrecorded.stderr)
+            .contains("finger is set by hand, but sources.json lacks its files: run `by-hand record --part finger`")
+    );
+    succeeds(&command(dir.path(), "4", &["by-hand", "record", "--ldraw", "ldraw"]));
+    // The check looks at what was worked out, before the correction.
+    succeeds(&joints(dir.path(), "4"));
+    let corrected = hinge(&hinges(dir.path()), "finger", "fork");
+    assert_eq!(corrected["same"], json!([[-90, 90]]));
+    assert_eq!(corrected["by_hand"], json!(["same"]));
+    write_files(dir.path(), &[("by-hand/stops.json", &by_hand([90, 90]))]);
+    fs::remove_file(dir.path().join("out/joints.json")).unwrap();
+    let wrong = joints(dir.path(), "4");
+    assert!(!wrong.status.success());
+    let stderr = String::from_utf8_lossy(&wrong.stderr);
+    assert!(stderr.contains("finger with fork, same: free at "), "{stderr}");
+    assert!(
+        stderr.contains("a pair whose stops are known does not stop there"),
+        "{stderr}"
+    );
+    assert!(dir.path().join("out/joints.json").is_file());
 }

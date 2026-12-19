@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::connections::convert::Written;
 use crate::connections::inherit::{Connection, Inheritance};
+use crate::joints;
 use crate::ldraw::library::Library;
 use crate::references::files::{changed, checksums, reached};
 
@@ -207,26 +208,37 @@ pub fn settle(
     Ok(settled)
 }
 
-/// Keeps, in `folder`, the SHA-256 of every LDraw file each of `parts` is made from now, once their
-/// points have been looked at. The other parts' stay as they are, but those of a part with no entry in
-/// the points file are dropped.
+/// Every part `folder` sets something by hand for: its points, or where a joint of it stops.
 ///
 /// # Errors
 ///
-/// Fails when a part has no points in `folder`, a file it is made from is missing or does not parse, or
+/// Fails when either file cannot be read.
+pub fn parts(folder: &Path) -> Result<BTreeSet<String>> {
+    let mut parts = joints::by_hand::read(folder)?.parts();
+    parts.extend(read_points(folder)?.parts.into_iter().map(|entry| entry.part));
+    Ok(parts)
+}
+
+/// Keeps, in `folder`, the SHA-256 of every LDraw file each of `parts` is made from now, once what is set
+/// by hand for them has been looked at. The other parts' stay as they are, but those of a part nothing is
+/// set by hand for are dropped.
+///
+/// # Errors
+///
+/// Fails when `folder` sets nothing by hand for a part, a file it is made from is missing or does not parse, or
 /// a file cannot be read or written.
 pub fn record(library: &Library, folder: &Path, parts: &[String]) -> Result<()> {
-    let points = read_points(folder)?;
+    let named = self::parts(folder)?;
     let path = folder.join(SOURCES_FILE);
     let mut sources = if path.exists() {
         read_sources(folder)?
     } else {
         Sources::new()
     };
-    sources.retain(|part, _| points.parts.iter().any(|entry| entry.part == *part));
+    sources.retain(|part, _| named.contains(part));
     for part in parts {
-        if !points.parts.iter().any(|entry| entry.part == *part) {
-            bail!("{part} has no points in {}", folder.join(POINTS_FILE).display());
+        if !named.contains(part) {
+            bail!("{} sets nothing by hand for {part}", folder.display());
         }
         let files = checksums(library, &reached(library, &format!("{part}.dat"))?)?;
         let files = files.into_iter().filter_map(|(key, sha)| Some((key, sha?))).collect();

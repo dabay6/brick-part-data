@@ -123,6 +123,7 @@ fn sources(dir: &Path) {
                 "by-hand/sources.json",
                 &json!({ "3004": { "3004.dat": sha256_bytes(small.as_bytes()) } }).to_string(),
             ),
+            ("by-hand/stops.json", r#"{ "checks": [], "corrections": [] }"#),
             ("limits.json", r#"{ "overlap_percent": null }"#),
             ("viewer.js", "viewer();"),
         ],

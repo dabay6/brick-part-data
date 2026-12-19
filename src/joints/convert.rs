@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 use crate::connections::convert::{LIST_FILE as CONNECTIONS_LIST, Written};
 use crate::grids::convert::LIST_FILE as GRIDS_LIST;
 use crate::grids::fill::{Flooded, Grid, flooded};
+use crate::joints::by_hand::Report;
 use crate::joints::half::{Half, PER_LDU, hollow};
 use crate::joints::hinge::{self, Way};
 use crate::joints::pairs::{Pair, pairs};
@@ -117,6 +118,9 @@ pub struct Hinge {
     /// Its stops with them opposite ways, when the halves go together so too.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub opposite: Option<Stops>,
+    /// The ways whose stops were set by hand.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub by_hand: Vec<Way>,
 }
 
 impl Hinge {
@@ -135,6 +139,17 @@ impl Hinge {
             .into_iter()
             .filter_map(|way| Some((way, self.stops(way)?)))
     }
+
+    /// Puts `stops`, set by hand, in place of what was worked out for `way` (FIX-2).
+    pub(crate) fn correct(&mut self, way: Way, stops: Stops) {
+        match way {
+            Way::Same => self.same = stops,
+            Way::Opposite => self.opposite = Some(stops),
+        }
+        if !self.by_hand.contains(&way) {
+            self.by_hand.push(way);
+        }
+    }
 }
 
 /// Every hinge joint of a build, as its list holds them.
@@ -142,6 +157,8 @@ impl Hinge {
 pub struct Joints {
     /// The hinge joints, sorted by their parts, their points and their gap.
     pub hinges: Vec<Hinge>,
+    /// What became of the checks and the corrections.
+    pub by_hand: Report,
     /// How long working them out took, in seconds.
     pub seconds: f64,
 }
@@ -309,6 +326,7 @@ fn stops(pair: &Pair, rows: &BTreeMap<String, Vec<Row>>, halves: &BTreeMap<&str,
         gap: *gap,
         same: work_out(Way::Same),
         opposite: (gap.is_some() || first_row.reads_both_ways()).then(|| work_out(Way::Opposite)),
+        by_hand: Vec::new(),
     }
 }
 
