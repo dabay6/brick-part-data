@@ -5,8 +5,9 @@
 **Work item:** 2026-12-18-release-index-says-dirty. No issue.
 
 **Amends:** `docs/specs/2026-12-14-part-data-converter-design.md`: RUN-2 and RUN-4 (the build workflow has one
-more reason to stop, CLN-2) and RUN-5 (a published release's notes may be corrected, CLN-6). OUT-1a is kept as
-it is; this work makes releases follow it.
+more reason to stop, CLN-2) and RUN-5, with the risk "A release changing after publishing, or published half
+made", which repeats it (a published release's notes may be corrected, CLN-6). OUT-1a is kept as it is; this
+work makes releases follow it.
 
 "Owner's decision" and "the session's call" mark who made each choice in the design conversation, whose record
 is kept on the work item above.
@@ -57,10 +58,10 @@ the flag says the opposite of the truth on every release, so it is of no use to 
 
 - **CLN-1** In the `build` job of `build.yml`, the step that compiles the converter ("Build the converter") moves
   up to come right after "Check the version and find the release before", with only the check of CLN-2 between
-  them. It then runs before both steps that download releases ("Fetch the sources" and "Fetch the release before") and before
-  "Bundle the review page's viewer". That step makes the script that draws the parts in `review.html`, the page
-  the owner looks over before publishing; the converter reads it only when it builds a release, not when it is
-  compiled. A refused version still stops the run at once. The other steps keep their order, and what each step
+  them. It then runs before both steps that download releases ("Fetch the sources" and "Fetch the release
+  before") and before "Bundle the review page's viewer". That step makes the script that draws the parts in
+  `review.html`, the page the owner looks over before publishing; the converter reads it only when it builds a
+  release, not when it is compiled. A refused version still stops the run at once. The other steps keep their order, and what each step
   does is unchanged. (Compiling before the viewer too is the session's call.)
 - **CLN-2** A step of its own, directly before the one that compiles the converter, checks that the checkout is
   clean. It lets the job go on only when `git status --porcelain`, the command `build.rs` runs, succeeds and
@@ -74,7 +75,8 @@ the flag says the opposite of the truth on every release, so it is of no use to 
 ### Tests
 
 - **CLN-4** A test in `tests/workflows.rs` fails when, in the `build` job, the clean check is not the step
-  directly before the compile, or when any step that runs `gh release download` comes before the compile. A
+  directly before the compile, when any step that runs `gh release download` comes before the compile, or when
+  more than one step of the job runs `cargo`, since a second one could compile the converter again. A
   wrong order is then caught on the pull request, not when a release is started. (The session's call.)
 - **CLN-5** A test in the same file takes the clean check's script out of `build.yml` and runs it with
   `bash -e`, as GitHub does, in a temporary folder: it passes in a clean git repository; it fails and names the
@@ -113,7 +115,8 @@ workflow cannot be tried on GitHub before it is merged.
   there too. That test compares the flag compiled into the library with `git status --porcelain`, so in a clean
   clone it can pass only if the flag is `false`. Last, with a stray file added, the check stops and names it.
 - **The published notes:** each of the four releases, read back with `gh release view`, has its old notes in
-  full, followed by the paragraph of CLN-6.
+  full, followed by the paragraph of CLN-6, and `gh release list` still marks `v2.0.1` (or a newer data release)
+  as the latest, which is how `build.yml` finds the release before.
 - **After the merge:** the next real release is the full proof. Before publishing its draft, the owner checks
   that `unzip -p part-data-<version>.zip '*/index.json' | jq .build.dirty` prints `false`. Validating this work
   does not wait for that release, which has no date; the pull request's description carries this step as a
@@ -143,8 +146,8 @@ workflow cannot be tried on GitHub before it is merged.
   immutable release can still be edited
   (<https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases>); it has not been
   tried here. The first edit, on `v1.0.0`, shows it. If it is refused, the other three are not tried, the
-  sentence about notes in CLN-7 is left out, and the owner decides, before validating, whether to do anything
-  instead.
+  sentence about notes in CLN-7 is left out, RUN-5 stands unamended, and the owner decides, before validating,
+  whether to do anything instead.
 - **The existing notes are lost in an edit,** as `gh release edit` replaces them whole. Each release's notes are
   read and saved first, the paragraph is added to that text, and the result is compared with it afterwards.
 
