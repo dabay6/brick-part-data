@@ -6,13 +6,13 @@ use std::f64::consts::PI;
 use std::fmt::Write;
 use std::fs;
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Output;
 
 use serde_json::{Value, json};
 
 #[expect(dead_code, reason = "these tests write folders of files, never a zip archive")]
 mod common;
-use common::write_files;
+use common::{command, joints, json, succeeds, write_files};
 
 /// A box: its lowest and its highest corner.
 type Cuboid = [[f64; 3]; 2];
@@ -123,35 +123,14 @@ fn connections(dir: &Path) -> Output {
     command(dir, "4", &[&["connections"], &sources[..], &["--out", "out"]].concat())
 }
 
-fn joints(dir: &Path, threads: &str) -> Output {
-    command(dir, threads, &["joints", "--ldraw", "ldraw", "--build", "out"])
-}
-
-fn command(dir: &Path, threads: &str, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_brick-part-data"))
-        .args(args)
-        .current_dir(dir)
-        .env("RAYON_NUM_THREADS", threads)
-        .output()
-        .unwrap()
-}
-
-fn succeeds(output: &Output) {
-    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
-}
-
-fn read(path: &Path) -> Value {
-    serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap()
-}
-
 /// The one point of `part`.
 fn point(dir: &Path, part: &str) -> Value {
-    read(&dir.join(format!("out/connections/{part}.json")))["points"][0].clone()
+    json(&dir.join(format!("out/connections/{part}.json")))["points"][0].clone()
 }
 
 /// The joint of the ball of `ball` in the socket of `socket`.
 fn joint(dir: &Path, ball: &str, socket: &str) -> Value {
-    let list = read(&dir.join("out/joints.json"));
+    let list = json(&dir.join("out/joints.json"));
     let mut joints = list["balls"].as_array().unwrap().iter();
     joints
         .find(|joint| joint["parts"] == json!([ball, socket]))
@@ -254,7 +233,7 @@ fn gives_the_same_list_on_any_number_of_threads() {
     );
     let lists = ["1", "4"].map(|threads| {
         succeeds(&joints(dir.path(), threads));
-        read(&dir.path().join("out/joints.json"))["balls"].clone()
+        json(&dir.path().join("out/joints.json"))["balls"].clone()
     });
     assert_eq!(lists[0].as_array().unwrap().len(), 2);
     assert_eq!(lists[0], lists[1]);
@@ -319,7 +298,7 @@ fn corrects_an_out_and_tilts_by_hand_and_fails_when_a_known_ball_is_wrong() {
     let set = joint(dir.path(), "ball", "socket");
     assert_eq!((&set["tilts"], &set["by_hand"]), (&json!(vec![10; 16]), &json!(true)));
     assert_ne!(joint(dir.path(), "axle", "socket")["tilts"], "no-direction");
-    let report = read(&dir.path().join("out/joints.json"))["by_hand"].clone();
+    let report = json(&dir.path().join("out/joints.json"))["by_hand"].clone();
     assert_eq!(report["corrected"].as_array().unwrap().len(), 2);
 
     write_files(dir.path(), &[("by-hand/stops.json", &by_hand(21, 0.0))]);

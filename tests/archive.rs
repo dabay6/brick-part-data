@@ -1,4 +1,5 @@
-//! SRC-6: unpacking refuses unsafe entries and oversized archives, and writes nothing when it does.
+//! SRC-6: unpacking refuses unsafe entries and oversized archives, and writes nothing when it does;
+//! and the one folder an unpacked archive holds is found, or refused when there is not exactly one.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -95,4 +96,24 @@ fn refuses_a_folder_that_is_not_empty() {
     fs::create_dir(&dest).unwrap();
     fs::write(dest.join("already.txt"), "here").unwrap();
     assert!(archive::unpack_zip(&zip, &dest, ROOMY).is_err());
+}
+
+#[test]
+fn finds_the_only_folder_and_refuses_anything_else() {
+    let dir = tempfile::tempdir().unwrap();
+    let refused = format!("{} does not hold exactly one folder", dir.path().display());
+    let refusal = || archive::only_folder(dir.path()).unwrap_err().to_string();
+    assert_eq!(refusal(), refused, "an empty folder");
+
+    let (first, second) = (dir.path().join("first"), dir.path().join("second"));
+    fs::create_dir(&first).unwrap();
+    assert_eq!(archive::only_folder(dir.path()).unwrap(), first);
+
+    fs::create_dir(&second).unwrap();
+    assert_eq!(refusal(), refused, "two folders");
+
+    fs::remove_dir(&first).unwrap();
+    fs::remove_dir(&second).unwrap();
+    fs::write(&first, "a file").unwrap();
+    assert_eq!(refusal(), refused, "a single file");
 }

@@ -6,14 +6,14 @@ use std::fs;
 use std::path::Path;
 use std::process::{Command, Output};
 
-use serde_json::{Value, json};
+use serde_json::json;
 
 #[expect(
     dead_code,
     reason = "these tests write folders of files and gzip files, never a zip archive"
 )]
 mod common;
-use common::{write_files, write_gz};
+use common::{json, write_files, write_gz};
 
 /// An LDraw library, Rebrickable's files and a shapes list in `dir`.
 fn sources(dir: &Path) {
@@ -88,10 +88,6 @@ fn run(dir: &Path, extra: &[&str]) -> Output {
         .unwrap()
 }
 
-fn read(path: &Path) -> Value {
-    serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap()
-}
-
 #[test]
 fn writes_the_renames_and_catalog_tables_and_what_it_left_out() {
     let dir = tempfile::tempdir().unwrap();
@@ -108,8 +104,8 @@ fn writes_the_renames_and_catalog_tables_and_what_it_left_out() {
         "9999: left out of the renames: it places 2 files, not one\n"
     );
     let out = dir.path().join("out");
-    assert_eq!(read(&out.join("renames.json"))["renames"][0]["to"], "3001");
-    let catalog = read(&out.join("catalog.json"));
+    assert_eq!(json(&out.join("renames.json"))["renames"][0]["to"], "3001");
+    let catalog = json(&out.join("catalog.json"));
     assert_eq!(
         catalog["parts"],
         json!([
@@ -119,10 +115,10 @@ fn writes_the_renames_and_catalog_tables_and_what_it_left_out() {
     );
     assert_eq!(catalog["colors"], json!([{ "number": 4, "ldraw": 4 }]));
     assert_eq!(
-        read(&out.join("tables.json")),
+        json(&out.join("tables.json")),
         json!({ "left_out": [{ "name": "9999", "reason": "it places 2 files, not one" }], "dropped": [] })
     );
-    let names = read(&out.join("names.json"));
+    let names = json(&out.join("names.json"));
     assert_eq!(names["names"]["3001"], json!({ "end": "exact" }));
     assert_eq!(names["names"]["3001old"]["end"], "renamed");
     assert_eq!(names["names"]["3001old"]["part"], "3001");
@@ -150,11 +146,11 @@ fn carries_forward_the_previous_releases_renames() {
         String::from_utf8_lossy(&output.stderr)
     );
     let out = dir.path().join("out");
-    let renames = read(&out.join("renames.json"));
+    let renames = json(&out.join("renames.json"));
     assert_eq!(renames["renames"][1]["name"], "4000");
     assert_eq!(renames["renames"][1]["to"], "3001");
-    assert_eq!(read(&out.join("names.json"))["names"]["4000"]["part"], "3001");
-    assert_eq!(read(&out.join("tables.json"))["dropped"][0]["name"], "4001");
+    assert_eq!(json(&out.join("names.json"))["names"]["4000"]["part"], "3001");
+    assert_eq!(json(&out.join("tables.json"))["dropped"][0]["name"], "4001");
 }
 
 #[test]

@@ -12,13 +12,13 @@ use brick_part_data::package::index::{Build, FORMAT_VERSION, GridOutput, Index, 
 use brick_part_data::package::lookup::{self, LOOKUP_FILE};
 use brick_part_data::package::version::Version;
 use brick_part_data::sources::pins::read_pins;
-use brick_part_data::tables::names::{End, Placed, Reason};
+use brick_part_data::tables::names::{End, Reason};
 use brick_part_data::tables::renames::{Rename, RenameKind};
 use serde_json::{Value, json};
 
 #[expect(dead_code, reason = "these tests write folders of files, never a zip archive")]
 mod common;
-use common::write_files;
+use common::{placed, write_files};
 
 const IDENTITY: [f64; 9] = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0];
 
@@ -65,15 +65,6 @@ fn index() -> Index {
             part("3660a", false, &["shape", "grid"]),
             part("9999", true, &["connections"]),
         ],
-    }
-}
-
-fn placed(part: &str, position: [f64; 3], rotation: [f64; 9], color: Option<u32>) -> Placed {
-    Placed {
-        part: part.to_owned(),
-        position,
-        rotation,
-        color,
     }
 }
 

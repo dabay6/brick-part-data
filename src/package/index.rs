@@ -14,7 +14,7 @@ use crate::checks::results::Checks;
 use crate::connections::convert as connections;
 use crate::grids::convert as grids;
 use crate::ldraw::resolve::Credits;
-use crate::package::version::Version;
+use crate::package::version::{self, Version};
 use crate::shapes::convert as shapes;
 use crate::sources::pins::Pins;
 
@@ -293,6 +293,25 @@ impl Previous {
 pub fn read_previous(path: &Path) -> Result<Previous> {
     let text = fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
     serde_json::from_str(&text).with_context(|| format!("{} is not an index", path.display()))
+}
+
+/// The release version, checked to follow the release before, whose index is `previous` (PKG-3).
+///
+/// # Errors
+///
+/// Fails when `version`, or the version of the release before, is not `MAJOR.MINOR.PATCH`, or when
+/// `version` is not the one that follows it.
+pub fn release_version(version: &str, pins: &Pins, previous: Option<&Previous>) -> Result<Version> {
+    let version = Version::parse(version)?;
+    let before = match previous {
+        Some(previous) => Some(version::Previous {
+            version: Version::parse(&previous.version)?,
+            sources_changed: previous.sources_differ(pins)?,
+        }),
+        None => None,
+    };
+    version::check(version, FORMAT_VERSION, before)?;
+    Ok(version)
 }
 
 /// A list the `shapes`, `connections` or `grids` command wrote in `build`, by part name.

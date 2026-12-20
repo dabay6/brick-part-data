@@ -2,7 +2,7 @@
 //! can tell which have changed: the LDraw files a part reaches, and the Shadow Library files looked
 //! for, present or not.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 
@@ -13,7 +13,7 @@ use brick_part_data::references::files::{
 
 #[expect(dead_code, reason = "these tests write folders of files, never a zip archive")]
 mod common;
-use common::write_files;
+use common::{names, write_files};
 
 const IDENTITY: &str = "1 0 0 0 1 0 0 0 1";
 
@@ -39,10 +39,6 @@ fn sources(dir: &Path) {
     );
 }
 
-fn keys(names: &[&str]) -> BTreeSet<String> {
-    names.iter().map(|name| (*name).to_owned()).collect()
-}
-
 fn shape(library: &Library) -> ShapeReference {
     let ldraw = checksums(library, &reached(library, "3003.dat").unwrap())
         .unwrap()
@@ -65,9 +61,9 @@ fn a_part_reaches_every_file_through_its_references_each_once() {
     let library = Library::open(&dir.path().join("ldraw")).unwrap();
     assert_eq!(
         reached(&library, "3003.dat").unwrap(),
-        keys(&["3003.dat", "box.dat", "s/3003s01.dat"])
+        names(&["3003.dat", "box.dat", "s/3003s01.dat"])
     );
-    assert_eq!(reached(&library, "3004.dat").unwrap(), keys(&["3004.dat"]));
+    assert_eq!(reached(&library, "3004.dat").unwrap(), names(&["3004.dat"]));
 }
 
 #[test]
@@ -86,7 +82,7 @@ fn the_shadow_library_is_looked_for_under_every_key_reached_and_each_include() {
     let library = Library::open(&dir.path().join("ldraw")).unwrap();
     let shadow = Library::open(&dir.path().join("shadow")).unwrap();
     let looked = looked_for(&shadow, &reached(&library, "3003.dat").unwrap()).unwrap();
-    assert_eq!(looked, keys(&["3003.dat", "box.dat", "s/3003s01.dat", "s/studs.dat"]));
+    assert_eq!(looked, names(&["3003.dat", "box.dat", "s/3003s01.dat", "s/studs.dat"]));
     let sums = checksums(&shadow, &looked).unwrap();
     assert!(sums["3003.dat"].is_some() && sums["s/studs.dat"].is_some());
     assert_eq!(sums["box.dat"], None);

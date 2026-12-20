@@ -16,14 +16,13 @@ use brick_part_data::connections::convert::{self as connections_convert, NO_POIN
 use brick_part_data::grids::convert as grids_convert;
 use brick_part_data::joints::{by_hand as stops_by_hand, convert as joints_convert, tilts};
 use brick_part_data::ldraw::library::Library;
-use brick_part_data::package::version::{self, Version};
 use brick_part_data::package::{
     archive as release, changes, colors, credits, drawn, index, joints as package_joints, lookup,
 };
 use brick_part_data::references::check as references_check;
 use brick_part_data::shapes::convert;
 use brick_part_data::sources::archive::{self, Limits};
-use brick_part_data::sources::pins::{self, PinInputs, Pins};
+use brick_part_data::sources::pins::{self, PinInputs};
 use brick_part_data::tables::catalog;
 use brick_part_data::tables::names::{self, End, Selected};
 use brick_part_data::tables::renames::{self, Rename, Renames};
@@ -461,7 +460,7 @@ fn build_release(args: &BuildArgs) -> Result<()> {
     pins.verify(&args.sources)?;
     let previous_index = args.previous.as_ref().map(|folder| folder.join(index::INDEX_FILE));
     let previous = previous_index.as_deref().map(index::read_previous).transpose()?;
-    let version = release_version(&args.version, &pins, previous.as_ref())?;
+    let version = index::release_version(&args.version, &pins, previous.as_ref())?;
     let before = match (&args.previous_assets, &previous) {
         (Some(assets), Some(previous)) => run_report::before(assets, &previous.version)?,
         _ => Before::default(),
@@ -474,7 +473,7 @@ fn build_release(args: &BuildArgs) -> Result<()> {
     archive::unpack_zip(&args.sources.join(pins::LDRAW_FILE), &library, Limits::SOURCES)?;
     let shadow_folder = args.work.join("shadow");
     archive::unpack_zip(&args.sources.join(pins::SHADOW_FILE), &shadow_folder, Limits::SOURCES)?;
-    let (ldraw, shadow) = (library.join("ldraw"), only_folder(&shadow_folder)?);
+    let (ldraw, shadow) = (library.join("ldraw"), archive::only_folder(&shadow_folder)?);
     let build = args.work.join("build");
     let files = Library::open(&ldraw)?;
     let previous_renames = args.previous.as_ref().map(|folder| folder.join(renames::RENAMES_FILE));
@@ -554,31 +553,6 @@ fn build_release(args: &BuildArgs) -> Result<()> {
         bail!("the build fails: {}", failures.join("; "));
     }
     Ok(())
-}
-
-/// The one folder an archive unpacked into `dir`, as GitHub's archive of a commit holds its files.
-fn only_folder(dir: &Path) -> Result<PathBuf> {
-    let entries: Vec<fs::DirEntry> = fs::read_dir(dir)
-        .with_context(|| format!("reading {}", dir.display()))?
-        .collect::<std::io::Result<_>>()?;
-    match entries.as_slice() {
-        [entry] if entry.file_type()?.is_dir() => Ok(entry.path()),
-        _ => bail!("{} does not hold exactly one folder", dir.display()),
-    }
-}
-
-/// The release version, checked to follow the release before, whose index is `previous` (PKG-3).
-fn release_version(version: &str, pins: &Pins, previous: Option<&index::Previous>) -> Result<Version> {
-    let version = Version::parse(version)?;
-    let before = match previous {
-        Some(previous) => Some(version::Previous {
-            version: Version::parse(&previous.version)?,
-            sources_changed: previous.sources_differ(pins)?,
-        }),
-        None => None,
-    };
-    version::check(version, index::FORMAT_VERSION, before)?;
-    Ok(version)
 }
 
 fn overlap_check(build: &Path, models: &Path, pins_file: &Path, limits: &Path) -> Result<overlap::Report> {
@@ -731,7 +705,7 @@ fn package(
 ) -> Result<Vec<String>> {
     let pins = pins::read_pins(pins_file)?;
     let previous = previous_index.map(index::read_previous).transpose()?;
-    let version = release_version(version, &pins, previous.as_ref())?;
+    let version = index::release_version(version, &pins, previous.as_ref())?;
     let index = index::build(build, version, &pins, results::read(build)?)?;
     let renames = renames::read(&build.join(renames::RENAMES_FILE))?;
     let dropped = changes::read_dropped(&build.join(renames::REPORT_FILE))?;

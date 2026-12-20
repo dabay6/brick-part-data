@@ -10,7 +10,7 @@ use serde_json::Value;
 
 #[expect(dead_code, reason = "these tests write folders of files, never a zip archive")]
 mod common;
-use common::write_files;
+use common::{json, write_files};
 
 const IDENTITY: &str = "1 0 0 0 1 0 0 0 1";
 
@@ -116,22 +116,19 @@ fn ready(dir: &Path) {
 
 fn check(dir: &Path) -> (Output, Value) {
     let output = run(dir, &["references", "check"]);
-    let report = fs::read_to_string(dir.join("out/references.json")).unwrap();
-    (output, serde_json::from_str(&report).unwrap())
+    (output, json(&dir.join("out/references.json")))
 }
 
 #[test]
 fn a_build_that_matches_its_references_passes() {
     let dir = tempfile::tempdir().unwrap();
     ready(dir.path());
-    let shape: Value =
-        serde_json::from_str(&fs::read_to_string(dir.path().join("references/shapes/3003.json")).unwrap()).unwrap();
+    let shape = json(&dir.path().join("references/shapes/3003.json"));
     assert!(shape["made_by"].as_str().unwrap().starts_with("the converter"));
     assert_eq!(shape["triangles"].as_array().unwrap().len(), 12);
     assert_eq!(shape["credits"]["CC BY 4.0"], serde_json::json!(["Alice"]));
     assert_eq!(shape["ldraw"].as_object().unwrap().len(), 2);
-    let points: Value =
-        serde_json::from_str(&fs::read_to_string(dir.path().join("references/points/3003.json")).unwrap()).unwrap();
+    let points = json(&dir.path().join("references/points/3003.json"));
     assert_eq!(points["points"].as_array().unwrap().len(), 4);
     assert_eq!(points["shadow"]["box.dat"], Value::Null);
 

@@ -8,7 +8,30 @@
 
 /*! The meshopt decoder, part of meshoptimizer: Copyright (C) 2016-2026, by Arseny Kapoulkine. MIT License. */
 
-import * as THREE from "three";
+import {
+  Box3,
+  BoxGeometry,
+  BufferGeometry,
+  Color,
+  DirectionalLight,
+  Group,
+  HemisphereLight,
+  InstancedMesh,
+  Line,
+  LineBasicMaterial,
+  LineSegments,
+  type Material,
+  Matrix4,
+  Mesh,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  type Object3D,
+  PerspectiveCamera,
+  Scene,
+  SphereGeometry,
+  Vector3,
+  WebGLRenderer,
+} from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
@@ -79,24 +102,24 @@ const main = colors.get(MAIN_SHOWN) ?? { code: MAIN, value: "#a0a5a9", edge: "#3
 /** Where the part is drawn. */
 const view = element("view");
 /** Draws the scene into `view`. */
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+const renderer = new WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(window.devicePixelRatio);
 view.append(renderer.domElement);
 /** What is drawn: the lights, the camera and the part shown. */
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xf4f4f4);
-scene.add(new THREE.HemisphereLight(0xffffff, 0x808080, 2));
+const scene = new Scene();
+scene.background = new Color(0xf4f4f4);
+scene.add(new HemisphereLight(0xffffff, 0x808080, 2));
 /** The camera the owner turns around the part. */
-const camera = new THREE.PerspectiveCamera(40, 1, 1, 100_000);
+const camera = new PerspectiveCamera(40, 1, 1, 100_000);
 /** A light that moves with the camera, so the side looked at is lit. */
-const light = new THREE.DirectionalLight(0xffffff, 1.5);
+const light = new DirectionalLight(0xffffff, 1.5);
 light.position.set(1, 2, 3);
 camera.add(light);
 scene.add(camera);
 /** Turns, moves and zooms the camera with the mouse. */
 const controls = new OrbitControls(camera, renderer.domElement);
 /** The part shown: turned so LDraw's -y is up. */
-const shown = new THREE.Group();
+const shown = new Group();
 shown.rotation.x = Math.PI;
 scene.add(shown);
 /** Reads a GLB, decoding its meshopt compression. */
@@ -140,16 +163,16 @@ function colorOf(name: string, line: boolean): DrawnColor {
  *
  * @param shape - The shape, as the GLTF loader gives it.
  */
-function paint(shape: THREE.Object3D): void {
+function paint(shape: Object3D): void {
   shape.traverse((object) => {
-    if (object instanceof THREE.Mesh || object instanceof THREE.LineSegments) {
-      const material = object.material as THREE.MeshStandardMaterial | THREE.LineBasicMaterial;
-      const { color, opacity } = colorOf(material.name, object instanceof THREE.LineSegments);
+    if (object instanceof Mesh || object instanceof LineSegments) {
+      const material = object.material as MeshStandardMaterial | LineBasicMaterial;
+      const { color, opacity } = colorOf(material.name, object instanceof LineSegments);
       material.color.set(color);
       material.opacity = opacity;
       material.transparent = opacity < 1;
       material.userData.opacity = opacity;
-      if (material instanceof THREE.MeshStandardMaterial) {
+      if (material instanceof MeshStandardMaterial) {
         material.metalness = 0;
         material.roughness = 0.5;
       }
@@ -163,9 +186,9 @@ function paint(shape: THREE.Object3D): void {
  * @param shape - The shape.
  * @param through - Whether to draw it see-through.
  */
-function seeThrough(shape: THREE.Object3D, through: boolean): void {
+function seeThrough(shape: Object3D, through: boolean): void {
   shape.traverse((object) => {
-    const material = object instanceof THREE.Mesh ? (object.material as THREE.MeshStandardMaterial) : null;
+    const material = object instanceof Mesh ? (object.material as MeshStandardMaterial) : null;
     const opacity: unknown = material?.userData.opacity;
     if (material && typeof opacity === "number") {
       material.opacity = through ? Math.min(opacity, SEE_THROUGH) : opacity;
@@ -182,21 +205,21 @@ function seeThrough(shape: THREE.Object3D, through: boolean): void {
  * @param points - The points.
  * @returns The markers.
  */
-function markers(points: Point[]): THREE.Group {
-  const group = new THREE.Group();
-  const ball = new THREE.SphereGeometry(1.5, 12, 8);
+function markers(points: Point[]): Group {
+  const group = new Group();
+  const ball = new SphereGeometry(1.5, 12, 8);
   for (const point of points) {
     const color = GENDERS[point.values.gender ?? ""] ?? NO_GENDER;
-    const at = new THREE.Vector3(...point.position);
-    const marker = new THREE.Mesh(ball, new THREE.MeshBasicMaterial({ color, depthTest: false }));
+    const at = new Vector3(...point.position);
+    const marker = new Mesh(ball, new MeshBasicMaterial({ color, depthTest: false }));
     marker.position.copy(at);
     marker.renderOrder = 2;
     const turn = point.orientation;
-    const axis = new THREE.Vector3(turn[1], turn[4], turn[7]).normalize();
+    const axis = new Vector3(turn[1], turn[4], turn[7]).normalize();
     const end = at.clone().addScaledVector(axis, AXIS_LENGTH);
-    const line = new THREE.Line(
-      new THREE.BufferGeometry().setFromPoints([at, end]),
-      new THREE.LineBasicMaterial({ color, depthTest: false }),
+    const line = new Line(
+      new BufferGeometry().setFromPoints([at, end]),
+      new LineBasicMaterial({ color, depthTest: false }),
     );
     line.renderOrder = 2;
     group.add(marker, line);
@@ -213,12 +236,12 @@ function markers(points: Point[]): THREE.Group {
 async function gridCubes(packed: string): Promise<GridCubes> {
   const { centers, count } = outerCubes(readGrid(await unpack(packed)), MOST_CUBES);
   const drawn = centers.length / 3;
-  const cubes = new THREE.InstancedMesh(
-    new THREE.BoxGeometry(1, 1, 1),
-    new THREE.MeshBasicMaterial({ color: 0xff8000, transparent: true, opacity: 0.35, depthWrite: false }),
+  const cubes = new InstancedMesh(
+    new BoxGeometry(1, 1, 1),
+    new MeshBasicMaterial({ color: 0xff8000, transparent: true, opacity: 0.35, depthWrite: false }),
     drawn,
   );
-  const place = new THREE.Matrix4();
+  const place = new Matrix4();
   for (let at = 0; at < drawn; at++) {
     cubes.setMatrixAt(at, place.makeTranslation(centers[3 * at], centers[3 * at + 1], centers[3 * at + 2]));
   }
@@ -230,9 +253,9 @@ async function gridCubes(packed: string): Promise<GridCubes> {
 /** Frees what the part shown holds, and takes it off. */
 function clear(): void {
   shown.traverse((object) => {
-    if (object instanceof THREE.Mesh || object instanceof THREE.Line) {
+    if (object instanceof Mesh || object instanceof Line) {
       object.geometry.dispose();
-      (object.material as THREE.Material).dispose();
+      (object.material as Material).dispose();
     }
   });
   shown.clear();
@@ -240,13 +263,13 @@ function clear(): void {
 
 /** Points the camera at the part shown, from above and in front. */
 function frame(): void {
-  const box = new THREE.Box3().setFromObject(shown);
+  const box = new Box3().setFromObject(shown);
   if (box.isEmpty()) {
     return;
   }
-  const center = box.getCenter(new THREE.Vector3());
-  const radius = Math.max(box.getSize(new THREE.Vector3()).length() / 2, 10);
-  camera.position.copy(center).add(new THREE.Vector3(1, 0.8, 1.4).normalize().multiplyScalar(radius * 3));
+  const center = box.getCenter(new Vector3());
+  const radius = Math.max(box.getSize(new Vector3()).length() / 2, 10);
+  camera.position.copy(center).add(new Vector3(1, 0.8, 1.4).normalize().multiplyScalar(radius * 3));
   camera.near = radius / 100;
   camera.far = radius * 100;
   camera.updateProjectionMatrix();
@@ -270,7 +293,7 @@ function gridSwitch(header: HTMLElement, packed: string, showing: number): void 
   const label = text("label", " Show the solid grid");
   label.prepend(toggle);
   header.append(label);
-  let cubes: Promise<THREE.InstancedMesh | null> | null = null;
+  let cubes: Promise<InstancedMesh | null> | null = null;
   toggle.addEventListener("change", () => {
     cubes ??= gridCubes(packed).then(
       ({ cubes: made, note }) => {
@@ -343,7 +366,7 @@ async function show(part: Part): Promise<void> {
  * @param packed - The GLB, gzipped, in base64.
  * @returns The shape.
  */
-async function load(packed: string): Promise<THREE.Object3D> {
+async function load(packed: string): Promise<Object3D> {
   const bytes = await unpack(packed);
   const gltf = await loader.parseAsync(bytes.buffer as ArrayBuffer, "");
   paint(gltf.scene);
@@ -356,11 +379,11 @@ async function load(packed: string): Promise<THREE.Object3D> {
  * @param pose - The pose.
  * @returns The half's place, as three.js takes it.
  */
-function placeOf(pose: Pose): THREE.Matrix4 {
+function placeOf(pose: Pose): Matrix4 {
   const turn = pose.rotation;
   const moved = pose.position;
   // Row by row, as a pose gives its rotation.
-  return new THREE.Matrix4().set(
+  return new Matrix4().set(
     turn[0], turn[1], turn[2], moved[0],
     turn[3], turn[4], turn[5], moved[1],
     turn[6], turn[7], turn[8], moved[2],
@@ -389,11 +412,11 @@ async function showJoint(joint: Joint): Promise<void> {
       return;
     }
     second.traverse((object) => {
-      if (object instanceof THREE.Mesh && (object.material as THREE.Material).name === `ldraw:${MAIN}`) {
-        (object.material as THREE.MeshStandardMaterial).color.set(SECOND_HALF);
+      if (object instanceof Mesh && (object.material as Material).name === `ldraw:${MAIN}`) {
+        (object.material as MeshStandardMaterial).color.set(SECOND_HALF);
       }
     });
-    const half = new THREE.Group();
+    const half = new Group();
     half.matrixAutoUpdate = false;
     half.add(second);
     shown.add(first, half);

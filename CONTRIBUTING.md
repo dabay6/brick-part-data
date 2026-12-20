@@ -67,6 +67,9 @@ TypeScript in `review/`. `npm run viewer` bundles it, with three.js, into the on
 without it. `npm run viewer:types` checks its types with TypeScript, and `npm run viewer:test` runs its tests
 with Node's own test runner. three.js and its types, `@types/three`, move together, at the same version.
 
+In this TypeScript, a variable or parameter has a one-letter name only when it is `_` for a value not used, `i`,
+`j` or `k` for a loop's index, or `x`, `y` or `z` for a coordinate along that axis.
+
 ## Commit messages
 
 A commit message is `type(scope): subject`, such as `fix(package): keep an empty folder out of the archive`. The

@@ -7,16 +7,16 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use brick_part_data::ldraw::library::Library;
-use brick_part_data::tables::names::{self, Counts, End, Item, Names, Placed, Reason, Selected};
+use brick_part_data::tables::names::{self, Counts, End, Item, Names, Reason, Selected};
 use brick_part_data::tables::renames::{self, Rename, RenameKind};
-use serde_json::{Value, json};
+use serde_json::json;
 
 #[expect(
     dead_code,
     reason = "these tests write folders of files, never a zip archive or a gzip file"
 )]
 mod common;
-use common::write_files;
+use common::{json, placed, write_files};
 
 const IDENTITY: [f64; 9] = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0];
 /// A quarter turn about y, as LDraw writes it: `0 0 1 0 1 0 -1 0 0`.
@@ -229,15 +229,6 @@ fn worked_out(dir: &Path) -> Names {
     names::work_out(&library, &table.renames).unwrap()
 }
 
-fn placed(part: &str, position: [f64; 3], rotation: [f64; 9], color: Option<u32>) -> Placed {
-    Placed {
-        part: part.to_owned(),
-        position,
-        rotation,
-        color,
-    }
-}
-
 fn no_shape(reason: Reason) -> End {
     End::NoShape { reason }
 }
@@ -355,7 +346,7 @@ fn writes_and_reads_the_name_endings() {
     names::write(&ends, &out).unwrap();
     let path = out.join(names::NAMES_FILE);
     assert_eq!(names::read(&path).unwrap(), ends);
-    let written: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+    let written = json(&path);
     assert_eq!(written["names"]["3660a"], json!({ "end": "exact" }));
     assert_eq!(
         written["names"]["3001p01red"],

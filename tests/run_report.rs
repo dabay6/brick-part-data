@@ -4,7 +4,7 @@
 
 use std::path::{Path, PathBuf};
 
-use brick_part_data::checks::overlap::{self, NoShape, Overlap, Report};
+use brick_part_data::checks::overlap::{self, NoShape, Report};
 use brick_part_data::checks::report::{
     self, Before, Failed, Largest, NewParts, OffPoint, Run, Sizes, peak_memory, processor,
 };
@@ -15,19 +15,11 @@ use serde_json::{Value, json};
 
 #[expect(dead_code, reason = "these tests write folders of files, never a zip archive")]
 mod common;
-use common::write_files;
+use common::{json, overlap, write_files};
 
 fn pins() -> Value {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/pins.json");
-    serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
-}
-
-fn overlap(model: &str, a: &str, b: &str) -> Overlap {
-    Overlap {
-        model: model.to_owned(),
-        parts: [a.to_owned(), b.to_owned()],
-        pairs: 1,
-    }
+    json(&path)
 }
 
 fn run() -> Run {
@@ -336,8 +328,7 @@ fn lists_the_largest_files_and_how_the_run_went() {
     );
     assert_eq!(report.run, run());
     report::write(&report, dir.path()).unwrap();
-    let written: Value =
-        serde_json::from_str(&std::fs::read_to_string(dir.path().join("run-report.json")).unwrap()).unwrap();
+    let written = json(&dir.path().join("run-report.json"));
     assert_eq!(
         written["run"],
         json!({ "seconds": 61.5, "processor": "A processor", "threads": 4, "peak_memory_bytes": 1024 })
@@ -397,8 +388,7 @@ fn sets_the_lookup_the_archive_and_the_new_parts_against_the_release_before() {
     );
     assert_eq!(growth.printed_only, ["3001"]);
     report::write(&report, dir.path()).unwrap();
-    let written: Value =
-        serde_json::from_str(&std::fs::read_to_string(dir.path().join("run-report.json")).unwrap()).unwrap();
+    let written = json(&dir.path().join("run-report.json"));
     assert_eq!(
         written["growth"]["new_parts"],
         json!({ "obsolete": { "parts": 1, "with_connections": 0 },

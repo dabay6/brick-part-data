@@ -1,7 +1,7 @@
-//! OUT-1, OUT-1a, OUT-1c, OUT-2, OUT-8, OUT-9 and KND-4: the index gives the format version, what built
+//! OUT-1, OUT-1a, OUT-1c, OUT-2, OUT-8, OUT-9, KND-4 and PKG-3: the index gives the format version, what built
 //! it, and every part from the three lists, with whether a parts picker offers it, its credits, its
 //! files and their checksums, whether its grid is suspect, and why it lacks any; a later build reads
-//! an earlier index's lasting fields whatever else it holds.
+//! an earlier index's lasting fields whatever else it holds, and takes only the version that follows it.
 
 use std::path::Path;
 use std::process::Command;
@@ -9,16 +9,11 @@ use std::process::Command;
 use brick_part_data::checks::results::{Checks, Coverage};
 use brick_part_data::package::index::{self, FORMAT_VERSION, OutputFile};
 use brick_part_data::package::version::Version;
-use brick_part_data::sources::pins::{Pins, read_pins};
 use serde_json::{Value, json};
 
 #[expect(dead_code, reason = "these tests write folders of files, never a zip archive")]
 mod common;
-use common::write_files;
-
-fn pins() -> Pins {
-    read_pins(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/pins.json")).unwrap()
-}
+use common::{json, pins, write_files};
 
 fn output(file: &str, sum: &str) -> Value {
     json!({ "file": file, "sha256": format!("{sum}-file"), "content_sha256": sum, "points": 4 })
@@ -76,8 +71,7 @@ fn lists_every_part_with_its_files_credits_and_what_it_lacks() {
     let names: Vec<&str> = index.parts.iter().map(|part| part.name.as_str()).collect();
     assert_eq!(names, ["3001", "3002"]);
     index::write(&index, dir.path()).unwrap();
-    let written: Value =
-        serde_json::from_str(&std::fs::read_to_string(dir.path().join("index.json")).unwrap()).unwrap();
+    let written = json(&dir.path().join("index.json"));
     assert_eq!(
         written["parts"][0],
         json!({ "name": "3001", "kind": "assembly", "pick": true, "description": "Brick  2 x  4",
@@ -121,8 +115,7 @@ fn marks_every_grid_as_suspect_or_not_as_the_grids_list_has_it() {
     lists(dir.path(), &grids);
     let index = index::build(dir.path(), Version::parse("1.0.1").unwrap(), &pins(), checks()).unwrap();
     index::write(&index, dir.path()).unwrap();
-    let written: Value =
-        serde_json::from_str(&std::fs::read_to_string(dir.path().join("index.json")).unwrap()).unwrap();
+    let written = json(&dir.path().join("index.json"));
     assert_eq!(written["format_version"], 2);
     assert_eq!(written["parts"][0]["grid"]["suspect"], false);
     assert_eq!(
@@ -224,6 +217,47 @@ fn reads_the_lasting_fields_of_an_earlier_index_whatever_else_it_holds() {
     assert!(changed.sources_differ(&pins()).unwrap());
     write_files(dir.path(), &[("index.json", r#"{ "version": "1.2.0", "parts": [] }"#)]);
     assert!(index::read_previous(&dir.path().join("index.json")).is_err());
+}
+
+/// The index of release `version`, built from the pins the tests use, as a later build reads it.
+fn earlier(version: &str) -> index::Previous {
+    index::Previous {
+        format_version: FORMAT_VERSION,
+        version: version.to_owned(),
+        sources: serde_json::to_value(pins()).unwrap(),
+        checks: checks(),
+        parts: Vec::new(),
+    }
+}
+
+#[test]
+fn a_release_version_follows_the_release_before_it() {
+    let (first, patch, minor) = (
+        format!("{FORMAT_VERSION}.0.0"),
+        format!("{FORMAT_VERSION}.0.1"),
+        format!("{FORMAT_VERSION}.1.0"),
+    );
+    let pins = pins();
+    let accepted = |version: &str, previous: Option<&index::Previous>| {
+        index::release_version(version, &pins, previous).map(|version| version.to_string())
+    };
+    assert_eq!(accepted(&first, None).unwrap(), first);
+
+    let same = earlier(&first);
+    assert_eq!(accepted(&patch, Some(&same)).unwrap(), patch);
+    assert!(
+        accepted(&minor, Some(&same)).is_err(),
+        "the pins are the same, so only PATCH goes up"
+    );
+
+    let changed = index::Previous {
+        sources: json!({}),
+        ..same
+    };
+    assert_eq!(accepted(&minor, Some(&changed)).unwrap(), minor);
+
+    let unreadable = accepted(&patch, Some(&earlier("2.0"))).unwrap_err().to_string();
+    assert_eq!(unreadable, "`2.0` is not a version MAJOR.MINOR.PATCH in digits");
 }
 
 #[test]

@@ -4,13 +4,10 @@
 
 use std::fs;
 use std::path::Path;
-use std::process::{Command, Output};
-
-use serde_json::Value;
 
 #[expect(dead_code, reason = "these tests write folders of files, never a zip archive")]
 mod common;
-use common::write_files;
+use common::{list, run, write_files};
 
 const IDENTITY: &str = "1 0 0 0 1 0 0 0 1";
 
@@ -66,21 +63,6 @@ fn library(dir: &Path) {
     );
 }
 
-fn run(args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_brick-part-data"))
-        .args(args)
-        .output()
-        .unwrap()
-}
-
-fn list(out: &Path) -> Vec<Value> {
-    let text = fs::read_to_string(out.join("shapes.json")).unwrap();
-    serde_json::from_str::<Value>(&text).unwrap()["parts"]
-        .as_array()
-        .unwrap()
-        .clone()
-}
-
 #[test]
 fn converts_every_selected_file_and_lists_them() {
     let dir = tempfile::tempdir().unwrap();
@@ -101,7 +83,7 @@ fn converts_every_selected_file_and_lists_them() {
     );
     assert!(String::from_utf8_lossy(&output.stderr).contains("loop: no shape: a reference loop"));
 
-    let parts = list(&out);
+    let parts = list(&out, "shapes.json");
     let names: Vec<&str> = parts.iter().map(|p| p["name"].as_str().unwrap()).collect();
     assert_eq!(
         names,
@@ -153,7 +135,7 @@ fn converts_only_the_parts_named() {
     };
     let output = run(&args("3001"));
     assert!(output.status.success());
-    assert_eq!(list(&out).len(), 1);
+    assert_eq!(list(&out, "shapes.json").len(), 1);
 
     let printed = run(&args("3001p11"));
     assert!(!printed.status.success());
@@ -184,7 +166,7 @@ fn converts_the_helper_files_the_renames_table_leads_to() {
         renames.to_str().unwrap(),
     ]);
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
-    let parts = list(&out);
+    let parts = list(&out, "shapes.json");
     let winch = parts.iter().find(|part| part["name"] == "3750").unwrap();
     assert_eq!(winch["pick"], false);
     assert_eq!(winch["converted_by"], "rename_target");
@@ -209,7 +191,7 @@ fn gives_the_same_content_checksums_every_run() {
             .status
             .success()
         );
-        list(&out)
+        list(&out, "shapes.json")
             .iter()
             .map(|p| p["shape"]["content_sha256"].clone())
             .collect::<Vec<_>>()

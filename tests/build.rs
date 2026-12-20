@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 
 #[expect(dead_code, reason = "these tests write no link into an archive")]
 mod common;
-use common::{Entry, write_files, write_gz, write_zip};
+use common::{Entry, cuboid, json, write_files, write_gz, write_zip};
 
 const IDENTITY: &str = "1 0 0 0 1 0 0 0 1";
 const REBRICKABLE: [&str; 5] = [
@@ -23,22 +23,6 @@ const REBRICKABLE: [&str; 5] = [
     "color_mappings.csv.gz",
     "part_relationships.csv.gz",
 ];
-
-/// The faces of a closed box from `low` to `high`, as LDraw quads.
-fn cuboid(low: [i32; 3], high: [i32; 3]) -> String {
-    let [x0, y0, z0] = low;
-    let [x1, y1, z1] = high;
-    [
-        format!("4 16 {x0} {y1} {z0} {x1} {y1} {z0} {x1} {y1} {z1} {x0} {y1} {z1}"),
-        format!("4 16 {x0} {y0} {z0} {x0} {y1} {z0} {x0} {y1} {z1} {x0} {y0} {z1}"),
-        format!("4 16 {x1} {y0} {z0} {x1} {y1} {z0} {x1} {y1} {z1} {x1} {y0} {z1}"),
-        format!("4 16 {x0} {y0} {z0} {x1} {y0} {z0} {x1} {y1} {z0} {x0} {y1} {z0}"),
-        format!("4 16 {x0} {y0} {z1} {x1} {y0} {z1} {x1} {y1} {z1} {x0} {y1} {z1}"),
-        format!("4 16 {x0} {y0} {z0} {x1} {y0} {z0} {x1} {y0} {z1} {x0} {y0} {z1}"),
-    ]
-    .join("\n")
-        + "\n"
-}
 
 /// The 1x2 brick's file.
 fn small() -> String {
@@ -157,10 +141,6 @@ fn build(dir: &Path, version: &str) -> Output {
         .env("RAYON_NUM_THREADS", "2")
         .output()
         .unwrap()
-}
-
-fn json(path: &Path) -> Value {
-    serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap()
 }
 
 #[test]

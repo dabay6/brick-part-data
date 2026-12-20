@@ -15,7 +15,7 @@ use serde_json::json;
 
 #[expect(dead_code, reason = "these tests write folders of files, never a zip archive")]
 mod common;
-use common::write_files;
+use common::{json, write_files};
 
 fn output(sum: &str) -> OutputFile {
     OutputFile {
@@ -139,8 +139,7 @@ fn the_first_release_lists_nothing() {
     assert_eq!(changes, changes::Changes::default());
     let dir = tempfile::tempdir().unwrap();
     changes::write(&changes, dir.path()).unwrap();
-    let written: serde_json::Value =
-        serde_json::from_str(&std::fs::read_to_string(dir.path().join("changes.json")).unwrap()).unwrap();
+    let written = json(&dir.path().join("changes.json"));
     assert_eq!(
         written,
         json!({ "previous": null, "added": [], "removed": [], "renamed": [], "changed": [], "dropped_renames": [],

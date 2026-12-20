@@ -1,9 +1,16 @@
-//! What the integration tests share: writing a zip archive, or a folder of files, to test against.
+//! What the integration tests share: writing a zip archive, or a folder of files, to test against;
+//! running the program; reading the JSON it writes; and making the values several of them need.
 
+use std::collections::BTreeSet;
 use std::fs;
 use std::io::Write;
 use std::path::Path;
+use std::process::{Command, Output};
 
+use brick_part_data::checks::overlap::Overlap;
+use brick_part_data::sources::pins::{Pins, read_pins};
+use brick_part_data::tables::names::Placed;
+use serde_json::Value;
 use zip::write::SimpleFileOptions;
 
 /// One entry of a test archive.
@@ -49,4 +56,92 @@ pub fn write_gz(path: &Path, text: &str) {
     let mut encoder = flate2::write::GzEncoder::new(file, flate2::Compression::default());
     encoder.write_all(text.as_bytes()).unwrap();
     encoder.finish().unwrap();
+}
+
+/// Runs the program with `args`.
+pub fn run(args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_brick-part-data"))
+        .args(args)
+        .output()
+        .unwrap()
+}
+
+/// Runs the program in `dir` on `threads` threads, with `args`.
+pub fn command(dir: &Path, threads: &str, args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_brick-part-data"))
+        .args(args)
+        .current_dir(dir)
+        .env("RAYON_NUM_THREADS", threads)
+        .output()
+        .unwrap()
+}
+
+/// Runs the joints command in `dir`, on the library in `ldraw` and the build in `out`.
+pub fn joints(dir: &Path, threads: &str) -> Output {
+    command(dir, threads, &["joints", "--ldraw", "ldraw", "--build", "out"])
+}
+
+/// Checks that the program succeeded, and shows what it printed to stderr when it did not.
+pub fn succeeds(output: &Output) {
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+}
+
+/// Reads the JSON file at `path`.
+pub fn json(path: &Path) -> Value {
+    serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap()
+}
+
+/// The parts that the list `file`, which a command wrote in `out`, holds.
+pub fn list(out: &Path, file: &str) -> Vec<Value> {
+    json(&out.join(file))["parts"].as_array().unwrap().clone()
+}
+
+/// The part called `name` in `parts`, a list a command wrote.
+pub fn part<'a>(parts: &'a [Value], name: &str) -> &'a Value {
+    parts.iter().find(|part| part["name"] == name).unwrap()
+}
+
+/// The pins the tests use.
+pub fn pins() -> Pins {
+    read_pins(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/pins.json")).unwrap()
+}
+
+/// A set of `names`.
+pub fn names(names: &[&str]) -> BTreeSet<String> {
+    names.iter().map(|name| (*name).to_owned()).collect()
+}
+
+/// The faces of a closed box from `low` to `high`, as LDraw quads, the top (low y) last.
+pub fn cuboid(low: [i32; 3], high: [i32; 3]) -> String {
+    let [x0, y0, z0] = low;
+    let [x1, y1, z1] = high;
+    [
+        format!("4 16 {x0} {y1} {z0} {x1} {y1} {z0} {x1} {y1} {z1} {x0} {y1} {z1}"),
+        format!("4 16 {x0} {y0} {z0} {x0} {y1} {z0} {x0} {y1} {z1} {x0} {y0} {z1}"),
+        format!("4 16 {x1} {y0} {z0} {x1} {y1} {z0} {x1} {y1} {z1} {x1} {y0} {z1}"),
+        format!("4 16 {x0} {y0} {z0} {x1} {y0} {z0} {x1} {y1} {z0} {x0} {y1} {z0}"),
+        format!("4 16 {x0} {y0} {z1} {x1} {y0} {z1} {x1} {y1} {z1} {x0} {y1} {z1}"),
+        format!("4 16 {x0} {y0} {z0} {x1} {y0} {z0} {x1} {y0} {z1} {x0} {y0} {z1}"),
+    ]
+    .join("\n")
+        + "\n"
+}
+
+/// `part` as a name draws it: where, how it is turned and in which color.
+pub fn placed(part: &str, position: [f64; 3], rotation: [f64; 9], color: Option<u32>) -> Placed {
+    Placed {
+        part: part.to_owned(),
+        position,
+        rotation,
+        color,
+    }
+}
+
+/// One pair of `a` and `b` that overlaps in the set model `model`.
+pub fn overlap(model: &str, a: &str, b: &str) -> Overlap {
+    Overlap {
+        model: model.to_owned(),
+        parts: [a.to_owned(), b.to_owned()],
+        pairs: 1,
+    }
 }

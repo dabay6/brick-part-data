@@ -14,7 +14,7 @@ use brick_part_data::tables::names::{End, Placed, Reason};
     reason = "these tests write gzip files, never a zip archive or a folder of files"
 )]
 mod common;
-use common::write_gz;
+use common::{json, write_gz};
 
 /// Rebrickable's five files in `dir`, with names that hold commas and quotes as the real files do.
 fn files(dir: &Path) {
@@ -182,8 +182,7 @@ fn writes_the_table_with_its_source_statement() {
     let dir = tempfile::tempdir().unwrap();
     let table = table(dir.path());
     catalog::write(&table, dir.path()).unwrap();
-    let text = std::fs::read_to_string(dir.path().join("catalog.json")).unwrap();
-    let written: serde_json::Value = serde_json::from_str(&text).unwrap();
+    let written = json(&dir.path().join("catalog.json"));
     assert_eq!(
         written["source"],
         "The part and color numbers and their mappings are sourced from Rebrickable, https://rebrickable.com/."

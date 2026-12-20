@@ -2,21 +2,13 @@
 //! the catalog's part numbers whose name draws a part, and the set models' names with no shape
 //! (CHK-12).
 
-use brick_part_data::checks::overlap::{self, NoShape, Overlap, Report};
+use brick_part_data::checks::overlap::{self, NoShape, Report};
 use brick_part_data::checks::results::{self, Checks, Coverage, OverlapResult, coverage};
 use serde_json::json;
 
 #[expect(dead_code, reason = "these tests write folders of files, never a zip archive")]
 mod common;
-use common::write_files;
-
-fn overlap(model: &str, a: &str, b: &str) -> Overlap {
-    Overlap {
-        model: model.to_owned(),
-        parts: [a.to_owned(), b.to_owned()],
-        pairs: 1,
-    }
-}
+use common::{overlap, write_files};
 
 /// Where the names end: 3001 drawn as itself, 3001old as 3001, and 3001d01, a sticker, as nothing.
 fn names() -> serde_json::Value {

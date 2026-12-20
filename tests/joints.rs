@@ -6,13 +6,12 @@
 use std::fmt::Write;
 use std::fs;
 use std::path::Path;
-use std::process::{Command, Output};
 
 use serde_json::{Value, json};
 
 #[expect(dead_code, reason = "these tests write folders of files, never a zip archive")]
 mod common;
-use common::write_files;
+use common::{command, joints, json, succeeds, write_files};
 
 /// A box: its lowest and its highest corner.
 type Cuboid = [[f64; 3]; 2];
@@ -125,27 +124,9 @@ fn build(dir: &Path, parts: &[Part]) {
     }
 }
 
-fn command(dir: &Path, threads: &str, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_brick-part-data"))
-        .args(args)
-        .current_dir(dir)
-        .env("RAYON_NUM_THREADS", threads)
-        .output()
-        .unwrap()
-}
-
-fn succeeds(output: &Output) {
-    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
-}
-
-fn joints(dir: &Path, threads: &str) -> Output {
-    command(dir, threads, &["joints", "--ldraw", "ldraw", "--build", "out"])
-}
-
 /// The hinges the joints command lists.
 fn hinges(dir: &Path) -> Vec<Value> {
-    let text = fs::read_to_string(dir.join("out/joints.json")).unwrap();
-    let mut list: Value = serde_json::from_str(&text).unwrap();
+    let mut list = json(&dir.join("out/joints.json"));
     serde_json::from_value(list["hinges"].take()).unwrap()
 }
 
