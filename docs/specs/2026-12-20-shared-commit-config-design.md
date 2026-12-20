@@ -76,8 +76,8 @@ rules." So this work replaces where the rules come from, and leaves the rest of 
   repository's `cspell.json` on top. So a word allowed there, in `.cspell/brick-part-data.txt` or in
   `ignoreWords`, is allowed in messages too.
 - **MSG-2a** The package leaves some commits unchecked, and this work changes none of that: merge
-  commits, those git names `fixup!`, `squash!`, `amend!` or `Revert "…"`, and Dependabot's. A commit made
-  with `--no-verify`, or on GitHub's website, gets past the hook and is checked by CI.
+  commits, those git names `fixup!`, `squash!`, `amend!` or `Revert "…"`, and Dependabot's. A commit
+  made with `--no-verify`, or on GitHub's website, gets past the hook and is checked by CI.
 - **MSG-3** A git `commit-msg` hook, `.husky/commit-msg`, checks each message as it is written and
   refuses the commit when a rule is broken. It is the hook the package's README gives under "The hook".
   `package.json` gains the script `"prepare": "husky"`, which `npm ci` runs, and which makes git use the
@@ -96,13 +96,11 @@ rules." So this work replaces where the rules come from, and leaves the rest of 
   `dabay6-commit-check` on pull requests only. It takes the steps of the job the package's README gives
   under "The CI check": the full history (`fetch-depth: 0`), `npm ci --ignore-scripts`, and
   `npx --no-install dabay6-commit-check`, where `--no-install` keeps `npx` from fetching anything. It
-  follows this repository's own
-  conventions, which `tests/workflows.rs` partly enforces: each action pinned to the full commit
-  `ci.yml` already uses, Node 22.18.0, `permissions` of `contents: read` on the job, and the same
+  follows this repository's own conventions, which `tests/workflows.rs` partly enforces: each action
+  pinned to the full commit `ci.yml` already uses, Node 22.18.0, `permissions` of `contents: read` on the job, and the same
   runner as the `gates` job. It is a job in `ci.yml` and not a new workflow file, since those tests
   list the workflow files by name. (The session's call, after reviewers found that the README's job
   copied as it is would fail those tests.)
-
 - **MSG-5** `.github/dependabot.yml` ignores major updates of `@commitlint/cli` and `cspell`, beside the
   entry that already does so for `@types/node`, with a comment saying why: the package supports
   commitlint 21, and checks messages with cspell 10. Either moves to a new major by hand, in the pull
@@ -116,8 +114,8 @@ rules." So this work replaces where the rules come from, and leaves the rest of 
 - **SPELL-2** These stay as they are: the `npm run spell` command, its step in CI, the word list
   `.cspell/brick-part-data.txt`, the two exceptions for LDraw's own keywords (`ignoreRegExpList`), and
   every skipped path but the one in SPELL-3.
-- **SPELL-3** `docs/specs/2026-12-14-part-data-converter-design.md` (the converter spec), the only document skipped today, is
-  taken off `ignorePaths`. (Owner's decision.)
+- **SPELL-3** `docs/specs/2026-12-14-part-data-converter-design.md` (the converter spec), the only
+  document skipped today, is taken off `ignorePaths`. (Owner's decision.)
 - **SPELL-4** The British spellings in three approved specs are changed to the American ones the
   package names, and nothing else in those files changes except the line in SPELL-5. The owner decided
   this for the first two; the third gained its one word on `main` after that, and following the same
@@ -130,8 +128,8 @@ rules." So this work replaces where the rules come from, and leaves the rest of 
   | `2026-12-17-names-that-reach-a-shape-design.md` | 11 |
   | `2026-12-18-joint-stops-design.md` | 1 |
 
-- **SPELL-5** Line 3 of `2026-12-17-names-that-reach-a-shape-design.md`, a `cspell:words` comment allowing two British spellings, is
-  removed. It has no effect on words the package's list refuses.
+- **SPELL-5** Line 3 of `2026-12-17-names-that-reach-a-shape-design.md`, a `cspell:words` comment
+  allowing two British spellings, is removed. It has no effect on words the package's list refuses.
 - **SPELL-6** `octree` and `unreviewed`, two words in the converter spec that cspell does not know, are
   added to `.cspell/brick-part-data.txt`. (The session's call.)
 - **SPELL-7** A real name with a British spelling that cannot change is allowed by adding it to
@@ -146,20 +144,21 @@ rules." So this work replaces where the rules come from, and leaves the rest of 
     copy of them;
   - that the hook checks each message as it is written, and CI checks every commit of a pull request,
     its spelling included; a real name cspell does not know goes in the word list, as for files;
-  - that the hook exists only where `npm ci` has run since this change, so it is run in every clone and
-    every worktree before the first commit, and again whenever `package-lock.json` changes. Without it git finds no hook and accepts any message, and the
-    mistake shows only in CI;
+  - that the hook exists only where `npm ci` has run since this change, so it is run in every clone
+    and every worktree before the first commit, and again whenever `package-lock.json` changes.
+    Without it git finds no hook and accepts any message, and the mistake shows only in CI;
   - where to read how to fix a refused message: the README's section on it, linked, which each refusal
     also links to.
 - **DOC-2** "What you need" says Node is needed to commit as well, and that `npm ci` installs the
   hook.
 - **DOC-3** The "Spelling" section says the British list comes from the package, says when a word goes
   in the word list and when in `ignoreWords` (SPELL-7), says an update of the package can refuse text
-  that passed before, and no longer says that one file is skipped. It gives the rule for approved specs
-  in its place: when the check comes to refuse a word in one whose work is merged, as that of the three
-  in SPELL-4 is, the spelling alone is corrected, in an ordinary commit, and no other text changes. A
-  spec whose work is still open gets the owner's correction instead, which yakshaver asks for. (The session's call, following the owner's decision in
-  SPELL-4. The work-items rule that an approved spec is never rewritten still holds for what it says.)
+  that passed before, and no longer says that one file is skipped. It gives the rule for approved
+  specs in its place: when the check comes to refuse a word in one whose work is merged, as that of
+  the three in SPELL-4 is, the spelling alone is corrected, in an ordinary commit, and no other text
+  changes. A spec whose work is still open gets the owner's correction instead, which yakshaver asks
+  for. (The session's call, following the owner's decision in SPELL-4. The work-items rule that an
+  approved spec is never rewritten still holds for what it says.)
 
 ### Checks
 
@@ -170,10 +169,11 @@ rules." So this work replaces where the rules come from, and leaves the rest of 
   imports `./cspell.json` and sets it to 10000, and is passed as `npm run spell -- --config <file>`. It
   sits at the root, where the import and the skipped paths resolve as they do for `cspell.json`.
 - **CHK-3** `cargo test` checks that `cspell.json` imports the package's settings and has no
-  `flagWords`, that every development dependency in `package.json` is pinned to one exact version (today
-  only cspell's pin is checked), that `commitlint.config.mjs` extends the package, that `package.json` has the `prepare` script and
-  `.husky/commit-msg` runs commitlint, and that `ci.yml` has a job running `dabay6-commit-check`. These go
-  beside the like tests in `tests/settings.rs` and `tests/workflows.rs`. (The session's call.)
+  `flagWords`, that every development dependency in `package.json` is pinned to one exact version
+  (today only cspell's pin is checked), that `commitlint.config.mjs` extends the package, that
+  `package.json` has the `prepare` script and `.husky/commit-msg` runs commitlint, and that `ci.yml`
+  has a job running `dabay6-commit-check`. These go beside the like tests in `tests/settings.rs` and
+  `tests/workflows.rs`. (The session's call.)
 - **CHK-4** The live check, what a person does to see the change working. In a checkout where `npm ci`
   has run, a commit with the message `Bad Message` is refused, naming the rules it broke; one whose
   subject holds a British spelling is refused, naming the American one; and one with a good message is
