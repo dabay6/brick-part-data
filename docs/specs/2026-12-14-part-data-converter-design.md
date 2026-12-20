@@ -14,8 +14,8 @@ A web application lets people design models from real brick parts in the browser
 place it in 3D, and it clicks onto other parts at their real connection points (studs, Technic
 pins and holes, later clips and bars). It warns when parts overlap, and it lists the parts a design
 needs. For every part, the application needs three things: a shape it can draw, the part's connection
-points, and a solid form for the overlap check. It also needs a way to get from the part and colour
-numbers its catalogue uses (Rebrickable's) to the part files.
+points, and a solid form for the overlap check. It also needs a way to get from the part and color
+numbers its catalog uses (Rebrickable's) to the part files.
 
 None of this exists in a form a browser can use. The shapes are in the LDraw parts library, where one
 part is a text file that points at a median of 15 other files, so a browser would have to fetch and
@@ -24,7 +24,7 @@ LDCad's own files, with values inherited from other files. Solid forms exist now
 computed.
 
 This repository is a public, open converter that turns those libraries into files a web page can
-draw and fit together, and publishes them as versioned downloads, with the licences and credits of
+draw and fit together, and publishes them as versioned downloads, with the licenses and credits of
 the libraries they came from. It is a project of its own, apart from the application that reads its
 output. The application's deploy downloads one named version and serves the files. The application
 is the first reader, but nothing here is specific to it, and no product is named in the repository,
@@ -41,11 +41,11 @@ spec turns those spikes into a tool that can be kept.
 - **LDraw** is an open standard and library of brick part shapes, in text files. Its unit is the
   **LDU** (LDraw unit): 1 LDU is 0.4 mm. A brick is 24 LDU tall and studs are 20 LDU apart.
 - **Resolving** an LDraw file means following its references to other files, applying each
-  reference's position, rotation and colour, until only triangles, four-sided faces and edge lines
+  reference's position, rotation and color, until only triangles, four-sided faces and edge lines
   are left. **BFC** is LDraw's rule for which side of a face is the front.
 - A **plain part** is an official LDraw part file that is not printed, not a sticker, not a helper
   file and not a redirect. A **plain assembly** is LDraw's "Shortcut" file type: several parts
-  combined as one, such as a wheel with its tyre. The classification rule is CNV-2.
+  combined as one, such as a wheel with its tire. The classification rule is CNV-2.
 - A **redirect** is an LDraw file whose description starts `~Moved to`: the part was renamed, and
   the file holds one reference to its new name, sometimes with a rotation, which is what "the part
   was **turned**" means here.
@@ -62,7 +62,7 @@ spec turns those spikes into a tool that can be kept.
   every point that is left into the part's own coordinates is **inheritance**.
 - Every LDraw file starts with a header. Its `!LDRAW_ORG` line gives the file's type: `Part`,
   `Shortcut` (an assembly), either of them followed by `Alias` (the same part under a second
-  number) or `Physical_Colour` (a part fixed in one colour), `Part Flexible_Section` (a piece of a
+  number) or `Physical_Colour` (a part fixed in one color), `Part Flexible_Section` (a piece of a
   bendable part), and others for subparts and primitives. Its `!CATEGORY` line, or
   the description's first word when there is none, gives the part's **category**, such as Brick or
   Technic.
@@ -74,8 +74,8 @@ spec turns those spikes into a tool that can be kept.
   placed parts overlap when their grids share a cube.
 - **meshopt** is a compression for meshes inside a GLB, the binary form of the standard glTF 3D
   file. Browsers decode it with a 29 KB decoder.
-- **Rebrickable** is a public catalogue of parts, sets and colours. Its downloadable data maps its
-  part and colour numbers to LDraw's.
+- **Rebrickable** is a public catalog of parts, sets and colors. Its downloadable data maps its
+  part and color numbers to LDraw's.
 
 ## Goals, non-goals and anti-goals
 
@@ -84,7 +84,7 @@ spec turns those spikes into a tool that can be kept.
 - Every plain part and plain assembly in the official LDraw library (7,849 files in the library the
   spikes used) converted to a shape, its connection points where the Shadow Library has them, and
   its solid grid.
-- A table from every Rebrickable part and colour number that reaches a published shape, including
+- A table from every Rebrickable part and color number that reaches a published shape, including
   printed parts, which reach their plain part.
 - Every build repeatable, as REP-1 defines it.
 - Releases that are checked before anyone sees them, looked at by the owner before they are
@@ -117,16 +117,16 @@ spec turns those spikes into a tool that can be kept.
   be in the data, with its turn.
 - A product name in the repository, a path, a file name or the credits.
 - A machine, a person's computer, or the application's repository named in anything committed. The
-  public sources this converter reads are named, with links, as their licences require.
-- Credits that leave out an author or a licence the sources require.
+  public sources this converter reads are named, with links, as their licenses require.
+- Credits that leave out an author or a license the sources require.
 
 ## Requirements
 
 ### Sources
 
 - **SRC-1** The build reads four sources, each from a pinned copy: the official LDraw parts
-  library (shapes, colours, part headers), the LDCad Shadow Library (connection points),
-  Rebrickable's downloadable files that map its part and colour numbers to LDraw's, together with
+  library (shapes, colors, part headers), the LDCad Shadow Library (connection points),
+  Rebrickable's downloadable files that map its part and color numbers to LDraw's, together with
   its part-relationships file (for printed parts, TBL-2), and a fixed list of official set models
   from LDraw's Official Model Repository, used only by CHK-7 and never published.
 - **SRC-2** A pins file committed to the repository names, for each source, where its copy is kept,
@@ -141,10 +141,10 @@ spec turns those spikes into a tool that can be kept.
   fetches sources only from there, so it does not depend on the upstream sites being up or
   unchanged, and an old build can be repeated. Session's call: LDraw's complete library and
   Rebrickable's download are replaced in place upstream, so keeping a copy is the only way to pin
-  them. The LDraw library's CC BY licences, the Shadow Library's CC BY-SA 4.0, and Rebrickable's
+  them. The LDraw library's CC BY licenses, the Shadow Library's CC BY-SA 4.0, and Rebrickable's
   terms (any use, section 5.1) allow redistributing their files as they are. The set models come
   from LDraw's Official Model Repository; the sources workflow keeps only models whose header names
-  a CC BY licence.
+  a CC BY license.
 - **SRC-4** Updating the sources is a separate, hand-started workflow: it downloads the current
   files (or, for the Shadow Library, a release or commit given when it is started, together with
   the last LDraw update, as `YYYY-RR`, that this Shadow Library covers, which the pins file records
@@ -153,12 +153,12 @@ spec turns those spikes into a tool that can be kept.
   without that pull request being merged. When the pull request is closed without merging, its
   sources release is deleted, by hand or by a workflow job (RUN-6); nothing has used it, and its
   tag number is never used again. The sources release carries a readme naming each source with its
-  link, version and licence, and the statement that the Rebrickable files are sourced from
+  link, version and license, and the statement that the Rebrickable files are sourced from
   Rebrickable. This workflow is built first, before the
   converter: the first sources release it makes is what the reference files of CHK-2 and CHK-5 are
   made from.
 - **SRC-5** Rebrickable's files are `parts.csv.gz` and `colors.csv.gz` (every Rebrickable part and
-  colour number, which the table covers), `part_mappings.csv.gz`, `color_mappings.csv.gz` and
+  color number, which the table covers), `part_mappings.csv.gz`, `color_mappings.csv.gz` and
   `part_relationships.csv.gz`, listed at https://rebrickable.com/downloads/ and served from
   `https://cdn.rebrickable.com/media/downloads/`; the session checked on 2026-12-14 that all five
   exist and that both mapping files hold rows whose `ext_system` is `LD` (LDraw). They are fetched
@@ -186,7 +186,7 @@ spec turns those spikes into a tool that can be kept.
   `Part Physical_Colour` and `Shortcut Physical_Colour` files are not converted; they reach the part
   they stand for through TBL-4. `Part Flexible_Section` files and any other type are not converted.
   This is the spikes' rule, made exact about the type. A test holds a list of known files of each
-  kind (plain, assembly, printed, sticker, helper, redirect, each alias and physical-colour type,
+  kind (plain, assembly, printed, sticker, helper, redirect, each alias and physical-color type,
   flexible section) and checks each is classed as expected.
 - **CNV-3** File names are matched without regard to case, and `\` and `/` are the same, as LDraw
   requires, on every operating system.
@@ -214,26 +214,26 @@ spec turns those spikes into a tool that can be kept.
 - **OUT-2** The index lists every converted part by LDraw file name without the extension, lower
   case (`3001`, `3062b`), and for each part: its LDraw description and category, whether it is a
   plain part or an assembly, which of the three outputs it has (shape, connection points, solid
-  grid), the reason for any it lacks, its authors and licences (LIC-2a), the SHA-256 of each of its
+  grid), the reason for any it lacks, its authors and licenses (LIC-2a), the SHA-256 of each of its
   files, and for each output a content checksum (OUT-2a).
 - **OUT-2a** A content checksum is the SHA-256 of a canonical form that does not change with the
   encoding, the order of work or the thread count. For a shape: each triangle as its three corners
-  in whole 1/64 LDU after quantisation (rotated so the smallest corner comes first, keeping the
-  winding) with its LDraw colour number, and each line as its two ends (smaller first) with its
-  colour, each list sorted. For connection points: each point as its fields in a fixed order, the
+  in whole 1/64 LDU after quantization (rotated so the smallest corner comes first, keeping the
+  winding) with its LDraw color number, and each line as its two ends (smaller first) with its
+  color, each list sorted. For connection points: each point as its fields in a fixed order, the
   list sorted. For a grid: the positions, in the part's coordinates, of its solid cubes, sorted, so
   the grid's corner and size do not matter.
 - **OUT-3** A part's shape is one GLB file using the `EXT_meshopt_compression` and
   `KHR_mesh_quantization` extensions, which a reader must support, at full detail, with studs in
   the mesh. Positions are stored as signed 16-bit numbers on a grid of 1/64 LDU around an offset at
-  the centre of the part's bounding box; a part too big for 16 bits at that step uses the smallest
+  the center of the part's bounding box; a part too big for 16 bits at that step uses the smallest
   power-of-two step that fits. The offset and step are the mesh node's translation and scale, so a
   reader with both extensions gets positions in LDU without knowing about them. Triangles are
-  grouped by colour. Triangles in LDraw's "main colour" (16) form their own group so a reader can
-  colour the part. LDraw's edge lines are kept as lines; its conditional lines (drawn only at a
+  grouped by color. Triangles in LDraw's "main color" (16) form their own group so a reader can
+  color the part. LDraw's edge lines are kept as lines; its conditional lines (drawn only at a
   silhouette) are dropped and play no part in shading. Shading follows LDraw's BFC rules, and
   smooth shading is computed across faces that meet at a shallow angle and share no LDraw edge
-  line. The GLB's copyright field names the part's authors and licences (LIC-2a).
+  line. The GLB's copyright field names the part's authors and licenses (LIC-2a).
 - **OUT-4** A part's connection points are one file holding a flat list: every point the part has
   after inheritance, as the Terms define it (its own file, included files, and the files its LDraw
   references reach, with the Shadow Library's clear rules applied), each with its type, position,
@@ -250,22 +250,22 @@ spec turns those spikes into a tool that can be kept.
   cubes fill less than 2% of its bounding box, which happens when a gap in the surface lets the
   flood in or a thin part is all taken off, is published but listed in the run report as suspect,
   and up to 20 of them join the review sample (CHK-9). Session's call on the numbers.
-- **OUT-6** The build writes LDraw's colour table (from the library's `LDConfig.ldr`): for each
-  LDraw colour number, its name, its colour, its edge colour and its finish, such as transparent or
+- **OUT-6** The build writes LDraw's color table (from the library's `LDConfig.ldr`): for each
+  LDraw color number, its name, its color, its edge color and its finish, such as transparent or
   metallic, so a reader can draw the shapes without the LDraw library. Session's call: the shapes
-  name colours by LDraw number, and nothing else in the download says what those numbers look like.
+  name colors by LDraw number, and nothing else in the download says what those numbers look like.
 - **OUT-7** Connection-point files are kept apart from shapes and solid grids, in their own folder,
-  so the share-alike licence (LIC-2) covers only those files.
+  so the share-alike license (LIC-2) covers only those files.
 
 ### Tables
 
 - **TBL-1** The build writes a table from each Rebrickable part number in `parts.csv.gz` to the
-  LDraw file it is drawn with, and from each Rebrickable colour number in `colors.csv.gz` to an
-  LDraw colour number, from the rows of
+  LDraw file it is drawn with, and from each Rebrickable color number in `colors.csv.gz` to an
+  LDraw color number, from the rows of
   `part_mappings.csv.gz` and `color_mappings.csv.gz` whose `ext_system` is `LD` (both files have an
   `is_export_id` column, checked on 2026-12-14). Where a number has more than one such row, the one
   marked `is_export_id` is used; with none or several marked, the first of them in the file. A
-  Rebrickable colour with no `LD` row is listed with no LDraw colour. A part is never matched by
+  Rebrickable color with no `LD` row is listed with no LDraw color. A part is never matched by
   an equal
   number when Rebrickable maps it: equal numbers name a different file for about 1.5% of pieces in
   real sets. A part with no `LD` row is matched to the LDraw file of the same name if one is
@@ -276,9 +276,9 @@ spec turns those spikes into a tool that can be kept.
   plain part.
 - **TBL-3** A Rebrickable part that reaches no published shape is listed in the table with no file,
   so a reader can tell "not mapped" from "not looked up".
-- **TBL-4** The build writes a renames table from every redirect, alias and physical-colour file
+- **TBL-4** The build writes a renames table from every redirect, alias and physical-color file
   (CNV-2) in the library: the old name, which kind it is, the current name it leads to (following
-  chains to the end), its position and rotation, and for physical-colour files the colour, so a
+  chains to the end), its position and rotation, and for physical-color files the color, so a
   saved design or a Rebrickable mapping that names such a file opens on the part it stands for, in
   the same place. A chain that comes back on itself is cut, its names are left out of the table and
   listed in the run report. TBL-1 resolves its entries through this table. Session's call.
@@ -296,9 +296,9 @@ spec turns those spikes into a tool that can be kept.
   parts, 38 MB for the assemblies), and the solid grids about 16 MB as stored (2.1 KB a part), so
   the archive should be roughly 100 to 150 MB, well under GitHub's 2 GB limit per asset.
   The largest grid may be several MB; the run report lists the ten largest files.
-- **PKG-2** Inside the archive: the index (OUT-1), the colour table (OUT-6), the Rebrickable table
+- **PKG-2** Inside the archive: the index (OUT-1), the color table (OUT-6), the Rebrickable table
   (TBL-1), the renames table (TBL-4), the change list (PKG-4), the credits (LIC-3), a folder of
-  licence texts, a readme saying what is where and which licence covers each folder, and one folder
+  license texts, a readme saying what is where and which license covers each folder, and one folder
   each for shapes, connection points and solid grids, each part's file named by its name in the
   index. The run report (RUN-3) is attached to the release beside the archive, not inside it.
 - **PKG-3** Release versions are `MAJOR.MINOR.PATCH`. MAJOR is the format version (OUT-1). MINOR
@@ -355,7 +355,7 @@ spec turns those spikes into a tool that can be kept.
   the check weakening.
 - **CHK-3** Every mesh is non-empty, has finite coordinates, and has every index in range.
 - **CHK-4** Connection points lie on their parts: each point is inside the part's bounding box grown
-  by 1 LDU, and within 8 LDU of the part's surface (a point at a Technic hole's centre is about 6
+  by 1 LDU, and within 8 LDU of the part's surface (a point at a Technic hole's center is about 6
   LDU
   from the hole's wall). A point that fails is reported, not withheld, since a correct point can sit
   further from the surface (on a wheel's axis); the run report lists every failing point, and up to
@@ -460,27 +460,27 @@ spec turns those spikes into a tool that can be kept.
   runner early in the build-out. The spike peaked at 12 GB because each thread kept its own cache of
   resolved files. Speed is not an absolute target, and is never bought with worse output.
 
-### Licences and credits
+### Licenses and credits
 
 - **LIC-1** The converter's code is MIT-licensed, with a `LICENSE` file at the repository's root.
-- **LIC-2** The data keeps its sources' licences: shapes, solid grids and the colour table are
-  under the licences of the LDraw files they come from (CC BY 4.0, or CC BY 2.0 where a file says
+- **LIC-2** The data keeps its sources' licenses: shapes, solid grids and the color table are
+  under the licenses of the LDraw files they come from (CC BY 4.0, or CC BY 2.0 where a file says
   so); connection-point files are under CC BY-SA 4.0, as the Shadow Library is; the Rebrickable
   table carries a statement that its data is sourced from Rebrickable, as Rebrickable's terms
   (section 5.1) ask. Rebrickable's terms are at https://rebrickable.com/terms/, as read on
   2026-12-14; the section numbers in this spec are from that reading.
 - **LIC-2a** A part's authors are the authors of every LDraw file its resolution reaches, the part
-  file, its subparts and its primitives, read from each file's header. A part's licences are every
-  licence those files carry; a shape that uses files under CC BY 2.0 and CC BY 4.0 is offered under
+  file, its subparts and its primitives, read from each file's header. A part's licenses are every
+  license those files carry; a shape that uses files under CC BY 2.0 and CC BY 4.0 is offered under
   both, each with its attribution. The index (OUT-2) and the GLB's copyright field (OUT-3) both use
   this definition.
-- **LIC-3** The credits file names each source with its version, link and licence, says which
-  folder each licence covers, and lists every author of every LDraw file used, read from the files'
+- **LIC-3** The credits file names each source with its version, link and license, says which
+  folder each license covers, and lists every author of every LDraw file used, read from the files'
   headers. Rebrickable's name is never used as a name of this repository, a release, or a file or
   folder in a release, since it is a trademark (its terms, section 6.1); its download addresses and
   the source statements name it only to say where data came from.
 - **LIC-4** The credits file says that LEGO is a trademark of the LEGO Group, which does not
-  sponsor, authorise or endorse this data. Session's call.
+  sponsor, authorize or endorse this data. Session's call.
 
 ## Alternatives considered
 
@@ -532,7 +532,7 @@ spec turns those spikes into a tool that can be kept.
 
 - **Memory on the hosted runner.** The spike peaked at 12 GB with a cache per thread. Handled by
   measuring on the runner early (RUN-7); how memory is brought down is the builder's.
-- **Rebrickable's terms grant no formal licence.** Section 5.1 allows the data "for any purpose,
+- **Rebrickable's terms grant no formal license.** Section 5.1 allows the data "for any purpose,
   including commercial, no licensing/payments required", and asks for a source statement. This is
   the session's reading, not legal advice. If the terms change, the table can be dropped from a
   release without touching the shapes; equal-number matching is the fallback at 94.33%.
@@ -557,7 +557,7 @@ spec turns those spikes into a tool that can be kept.
 - **Solid grids that are wrong without failing.** A gap in a surface or a thin part can leave a grid
   empty or hollow. OUT-5a withholds empty grids and lists suspect ones; the grid overlay on the
   review page shows them.
-- **False overlaps in the solid grids.** The overlap spike found 0.85% of neighbouring pairs overlap
+- **False overlaps in the solid grids.** The overlap spike found 0.85% of neighboring pairs overlap
   in real models, many of them real mistakes in the models, odd angles, or soft parts. CHK-6 and
   CHK-7 stop a build that makes it worse. Deciding which overlaps to warn about is the
   application's.
@@ -574,7 +574,7 @@ spec turns those spikes into a tool that can be kept.
   every asset is ready, stays a draft until the owner publishes, is never edited after, uses
   immutable releases where offered, and has a checksum a reader checks (RUN-5, PKG-1).
 - **Share-alike reaching further than the connection data.** Connection-point files are kept in
-  their own folder (OUT-7), and the credits say which licence covers which folder (LIC-3).
+  their own folder (OUT-7), and the credits say which license covers which folder (LIC-3).
 
 ## Left to the builder
 

@@ -43,10 +43,19 @@ lint gate until it fixes them in that same pull request.
 
 ### Spelling
 
-cspell checks every file Git does not ignore, in American English. `cspell.json` flags British spellings and
-gives the American one. A word cspell does not know is corrected, or, when it is a real name or term, added to
-`.cspell/brick-part-data.txt`, one word a line in alphabetical order. The converter's approved design spec,
-which an approval keeps as it was written, is the one file skipped.
+cspell checks every file Git does not ignore, in American English. Its rules come from
+[`@dabay6/commit-config`](https://github.com/dabay6/commit-config), the package every dabay6 repository shares,
+with a list of British spellings to refuse and the American one to use for each. `cspell.json` adds only what
+belongs to this repository.
+
+- A word cspell does not know is corrected, or, when it is a real name or term, added to
+  `.cspell/brick-part-data.txt`, one word a line in alphabetical order.
+- A word on the British list is respelled; the word list cannot allow it. A real name that cannot change goes
+  in `ignoreWords` in `cspell.json`, its plural and possessive as entries of their own.
+- An update of the package can refuse text that passed before. Fix the text in the update's own pull request.
+- When the check comes to refuse a word in an approved spec whose work is merged, correct the spelling alone, in
+  an ordinary commit, and change nothing else in it. A spec whose work is still open needs the owner's
+  correction instead.
 
 ### The review page's viewer
 
