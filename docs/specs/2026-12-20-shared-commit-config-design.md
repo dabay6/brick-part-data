@@ -1,6 +1,6 @@
 # Commit message and spelling rules from the shared package
 
-<!-- cspell:words octree unreviewed -->
+<!-- cspell:words octree unreviewed yakshaver -->
 
 **Status:** draft.
 
@@ -22,7 +22,7 @@ needed from it is in this spec. "The work-items rule" is `.claude/rules/yak/work
 
 - a configuration for **commitlint**, the tool that checks commit messages;
 - settings for **cspell**, the spell checker, with a list of British spellings and the American
-  spelling to use for each;
+  spelling to use for each. They apply to commit messages as well as to files;
 - `dabay6-commit-check`, a command that checks every commit of a pull request in CI.
 
 This repository does not use it. Its commit messages are checked by nothing, and `cspell.json` carries
@@ -40,8 +40,11 @@ rules." So this work replaces where the rules come from, and leaves the rest of 
 - Commit messages follow the package's rules, checked when a commit is made and again on every pull
   request.
 - The British spellings refused here are the package's list, with no copy in this repository.
-- No file under `docs/` is left out of the spelling check. Five plans keep the blocks they mark with
-  `cspell:disable`, which quote word lists and LDraw's own text.
+- No file under `docs/` is skipped by the spelling check. Five plans turn it off for part of their
+  text, with cspell's comment for that, to quote word lists and the descriptions of LDraw, the open
+  library of brick shapes the part data is made from. In two of them the part is longer than meant,
+  because a sentence naming the comment has the same effect as the comment. All five stay as they are:
+  checked in full, those two show no British spelling, only LDraw's names.
 
 **Non-goals** (the session's call, shown to the owner, except where marked):
 
@@ -69,7 +72,12 @@ rules." So this work replaces where the rules come from, and leaves the rest of 
   that installs git hooks from files in the repository. The package is at 1.2.0 or later. The file's
   `description`, which lists what its tools are for, gains the commit message check.
 - **MSG-2** `commitlint.config.mjs` at the root extends `@dabay6/commit-config` and sets no rule of its
-  own.
+  own. The package also checks the spelling of each message, with its British list and with this
+  repository's `cspell.json` on top. So a word allowed there, in `.cspell/brick-part-data.txt` or in
+  `ignoreWords`, is allowed in messages too.
+- **MSG-2a** The package leaves some commits unchecked, and this work changes none of that: merge
+  commits, those git names `fixup!`, `squash!`, `amend!` or `Revert "…"`, and Dependabot's. A commit made
+  with `--no-verify`, or on GitHub's website, gets past the hook and is checked by CI.
 - **MSG-3** A git `commit-msg` hook, `.husky/commit-msg`, checks each message as it is written and
   refuses the commit when a rule is broken. It is the hook the package's README gives under "The hook".
   `package.json` gains the script `"prepare": "husky"`, which `npm ci` runs, and which makes git use the
@@ -108,7 +116,7 @@ rules." So this work replaces where the rules come from, and leaves the rest of 
 - **SPELL-2** These stay as they are: the `npm run spell` command, its step in CI, the word list
   `.cspell/brick-part-data.txt`, the two exceptions for LDraw's own keywords (`ignoreRegExpList`), and
   every skipped path but the one in SPELL-3.
-- **SPELL-3** `docs/specs/2026-12-14-part-data-converter-design.md`, the only document skipped today, is
+- **SPELL-3** `docs/specs/2026-12-14-part-data-converter-design.md` (the converter spec), the only document skipped today, is
   taken off `ignorePaths`. (Owner's decision.)
 - **SPELL-4** The British spellings in three approved specs are changed to the American ones the
   package names, and nothing else in those files changes except the line in SPELL-5. The owner decided
@@ -122,7 +130,7 @@ rules." So this work replaces where the rules come from, and leaves the rest of 
   | `2026-12-17-names-that-reach-a-shape-design.md` | 11 |
   | `2026-12-18-joint-stops-design.md` | 1 |
 
-- **SPELL-5** Line 3 of the names spec, a `cspell:words` comment allowing two British spellings, is
+- **SPELL-5** Line 3 of `2026-12-17-names-that-reach-a-shape-design.md`, a `cspell:words` comment allowing two British spellings, is
   removed. It has no effect on words the package's list refuses.
 - **SPELL-6** `octree` and `unreviewed`, two words in the converter spec that cspell does not know, are
   added to `.cspell/brick-part-data.txt`. (The session's call.)
@@ -136,7 +144,8 @@ rules." So this work replaces where the rules come from, and leaves the rest of 
 - **DOC-1** A new section on commit messages says:
   - the form `type(scope): subject`, with a link to the package's README for the full rules, not a
     copy of them;
-  - that the hook checks each message as it is written, and CI checks every commit of a pull request;
+  - that the hook checks each message as it is written, and CI checks every commit of a pull request,
+    its spelling included; a real name cspell does not know goes in the word list, as for files;
   - that the hook exists only where `npm ci` has run, so it is run once in every clone and every
     worktree before the first commit. Without it git finds no hook and accepts any message, and the
     mistake shows only in CI;
@@ -163,7 +172,8 @@ rules." So this work replaces where the rules come from, and leaves the rest of 
   `flagWords`, that every development dependency in `package.json` is pinned to one exact version (today
   only cspell's pin is checked), and that `ci.yml` has a job running `dabay6-commit-check`. These go
   beside the like tests in `tests/settings.rs` and `tests/workflows.rs`. (The session's call.)
-- **CHK-4** The live check, what a person does to see the change working. In a checkout where `npm ci` has run, a commit with the message
+- **CHK-4** The live check, what a person does to see the change working. In a checkout where `npm ci`
+  has run, a commit with the message
   `Bad Message` is refused, naming the rules it broke, and one with a good message is made. On this
   work's own pull request, the "Commit messages" job runs and passes, so every commit on its branch
   follows the rules, the ones made before the hook existed included.
