@@ -27,7 +27,9 @@ All four published releases, 1.0.0, 1.0.1, 2.0.0 and 2.0.1, say `dirty: true`, a
 "Build a release" workflow (`.github/workflows/build.yml`) downloads the sources into `sources-release/` and the
 release before into `previous/`, both inside the checkout and neither ignored by git, and only then compiles the
 converter. (For 1.0.0 there was no release before, so only `sources-release/` was there.) The part data is not
-affected, but the flag says the opposite of the truth on every release, so it is of no use to anyone.
+affected, and neither was the converter's code: `build.yml` at each release's commit starts from a fresh
+checkout of it, and before compiling adds only those downloads and the Node tools' files, which git ignores. So
+the flag says the opposite of the truth on every release, so it is of no use to anyone.
 
 ## Goals, non-goals and anti-goals
 
@@ -54,8 +56,8 @@ affected, but the flag says the opposite of the truth on every release, so it is
 ### The workflow
 
 - **CLN-1** In the `build` job of `build.yml`, the step that compiles the converter ("Build the converter") moves
-  up to come right after "Check the version and find the release before", with only the check of CLN-2 between them. It then
-  runs before both steps that download releases ("Fetch the sources" and "Fetch the release before") and before
+  up to come right after "Check the version and find the release before", with only the check of CLN-2 between
+  them. It then runs before both steps that download releases ("Fetch the sources" and "Fetch the release before") and before
   "Bundle the review page's viewer". That step makes the script that draws the parts in `review.html`, the page
   the owner looks over before publishing; the converter reads it only when it builds a release, not when it is
   compiled. A refused version still stops the run at once. The other steps keep their order, and what each step
@@ -140,8 +142,9 @@ workflow cannot be tried on GitHub before it is merged.
 - **GitHub refuses the edit of a locked release's notes.** Its documentation says that the title and notes of an
   immutable release can still be edited
   (<https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases>); it has not been
-  tried here. The first edit, on `v1.0.0`, shows it. If it is refused, the other three are not tried and the
-  owner decides what to do instead.
+  tried here. The first edit, on `v1.0.0`, shows it. If it is refused, the other three are not tried, the
+  sentence about notes in CLN-7 is left out, and the owner decides, before validating, whether to do anything
+  instead.
 - **The existing notes are lost in an edit,** as `gh release edit` replaces them whole. Each release's notes are
   read and saved first, the paragraph is added to that text, and the result is compared with it afterwards.
 
