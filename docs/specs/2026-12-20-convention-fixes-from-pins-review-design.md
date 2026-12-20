@@ -110,8 +110,9 @@ Left as they are, the next review of these files raises them again, and the copi
   - `only_folder`: gives the one folder; fails, with the message it gives today, for an empty folder, for two
     folders, and for a single file. Nothing tests these failures today.
   - `release_version`: accepts the first version, `<format version>.0.0`, with no release before; with one
-    before, accepts the next PATCH when the pins are the same and the next MINOR when they differ; and fails
-    when the release before has a version that does not read. The version rules themselves ("Releasing" in
+    before, accepts the next PATCH when the pins are the same and the next MINOR when they differ; fails for a
+    version that does not follow the one before, which shows that the rules are applied; and fails when the
+    release before has a version that does not read. The version rules themselves ("Releasing" in
     `CONTRIBUTING.md`, and PKG-3 in `docs/specs/2026-12-14-part-data-converter-design.md`) are already tested in
     `tests/version.rs` and are not tested again here.
 
@@ -122,13 +123,16 @@ Left as they are, the next review of these files raises them again, and the copi
   drawn by the viewer as it is now, by the builder before the work is handed over and by the owner before
   validating it. (The session's call.)
   - Before: `review.html` of the published release `v2.0.1`, fetched with `gh release download`. The viewer in
-    it is, byte for byte, what `npm run viewer` makes today, and it holds 236 parts and 24 joints.
+    it is, byte for byte, what `npm run viewer` makes today, and it holds 236 parts and 24 joints (both checked
+    on 2026-12-20, at commit 7e8f5c2).
   - After: a copy of that file with its viewer, the text of the page's last `<script>` element, replaced by the
     new `target/review/viewer.js`. This is done once, by hand or with a throwaway script, and nothing of it is
     committed.
   - Opened side by side in a browser, the two pages look the same for a part with its connection points and its
     grid shown, and for a hinge and a ball joint at each of their stops, and the new one gives no error in the
     browser's console.
+  - If the new `viewer.js` is byte for byte the old one, that alone shows the page is unchanged, and there is
+    nothing to compare in a browser.
 
 ## Alternatives considered
 
