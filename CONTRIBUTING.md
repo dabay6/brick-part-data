@@ -90,6 +90,11 @@ format version is `<format>.0.0`, and this format's is `2.0.0`. The workflow ref
 release, and makes nothing while a draft data release is waiting. One build runs at a time; one more may
 wait, and starting a third replaces the one waiting.
 
+The workflow compiles the converter before it downloads anything, and stops first if its checkout holds
+anything that is not committed. The release's index would otherwise say that it was built from uncommitted
+changes (`dirty: true`), and a published index can't be put right. The run lists the files; the fix is a change
+to the workflow, so that nothing writes them before the compile.
+
 The build only reads the repository. When it passes, its second job, the only one that can write, makes a
 draft release `v<version>` holding four files: `part-data-<version>.zip`, `SHA256SUMS`, `run-report.json` and
 `review.html`. A build that fails makes no release; its files are kept with the run for seven days.
@@ -103,6 +108,7 @@ To publish a draft:
 2. Read `run-report.json`: the parts that failed an output, the checks set against the release before, the
    joints whose stops moved, the ball joints under `uneven` and `small`, and the run's peak memory.
 3. Publish the draft, or delete it. A published release is never edited: no file is replaced and no tag moved.
+   Only its notes may be corrected, when they or its files say something wrong.
 
 The repository has release immutability turned on in its settings (General, Releases), so GitHub refuses any
 change to a published release's files or tag. A release can still be deleted, as the sources workflow does to

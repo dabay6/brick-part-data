@@ -49,6 +49,16 @@ jobs:
           [[ -z "$latest" || "$latest" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "the latest release, $latest, is not a data release"; exit 1; }
           echo "tag=$latest" >> "$GITHUB_OUTPUT"
 
+      # The index says whether the converter was compiled with uncommitted changes, new files included
+      # (OUT-1a), so nothing may be written into the checkout before the compile (CLN-2).
+      - name: Check that the checkout is clean
+        run: |
+          changes="$(git status --porcelain)"
+          [[ -z "$changes" ]] || { echo "with these files in the checkout, the release would be recorded as built from uncommitted changes; change the workflow so that nothing writes them before the converter is compiled, as running it again will not help:"; echo "$changes"; exit 1; }
+
+      - name: Build the converter
+        run: cargo build --release --locked
+
       - name: Fetch the sources
         env:
           GH_TOKEN: ${{ github.token }}
@@ -78,9 +88,6 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npm run viewer
-
-      - name: Build the converter
-        run: cargo build --release --locked
 
       - name: Build the release
         env:
