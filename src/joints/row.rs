@@ -10,7 +10,7 @@ pub const SAME_PLACE: f64 = 1.0;
 /// than a degree.
 const SAME_LINE: f64 = 1e-4;
 /// How far two lengths may differ, in LDU, and still be the same.
-const SAME_LENGTH: f64 = 1e-6;
+pub(crate) const SAME_LENGTH: f64 = 1e-6;
 /// The group of the finger points of locking hinges, whose fingers carry teeth (STP-7).
 const LOCKING: &str = "lckhng";
 /// How deep the halves of a hinge may go into each other and not count as meeting, in LDU. The owner's
@@ -213,7 +213,7 @@ pub(crate) fn cross(a: &Point, b: &Point) -> Point {
 }
 
 /// The vector at length 1, unless it has none.
-fn unit(vector: Point) -> Option<Point> {
+pub(crate) fn unit(vector: Point) -> Option<Point> {
     let length = dot(&vector, &vector).sqrt();
     (length > SAME_LENGTH).then(|| vector.map(|value| value / length))
 }

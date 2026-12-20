@@ -69,6 +69,8 @@ fn point(kind: &str, position: [f64; 3], values: &[(&str, &str)]) -> Written {
             .map(|(name, value)| ((*name).to_owned(), (*value).to_owned()))
             .collect(),
         added: false,
+        out: None,
+        up: None,
     }
 }
 

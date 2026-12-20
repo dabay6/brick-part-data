@@ -1,7 +1,9 @@
-//! Which finger points of two parts make a hinge joint (JNT-1, JNT-4, JNT-5).
+//! Which finger points of two parts make a hinge joint, and which ball points a ball joint (JNT-1, JNT-2,
+//! JNT-4, JNT-5).
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::joints::ball::BallPoint;
 use crate::joints::row::{Row, SAME_PLACE, distance};
 
 /// A hinge joint two parts can make: the rows that pair, by part and by the row's place in that part's
@@ -104,6 +106,50 @@ pub fn pairs(parts: &BTreeMap<String, Vec<Row>>) -> Vec<Pair> {
                         gap,
                     }));
                 }
+            }
+        }
+    }
+    found.sort();
+    found
+}
+
+/// A ball joint two parts can make: the points that pair, by part and by the point's place in that part's
+/// list.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct BallPair {
+    /// The half with the ball.
+    pub ball: (String, usize),
+    /// The half with the socket.
+    pub socket: (String, usize),
+}
+
+/// Every ball joint two of `parts` can make, sorted (JNT-2); each part is given with its ball points. A part
+/// can join another of its own kind.
+#[must_use]
+pub fn ball_pairs(parts: &BTreeMap<String, Vec<BallPoint>>) -> Vec<BallPair> {
+    let mut open: Vec<(&String, usize, &BallPoint)> = Vec::new();
+    for (part, points) in parts {
+        for (at, point) in points.iter().enumerate() {
+            // One that repeats a point before it counts as that point (JNT-5), and one whose other half is
+            // there already is joined (JNT-4).
+            let same = |other: &BallPoint| point.mates(other) && point.meets(other);
+            let repeats = points[..at]
+                .iter()
+                .any(|other| other.is_ball == point.is_ball && same(other));
+            let joined = points.iter().any(|other| other.is_ball != point.is_ball && same(other));
+            if !repeats && !joined {
+                open.push((part, at, point));
+            }
+        }
+    }
+    let mut found = Vec::new();
+    for (ball_part, ball_at, ball) in open.iter().filter(|(_, _, point)| point.is_ball) {
+        for (socket_part, socket_at, socket) in open.iter().filter(|(_, _, point)| !point.is_ball) {
+            if ball.mates(socket) {
+                found.push(BallPair {
+                    ball: ((*ball_part).clone(), *ball_at),
+                    socket: ((*socket_part).clone(), *socket_at),
+                });
             }
         }
     }

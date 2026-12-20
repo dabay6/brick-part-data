@@ -41,7 +41,8 @@ its file's checksums, the points that are not on its shape, and whether LDraw ch
 the Shadow Library was made, or why it has no points. The command also adds the points in `by-hand/`,
 which the Shadow Library lacks, or those in the folder `--by-hand` names. Each is marked `added` in its
 part's file, and `<folder>/connections.json` says which parts were given them, and which entries are
-stale, lost or no longer needed (see `by-hand/README.md`).
+stale, lost or no longer needed (see `by-hand/README.md`). A ball, or a socket for one, that turns freely also
+gets the way its stem leaves it, or it opens, as `out`, worked out from the part's shape.
 
 From an unpacked LDraw library, all parts, or one:
 

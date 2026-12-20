@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::connections::by_hand::Report;
 use crate::connections::check::{OffPart, off_part};
+use crate::connections::direction::point_out;
 use crate::connections::inherit::{Connection, Inheritance};
 use crate::ldraw::file::Header;
 use crate::ldraw::library::{Library, part_name};
@@ -75,6 +76,13 @@ pub struct Written {
     /// (PNT-3).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub added: bool,
+    /// For a ball or a socket that turns freely, the way the ball's stem leaves it or the socket opens, of
+    /// length 1, in the part's coordinates; none when its shape gives no single way (JNT-3).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub out: Option<[f64; 3]>,
+    /// With `out`, the part's up made square to it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub up: Option<[f64; 3]>,
 }
 
 impl Written {
@@ -84,9 +92,11 @@ impl Written {
         Self {
             kind: point.kind.clone(),
             position: point.position.map(|value| round(value, 64.0)),
-            orientation: point.orientation.map(|value| round(value, 1e6)),
+            orientation: point.orientation.map(round_direction),
             values: point.values.clone(),
             added: point.added,
+            out: None,
+            up: None,
         }
     }
 
@@ -99,6 +109,11 @@ impl Written {
     pub fn canonical(&self) -> String {
         serde_json::to_string(self).expect("a point's fields are numbers and strings, which always write")
     }
+}
+
+/// An entry of a direction, rounded as the files hold it.
+pub(crate) fn round_direction(value: f64) -> f64 {
+    round(value, 1e6)
 }
 
 /// A value to the nearest `1 / per`, with no negative zero.
@@ -185,11 +200,12 @@ fn convert_part(
     };
     let made = (|| -> Result<Option<(String, Connections)>> {
         let gathered = inheritance.points(key)?;
-        let points = unique(&gathered);
+        let mut points = unique(&gathered);
         if points.is_empty() {
             return Ok(None);
         }
         let triangles = resolver.resolve(key)?;
+        point_out(&mut points, &triangles.triangles);
         let mut text = serde_json::to_string_pretty(&serde_json::json!({ "points": points }))?;
         text.push('\n');
         let connections = Connections {

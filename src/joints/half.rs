@@ -262,7 +262,7 @@ fn shallow(allowance: f64) -> Vec<[i64; 3]> {
 }
 
 /// Calls `f` with every cube from `low` to `high`, x fastest, then y, then z.
-fn each(low: [i64; 3], high: [i64; 3], mut f: impl FnMut([i64; 3])) {
+pub(crate) fn each(low: [i64; 3], high: [i64; 3], mut f: impl FnMut([i64; 3])) {
     for z in low[2]..=high[2] {
         for y in low[1]..=high[1] {
             for x in low[0]..=high[0] {
