@@ -1,5 +1,6 @@
 //! CHK-9, CHK-13 and CHK-15: the review sample holds every part on the reference lists and with a
-//! stale reference, 60 parts at random, up to 40 whose shape changed, up to 20 of each of the run
+//! stale reference, every one given new points by hand or whose points by hand are stale, 60 parts
+//! at random, up to 40 whose shape changed, up to 20 of each of the run
 //! report's lists and up to 10 converted by each of KND-1's items, picked the same way again for the
 //! same version.
 
@@ -24,6 +25,8 @@ fn many() -> Candidates {
         references: names("r", 3),
         changed: names("c", 100),
         stale: names("t", 30),
+        by_hand: names("h", 30),
+        by_hand_stale: names("k", 30),
         suspect: names("g", 50),
         off_part: names("o", 50),
         updated: names("u", 50),
@@ -42,6 +45,8 @@ fn takes_every_reference_and_stale_part_and_at_most_its_share_of_the_rest() {
     let sample = pick("1.2.0", &many());
     assert_eq!(with(&sample, why::REFERENCE), names("r", 3));
     assert_eq!(with(&sample, why::STALE).len(), 30);
+    assert_eq!(with(&sample, why::BY_HAND).len(), 30);
+    assert_eq!(with(&sample, why::BY_HAND_STALE).len(), 30);
     assert_eq!(with(&sample, why::RANDOM).len(), RANDOM);
     assert_eq!(with(&sample, why::CHANGED).len(), CHANGED);
     for reason in [why::SUSPECT, why::OFF_PART, why::UPDATED, why::PRINT] {
@@ -56,7 +61,7 @@ fn takes_every_reference_and_stale_part_and_at_most_its_share_of_the_rest() {
         assert_eq!(picked.len(), CONVERTED, "{reason}");
         assert!(picked.iter().all(|name| name.starts_with(prefix)), "{picked:?}");
     }
-    assert_eq!(sample.len(), 3 + 30 + RANDOM + CHANGED + 4 * LISTED + 3 * CONVERTED);
+    assert_eq!(sample.len(), 3 + 3 * 30 + RANDOM + CHANGED + 4 * LISTED + 3 * CONVERTED);
 }
 
 #[test]

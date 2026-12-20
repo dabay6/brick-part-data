@@ -129,7 +129,8 @@ pub fn credits(pins: &Pins, authors: &Credits) -> String {
     let _ = writeln!(
         text,
         "- The LDCad Shadow Library, https://github.com/RolandMelkert/LDCadShadowLibrary, commit {} of \
-         {}, under CC BY-SA 4.0 (`licenses/CC-BY-SA-4.0.md`). This license covers `connections/` only.",
+         {}, under CC BY-SA 4.0 (`licenses/CC-BY-SA-4.0.md`). This license covers `connections/` only, the \
+         points brick-part-data placed there by hand included.",
         pins.shadow.commit, pins.shadow.date
     );
     let _ = writeln!(
@@ -213,7 +214,9 @@ cache them by the release's `version`.
   why it lacks any.
 - `shapes/<part>.glb`: each part's shape, a GLB that uses `EXT_meshopt_compression` and
   `KHR_mesh_quantization`.
-- `connections/<part>.json`: each part's connection points, in the part's coordinates.
+- `connections/<part>.json`: each part's connection points, in the part's coordinates. A point with
+  `added` set to `true` was placed by hand by brick-part-data, where the LDCad Shadow Library has none;
+  every other point is the Shadow Library's.
 - `grids/<part>.grid`: each part's solid grid of 1 LDU cubes: the center of its first cube as three
   little-endian 32-bit integers, its size in cubes as three little-endian 32-bit unsigned integers,
   then one bit a cube, from the lowest bit of each byte, x fastest, then y, then z.
@@ -239,7 +242,7 @@ trip, not that the grid is right: a hollow grid with thick enough walls passes i
 - `shapes/`, `grids/`, `colors.json`, `renames.json`, `lookup.json`, `changes.json` and
   `index.json`: CC BY 4.0, or CC BY 2.0, or both, as the LDraw files they come from are;
   `index.json` gives each part's.
-- `connections/`: CC BY-SA 4.0, as the LDCad Shadow Library is.
+- `connections/`: CC BY-SA 4.0, as the LDCad Shadow Library is, the points placed by hand included.
 - `catalog.json`: data sourced from Rebrickable, under its terms.
 "
     )

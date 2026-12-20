@@ -206,6 +206,67 @@ fn corrects_or_drops_points_through_a_mirrored_reference() {
 }
 
 #[test]
+fn keeps_a_mirrored_finger_point_that_gives_no_mirror_value() {
+    let dir = tempfile::tempdir().unwrap();
+    let part = "0 Part\n1 16 0 0 0 -1 0 0 0 1 0 0 0 1 sub.dat\n";
+    let (library, shadow) = libraries(
+        dir.path(),
+        &[("parts/part.dat", part), ("parts/sub.dat", "0 Sub\n")],
+        &[(
+            "parts/sub.dat",
+            "0 !LDCAD SNAP_FGR [seq=4 8] [pos=4 0 0]\n\
+             0 !LDCAD SNAP_FGR [seq=4 8] [pos=5 0 0] [mirror=none]\n",
+        )],
+    );
+    let points = Inheritance::new(&library, &shadow).points("part.dat").unwrap();
+    assert_eq!(positions(&points), [[-4.0, 0.0, 0.0]]);
+    // Its x axis is flipped back, and its y axis, which its widths run along, stays.
+    assert_eq!(points[0].orientation, [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]);
+    assert_eq!(points[0].values["seq"], "4 8");
+}
+
+#[test]
+fn leaves_out_a_mirrored_finger_point_that_repeats_another() {
+    let dir = tempfile::tempdir().unwrap();
+    let mirrored = "0 Part\n1 16 0 0 0 -1 0 0 0 1 0 0 0 1 sub.dat\n";
+    let assembly = format!("0 Assembly\n1 16 0 0 0 {IDENTITY} plain.dat\n1 16 0 0 0 {IDENTITY} other.dat\n");
+    let (library, shadow) = libraries(
+        dir.path(),
+        &[
+            ("parts/sub.dat", "0 Sub\n"),
+            ("parts/other.dat", "0 Other\n"),
+            ("parts/plain.dat", mirrored),
+            ("parts/near.dat", mirrored),
+            ("parts/far.dat", mirrored),
+            ("parts/across.dat", mirrored),
+            ("parts/assembly.dat", &assembly),
+        ],
+        &[
+            ("parts/sub.dat", "0 !LDCAD SNAP_FGR [pos=10 0 0]\n"),
+            // Upside down, so its y axis is along the same line the other way.
+            (
+                "parts/near.dat",
+                "0 !LDCAD SNAP_FGR [pos=-10 2 0] [ori=1 0 0 0 -1 0 0 0 -1]\n",
+            ),
+            ("parts/far.dat", "0 !LDCAD SNAP_FGR [pos=-10 2.5 0]\n"),
+            (
+                "parts/across.dat",
+                "0 !LDCAD SNAP_FGR [pos=-10 0 0] [ori=0 -1 0 1 0 0 0 0 1]\n",
+            ),
+            ("parts/other.dat", "0 !LDCAD SNAP_FGR [pos=-10 1 0]\n"),
+        ],
+    );
+    let inheritance = Inheritance::new(&library, &shadow);
+    let of = |key: &str| positions(&inheritance.points(key).unwrap());
+    assert_eq!(of("plain.dat"), [[-10.0, 0.0, 0.0]]);
+    assert_eq!(of("near.dat"), [[-10.0, 2.0, 0.0]]);
+    assert_eq!(of("far.dat"), [[-10.0, 0.0, 0.0], [-10.0, 2.5, 0.0]]);
+    assert_eq!(of("across.dat"), [[-10.0, 0.0, 0.0], [-10.0, 0.0, 0.0]]);
+    // Mirrored inside one part, it still gives way to another part's in an assembly.
+    assert_eq!(of("assembly.dat"), [[-10.0, 1.0, 0.0]]);
+}
+
+#[test]
 fn keeps_points_through_a_scaled_reference_only_as_their_scale_allows() {
     let dir = tempfile::tempdir().unwrap();
     let part = "0 Part\n\

@@ -1,0 +1,247 @@
+{
+  "parts": [
+    {
+      "part": "100943",
+      "note": "Each at the center of the sphere its shape draws.",
+      "points": [
+        {"type": "gen", "position": [0.0, -40.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 8", "gender": "M", "match": "size", "mirror": "cor", "placement": "free"}},
+        {"type": "gen", "position": [0.0, 40.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 8", "gender": "M", "match": "size", "mirror": "cor", "placement": "free"}}
+      ]
+    },
+    {
+      "part": "2578a",
+      "note": "Midway between the two plates that grip the ball, on the line of their holes.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 8", "gender": "F", "match": "size", "mirror": "cor", "placement": "free"}}
+      ]
+    },
+    {
+      "part": "30395",
+      "note": "At the center of the sphere its shape draws.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 8", "gender": "M", "match": "size", "mirror": "cor", "placement": "free"}}
+      ]
+    },
+    {
+      "part": "32476",
+      "note": "At the center of the sphere its shape draws.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 12.7", "gender": "M", "group": "techBallJnt", "match": "size", "mirror": "cor", "placement": "free"}}
+      ]
+    },
+    {
+      "part": "3779",
+      "note": "Where a ball of radius 8 touches the back rib, the floor and both walls.",
+      "points": [
+        {"type": "gen", "position": [20.0, -12.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 8", "gender": "F", "match": "size", "mirror": "cor", "placement": "free"}}
+      ]
+    },
+    {
+      "part": "41668",
+      "note": "Where a ball fits its socket best, at the origin as the Shadow Library places that of 32475.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 12.7", "gender": "F", "group": "techBallJnt", "match": "size", "mirror": "cor", "placement": "free"}}
+      ]
+    },
+    {
+      "part": "44568",
+      "note": "On the fingers of clh6c.dat, as the Shadow Library places the one of 44567b.",
+      "points": [
+        {"type": "fgr", "position": [-20.0, 2.0, -20.0], "orientation": [0.0, -1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0], "values": {"genderofs": "M", "group": "lckHng", "mirror": "cor", "seq": "8"}},
+        {"type": "fgr", "position": [20.0, 2.0, -20.0], "orientation": [0.0, -1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0], "values": {"genderofs": "M", "group": "lckHng", "mirror": "cor", "seq": "8"}}
+      ]
+    },
+    {
+      "part": "47297",
+      "note": "Each at the center of the sphere its shape draws.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 12.7", "gender": "M", "group": "techBallJnt", "match": "size", "mirror": "cor", "placement": "free"}},
+        {"type": "gen", "position": [0.0, 0.0, 120.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 12.7", "gender": "M", "group": "techBallJnt", "match": "size", "mirror": "cor", "placement": "free"}}
+      ]
+    },
+    {
+      "part": "47972",
+      "note": "At the center of the sphere its shape draws.",
+      "points": [
+        {"type": "gen", "position": [-30.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 8", "gender": "M", "match": "size", "mirror": "cor", "placement": "free"}}
+      ]
+    },
+    {
+      "part": "50337",
+      "note": "On the fingers of clh10.dat, as the Shadow Library places those of 54672; their widths measured.",
+      "points": [
+        {"type": "fgr", "position": [-20.0, 2.0, 30.0], "orientation": [0.0, -1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0], "values": {"genderofs": "M", "group": "lckHng", "mirror": "cor", "seq": "4.5 8 4.5"}},
+        {"type": "fgr", "position": [20.0, 2.0, 30.0], "orientation": [0.0, -1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0], "values": {"genderofs": "M", "group": "lckHng", "mirror": "cor", "seq": "4.5 8 4.5"}}
+      ]
+    },
+    {
+      "part": "50922",
+      "note": "At the center of the sphere its shape draws.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 12.7", "gender": "M", "group": "techBallJnt", "match": "size", "mirror": "cor", "placement": "free"}}
+      ]
+    },
+    {
+      "part": "51482",
+      "note": "Both as the Shadow Library places those of 30396, the same hinge with 9 teeth instead of 7.",
+      "points": [
+        {"type": "fgr", "position": [0.0, 0.0, -20.0], "orientation": [0.0, -1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0], "values": {"genderofs": "M", "group": "lckHng", "mirror": "cor", "seq": "4.5 8 4.5"}},
+        {"type": "gen", "position": [0.0, 0.0, 10.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 8", "gender": "F", "match": "size", "mirror": "cor", "placement": "free"}}
+      ]
+    },
+    {
+      "part": "53923",
+      "note": "On the finger of clh15.dat, whose sides are 4 LDU from its middle.",
+      "points": [
+        {"type": "fgr", "position": [0.0, 0.0, -10.0], "orientation": [0.0, -1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0], "values": {"genderofs": "M", "group": "lckHng", "mirror": "cor", "seq": "8"}}
+      ]
+    },
+    {
+      "part": "60176",
+      "note": "Where a ball fits its socket best, the same fit as the Shadow Library gives 32174.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, -20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 12.7", "gender": "F", "group": "techBallJnt", "match": "size", "mirror": "cor", "placement": "free"}}
+      ]
+    },
+    {
+      "part": "61053",
+      "note": "Where a ball fits each socket best, the same fit as the Shadow Library gives 32174.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, -40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 12.7", "gender": "F", "group": "techBallJnt", "match": "size", "mirror": "cor", "placement": "free"}},
+        {"type": "gen", "position": [0.0, 0.0, 40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 12.7", "gender": "F", "group": "techBallJnt", "match": "size", "mirror": "cor", "placement": "free"}}
+      ]
+    },
+    {
+      "part": "61054",
+      "note": "Where a ball fits each socket best, the same fit as the Shadow Library gives 32174.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, -60.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 12.7", "gender": "F", "group": "techBallJnt", "match": "size", "mirror": "cor", "placement": "free"}},
+        {"type": "gen", "position": [0.0, 0.0, 60.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 12.7", "gender": "F", "group": "techBallJnt", "match": "size", "mirror": "cor", "placement": "free"}}
+      ]
+    },
+    {
+      "part": "62386",
+      "note": "Where a ball fits its socket best, at the origin as the Shadow Library places that of 32475.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 12.7", "gender": "F", "group": "techBallJnt", "match": "size", "mirror": "cor", "placement": "free"}}
+      ]
+    },
+    {
+      "part": "65132",
+      "note": "On the fingers of clh7.dat, 4 LDU out from it as on clh10.dat; their widths measured.",
+      "points": [
+        {"type": "fgr", "position": [-50.0, -80.0, 50.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"genderofs": "M", "group": "lckHng", "mirror": "cor", "seq": "4.5 8 4.5"}},
+        {"type": "fgr", "position": [-50.0, -40.0, 50.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"genderofs": "M", "group": "lckHng", "mirror": "cor", "seq": "4.5 8 4.5"}},
+        {"type": "fgr", "position": [50.0, -80.0, 50.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"genderofs": "M", "group": "lckHng", "mirror": "cor", "seq": "4.5 8 4.5"}},
+        {"type": "fgr", "position": [50.0, -40.0, 50.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"genderofs": "M", "group": "lckHng", "mirror": "cor", "seq": "4.5 8 4.5"}}
+      ]
+    },
+    {
+      "part": "65133",
+      "note": "On the fingers of clh6c.dat, as the Shadow Library places the one of 44567b.",
+      "points": [
+        {"type": "fgr", "position": [-20.0, 2.0, 50.0], "orientation": [0.0, -1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0], "values": {"genderofs": "M", "group": "lckHng", "mirror": "cor", "seq": "8"}},
+        {"type": "fgr", "position": [20.0, 2.0, 50.0], "orientation": [0.0, -1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0], "values": {"genderofs": "M", "group": "lckHng", "mirror": "cor", "seq": "8"}}
+      ]
+    },
+    {
+      "part": "67695",
+      "note": "Where a ball fits its socket best, the same fit as the Shadow Library gives 32174.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, -20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 12.7", "gender": "F", "group": "techBallJnt", "match": "size", "mirror": "cor", "placement": "free"}}
+      ]
+    },
+    {
+      "part": "67696",
+      "note": "Where a ball fits its socket best, as the Shadow Library places that of 62712.",
+      "points": [
+        {"type": "gen", "position": [40.0, 10.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 12.7", "gender": "F", "group": "techBallJnt", "match": "size", "mirror": "cor", "placement": "free"}}
+      ]
+    },
+    {
+      "part": "90605",
+      "note": "The balls at the centers of the spheres its shape draws; the socket where a ball fits best, as the Shadow Library places that of 90617.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, -80.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 12.7", "gender": "M", "group": "techBallJnt", "match": "size", "mirror": "cor", "placement": "free"}},
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 12.7", "gender": "M", "group": "techBallJnt", "match": "size", "mirror": "cor", "placement": "free"}},
+        {"type": "gen", "position": [0.0, 0.0, 80.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 12.7", "gender": "F", "group": "techBallJnt", "match": "size", "mirror": "cor", "placement": "free"}}
+      ]
+    },
+    {
+      "part": "90607",
+      "note": "The balls at the centers of the spheres its shape draws; the socket where a ball fits best, as the Shadow Library places that of 90617.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, -60.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 12.7", "gender": "M", "group": "techBallJnt", "match": "size", "mirror": "cor", "placement": "free"}},
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 12.7", "gender": "M", "group": "techBallJnt", "match": "size", "mirror": "cor", "placement": "free"}},
+        {"type": "gen", "position": [0.0, 0.0, 60.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 12.7", "gender": "F", "group": "techBallJnt", "match": "size", "mirror": "cor", "placement": "free"}}
+      ]
+    },
+    {
+      "part": "90608",
+      "note": "The balls at the centers of the spheres its shape draws; the socket where a ball fits best, as the Shadow Library places that of 90617.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, -50.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 12.7", "gender": "M", "group": "techBallJnt", "match": "size", "mirror": "cor", "placement": "free"}},
+        {"type": "gen", "position": [0.0, 0.0, -10.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 12.7", "gender": "M", "group": "techBallJnt", "match": "size", "mirror": "cor", "placement": "free"}},
+        {"type": "gen", "position": [0.0, 0.0, 50.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 12.7", "gender": "F", "group": "techBallJnt", "match": "size", "mirror": "cor", "placement": "free"}}
+      ]
+    },
+    {
+      "part": "90613",
+      "note": "The balls at the centers of the spheres its shape draws; the socket where a ball fits best, as the Shadow Library places that of 90617.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, -80.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 12.7", "gender": "M", "group": "techBallJnt", "match": "size", "mirror": "cor", "placement": "free"}},
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 12.7", "gender": "M", "group": "techBallJnt", "match": "size", "mirror": "cor", "placement": "free"}},
+        {"type": "gen", "position": [0.0, 0.0, 80.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 12.7", "gender": "F", "group": "techBallJnt", "match": "size", "mirror": "cor", "placement": "free"}}
+      ]
+    },
+    {
+      "part": "90615",
+      "note": "The balls at the centers of the spheres its shape draws; the socket where a ball fits best, as the Shadow Library places that of 90617.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, -60.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 12.7", "gender": "M", "group": "techBallJnt", "match": "size", "mirror": "cor", "placement": "free"}},
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 12.7", "gender": "M", "group": "techBallJnt", "match": "size", "mirror": "cor", "placement": "free"}},
+        {"type": "gen", "position": [0.0, 0.0, 60.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 12.7", "gender": "F", "group": "techBallJnt", "match": "size", "mirror": "cor", "placement": "free"}}
+      ]
+    },
+    {
+      "part": "90616",
+      "note": "The balls at the centers of the spheres its shape draws; the socket where a ball fits best, as the Shadow Library places that of 90617.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, -50.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 12.7", "gender": "M", "group": "techBallJnt", "match": "size", "mirror": "cor", "placement": "free"}},
+        {"type": "gen", "position": [0.0, 0.0, -10.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 12.7", "gender": "M", "group": "techBallJnt", "match": "size", "mirror": "cor", "placement": "free"}},
+        {"type": "gen", "position": [0.0, 0.0, 50.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 12.7", "gender": "F", "group": "techBallJnt", "match": "size", "mirror": "cor", "placement": "free"}}
+      ]
+    },
+    {
+      "part": "90634",
+      "note": "Each at the center of the sphere its shape draws.",
+      "points": [
+        {"type": "gen", "position": [-30.0, 0.0, -40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 12.7", "gender": "M", "group": "techBallJnt", "match": "size", "mirror": "cor", "placement": "free"}},
+        {"type": "gen", "position": [-30.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 12.7", "gender": "M", "group": "techBallJnt", "match": "size", "mirror": "cor", "placement": "free"}},
+        {"type": "gen", "position": [-30.0, 0.0, 40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 12.7", "gender": "M", "group": "techBallJnt", "match": "size", "mirror": "cor", "placement": "free"}}
+      ]
+    },
+    {
+      "part": "93571",
+      "note": "Where a ball fits its socket best, the same fit as the Shadow Library gives 32174.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, -20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 12.7", "gender": "F", "group": "techBallJnt", "match": "size", "mirror": "cor", "placement": "free"}}
+      ]
+    },
+    {
+      "part": "95120",
+      "note": "As the Shadow Library places those of 44822, whose fingers have the same sides.",
+      "points": [
+        {"type": "fgr", "position": [-20.0, -6.0, 0.0], "orientation": [0.0, -1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0], "values": {"genderofs": "M", "group": "lckHng", "mirror": "cor", "seq": "8"}},
+        {"type": "fgr", "position": [20.0, -6.0, 0.0], "orientation": [0.0, -1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0], "values": {"genderofs": "M", "group": "lckHng", "mirror": "cor", "seq": "8"}}
+      ]
+    }
+  ],
+  "without": [
+    {
+      "part": "19086",
+      "kind": "finger",
+      "why": "Its three fingers are beams with pin holes, and none turns on another part's fingers."
+    }
+  ]
+}

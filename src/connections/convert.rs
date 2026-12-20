@@ -10,6 +10,7 @@ use anyhow::{Context, Result};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 
+use crate::connections::by_hand::Report;
 use crate::connections::check::{OffPart, off_part};
 use crate::connections::inherit::{Connection, Inheritance};
 use crate::ldraw::file::Header;
@@ -70,6 +71,10 @@ pub struct Written {
     pub orientation: [f64; 9],
     /// Every other value the Shadow Library gives it, by name.
     pub values: BTreeMap<String, String>,
+    /// Whether it was placed by hand, where the Shadow Library has none; left out when it was not
+    /// (PNT-3).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub added: bool,
 }
 
 impl Written {
@@ -81,6 +86,7 @@ impl Written {
             position: point.position.map(|value| round(value, 64.0)),
             orientation: point.orientation.map(|value| round(value, 1e6)),
             values: point.values.clone(),
+            added: point.added,
         }
     }
 
@@ -126,8 +132,9 @@ pub fn content_checksum(points: &[Written]) -> String {
 }
 
 /// Gathers the connection points of each part under `keys`, in parallel, writing each part's file to
-/// the connections folder in `out`. `covers` is the last LDraw update the Shadow Library covers, as
-/// (year, number). A part with no points is kept with the reason (RUN-2).
+/// the connections folder in `out`. `added` holds the points placed by hand, by the key of the file each
+/// belongs to. `covers` is the last LDraw update the Shadow Library covers, as (year, number). A
+/// part with no points is kept with the reason (RUN-2).
 ///
 /// # Errors
 ///
@@ -135,27 +142,29 @@ pub fn content_checksum(points: &[Written]) -> String {
 pub fn convert(
     library: &Library,
     shadow: &Library,
+    added: BTreeMap<String, Vec<Connection>>,
     keys: &[String],
     covers: (u16, u16),
     out: &Path,
 ) -> Result<Vec<PartConnections>> {
     let folder = out.join(CONNECTIONS_FOLDER);
     fs::create_dir_all(&folder).with_context(|| format!("creating {}", folder.display()))?;
-    let inheritance = Inheritance::new(library, shadow);
+    let inheritance = Inheritance::new(library, shadow).with_added(added);
     let resolver = Resolver::new(library);
     keys.par_iter()
         .map(|key| convert_part(library, &inheritance, &resolver, key, covers, out))
         .collect()
 }
 
-/// Writes the list of parts and their connection points as JSON.
+/// Writes the list of parts and their connection points, and what became of the points placed by hand,
+/// `by_hand`, as JSON.
 ///
 /// # Errors
 ///
 /// Fails when the file cannot be written.
-pub fn write_list(parts: &[PartConnections], out: &Path) -> Result<()> {
+pub fn write_list(parts: &[PartConnections], by_hand: &Report, out: &Path) -> Result<()> {
     let path = out.join(LIST_FILE);
-    let mut text = serde_json::to_string_pretty(&serde_json::json!({ "parts": parts }))?;
+    let mut text = serde_json::to_string_pretty(&serde_json::json!({ "by_hand": by_hand, "parts": parts }))?;
     text.push('\n');
     fs::write(&path, text).with_context(|| format!("writing {}", path.display()))
 }
