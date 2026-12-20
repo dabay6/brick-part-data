@@ -70,8 +70,8 @@ Left as they are, the next review of these files raises them again, and the copi
   and its comments speak of, and longer names make the arithmetic harder to read.)
 - **VIEW-3** The section "The review page's viewer" in `CONTRIBUTING.md` gains the rule and its exception
   together: in the TypeScript in `review/`, a variable or parameter with a one-letter name is called `_`, `i`,
-  `j` or `k`, or `x`, `y` or `z` for a coordinate along that axis. A one-line comment in `review/files.ts`, above the first function that uses
-  them, says that `CONTRIBUTING.md` allows these names. (The session's call: the project has no eslint
+  `j` or `k`, or `x`, `y` or `z` for a coordinate along that axis. A one-line comment in `review/files.ts`,
+  above the first function that uses them, says that `CONTRIBUTING.md` allows these names. (The session's call: the project has no eslint
   configuration to hold the exception, and someone reviewing only that file sees the comment.)
 
 ### The shared test helpers
@@ -85,9 +85,10 @@ Left as they are, the next review of these files raises them again, and the copi
   use the shared one, their calls renamed to `json`, and their own copies go. (Confirmed by the owner.)
 - **HELP-4** Each test file that includes `tests/common` marks it
   `#[expect(dead_code, reason = "…")]`, since each uses only part of it, and the reason says what the file leaves
-  unused. The six files of HELP-2 and HELP-3 get a reason that is true and complete with the new helpers. The
-  other 27 stay untouched: their reasons remain true, though they do not name the new helpers. (The session's
-  call.)
+  unused. A reason is
+  reworded only where this work makes it false. It does not have to name every unused helper, so most files
+  that include `tests/common` stay untouched. One to watch is `tests/archive.rs`, whose reason says that it
+  never writes a folder of files, which the tests of MAIN-4 may change. (The session's call.)
 
 ### The functions in `main.rs`
 
