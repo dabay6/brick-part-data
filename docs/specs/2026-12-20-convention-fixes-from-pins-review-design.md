@@ -95,8 +95,8 @@ Left as they are, the next review of these files raises them again, and the copi
 
 ### The functions in `main.rs`
 
-- **MAIN-1** `release_version` moves to `src/package/index.rs`, public, with the body it has today. It does not
-  go to `src/package/version.rs`, its home by name, because it needs `index::Previous`, the earlier index, and
+- **MAIN-1** `release_version` moves to `src/package/index.rs`, public, with the body it has today but for
+  the paths its new place changes, such as `index::Previous`. It does not go to `src/package/version.rs`, its home by name, because it needs `index::Previous`, the earlier index, and
   `index::FORMAT_VERSION`. `index.rs` already uses `version.rs`, so the two would then depend on each other.
   (The move was confirmed by the owner; the place is the session's call.)
 - **MAIN-2** `only_folder` moves to `src/sources/archive.rs`, public, with the body it has today, beside
@@ -111,19 +111,22 @@ Left as they are, the next review of these files raises them again, and the copi
   - `release_version`: accepts the first version, `<format version>.0.0`, with no release before; with one
     before, accepts the next PATCH when the pins are the same and the next MINOR when they differ; and fails
     when the release before has a version that does not read. The version rules themselves ("Releasing" in
-    `CONTRIBUTING.md`, and PKG-3 in the converter's design spec) are already tested in `tests/version.rs` and
+    `CONTRIBUTING.md`, and PKG-3 in
+    `docs/specs/2026-12-14-part-data-converter-design.md`) are already tested in `tests/version.rs` and
     are not tested again here.
 
 ### Checks
 
 - **GATE-1** The six gates in `CONTRIBUTING.md` pass, and no test that exists today is removed.
 - **GATE-2** `review/viewer.ts` has no test of its own, so the page is also checked in a browser, by the builder
-  before the work is handed over and by the owner before validating it. `npm run viewer` bundles the viewer. The
-  `build` command, run as the README shows on the files of the sources release that `sources/pins.json` names,
-  with version `2.0.0` and no release before, then writes `review.html` into its output folder. Opened in a
-  browser, the page draws a part, its connection points and its grid, and a joint at each of its stops, with no
-  error in the browser's console. The small set in `tests/build.rs` will not do: it has no joint, and a stand-in
-  for the viewer. (The session's call.)
+  before the work is handed over and by the owner before validating it. (The session's call.)
+  - `npm run viewer` bundles the viewer. `gh release download <release> --dir <folder>` fetches the sources
+    release that `sources/pins.json` names. The `build` command, run as the README shows on that folder, with
+    version `2.0.0` and no release before, then writes `review.html` into its output folder. It is a build of
+    every part, whose joints step alone takes about 20 minutes and 5 GB of memory. The small set in
+    `tests/build.rs` will not do: it has no joint, and a stand-in for the viewer.
+  - Opened in a browser, the page draws a part, its connection points and its grid, and a joint at each of its
+    stops, with no error in the browser's console.
 
 ## Alternatives considered
 
@@ -143,7 +146,7 @@ Left as they are, the next review of these files raises them again, and the copi
 
 - **The review page breaks without a gate noticing.** `npm run viewer:types` catches a name that is not imported
   or is imported only as a type but used as a value; GATE-2 covers the rest.
-- **A moved function changes behavior.** Both move with their bodies unchanged, and the command-line tests in
+- **A moved function changes behavior.** Both move with nothing in their bodies changed but paths, and the command-line tests in
   `tests/build.rs` and `tests/package.rs` still run them through the program.
 - **A conflict with other work.** The open work item 2026-12-18-release-index-says-dirty changes the build
   workflow and `tests/workflows.rs`, and this work touches neither, so the two can merge in either order.
