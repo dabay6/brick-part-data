@@ -1,14 +1,15 @@
 # brick-part-data
 
 Converts openly licensed brick part libraries into files a web page can draw and fit together:
-each part's shape, its connection points, and its solid form.
+each part's shape, its connection points, its solid form, and where a hinge of two parts stops.
 
 The converter keeps an exact copy of every source it reads, converts
 LDraw's plain parts and plain assemblies, its obsolete parts, the helper files a rename leads to and
 its printed parts that have no plain part into GLB shapes, each checked against the LDraw files it
 came from, gathers their connection points from the LDCad Shadow Library and the few placed by hand in
 `by-hand/`, fills each shape into a
-solid grid for telling when parts overlap, writes the tables that lead renamed parts and
+solid grid for telling when parts overlap, works out which parts make a hinge and the angles at which it
+stops, writes the tables that lead renamed parts and
 Rebrickable's part and color numbers to them, packages it all as a release, checks a build against
 references committed in `references/` and its solid grids on real set models, builds a whole
 release in one run, with a report of it, and makes each release on GitHub as a draft for the owner to
@@ -54,6 +55,19 @@ centered on whole LDU, and the grid is the part's solid shrunk by half an LDU al
 that touch or press together share no cube. `<folder>/grids.json` lists every part with its grid's
 checksums, its size and whether it is suspect, or why it has none.
 
+From an unpacked LDraw library, and the folder the three commands above wrote into:
+
+```sh
+cargo run --release -- joints --ldraw <library>/ldraw --build <folder>
+```
+
+It finds every two finger points that make a hinge, fills in both parts with cubes of 1/8 LDU, and turns one
+about the hinge's line, a degree at a time, to find the angles at which the two do not meet. All parts take
+about 15 minutes on four threads and 5 GB of memory. `<folder>/joints.json` lists every hinge with its free
+ranges or why they are not known. The command checks the pairs whose stops are known and puts in the
+corrections, both from `by-hand/stops.json` (see `by-hand/README.md`), and fails, once the list is written,
+when a known pair stops elsewhere though its LDraw files have not changed.
+
 From an unpacked LDraw library, the folder holding Rebrickable's five files from the sources release,
 and the list the `shapes` command wrote:
 
@@ -87,23 +101,25 @@ cargo run --release -- package --build <folder> --ldraw <library>/ldraw --shadow
   --pins sources/pins.json --version 2.0.0 --out <release>
 ```
 
-It writes the index, the lookup, the color table, the change list, the credits, a readme and the license
-texts into `<folder>`, then packs them with every part's files into `<release>/part-data-2.0.0.zip`,
-beside a `SHA256SUMS` that lists its checksum. The lookup maps every name a design can use to what it
-draws, in a few characters: a part drawn as itself, with which files it has; a part drawn in its place,
-as a rename or as the plain part of a print, with how it is placed and colored; or no shape, with why.
-The command fails, once all is written, when the lookup lacks a name a design can use, holds a name that
-leads to no part drawn as itself, or does not agree with the index on a part's files. The index gives
-every part's files with their checksums, whether its grid is suspect, its authors and licenses, and why
-it lacks any output; it also records the converter's commit, the Rust toolchain and the pins it was built
-from, and the check results the next release compares against: the overlap check's share and pairs, the
-set models' names with no shape, and the share of Rebrickable's part numbers that reach a shape. The
-version is `MAJOR.MINOR.PATCH`: MAJOR is the index's format version, MINOR goes up when the sources
-change, and PATCH when only the converter does. Given the previous release's index with `--previous`, in
-its unpacked archive, the command checks the version follows it and lists the parts added, removed,
-renamed and changed since, and counts Rebrickable's part numbers that draw another part, which
-`<folder>/redrawn.json` and the run report list; the first release of a format version is `<format>.0.0`,
-and this format's is `2.0.0`.
+It writes the index, the lookup, the joints, the color table, the change list, the credits, a readme and
+the license texts into `<folder>`, then packs them with every part's files into
+`<release>/part-data-2.0.0.zip`, beside a `SHA256SUMS` that lists its checksum. The lookup maps every name
+a design can use to what it draws, in a few characters: a part drawn as itself, with which files it has; a
+part drawn in its place, as a rename or as the plain part of a print, with how it is placed and colored;
+or no shape, with why. The command fails, once all is written, when the lookup lacks a name a design can
+use, holds a name that leads to no part drawn as itself, or does not agree with the index on a part's
+files. The index gives every part's files with their checksums, whether its grid is suspect, its authors
+and licenses, and why it lacks any output; it also records the converter's commit, the Rust toolchain and
+the pins it was built from, and the check results the next release compares against: the overlap check's
+share and pairs, the set models' names with no shape, and the share of Rebrickable's part numbers that
+reach a shape. The version is `MAJOR.MINOR.PATCH`: MAJOR is the index's format version, MINOR goes up when
+the sources change, and PATCH when only the converter does. Given the previous release's index with
+`--previous`, in its unpacked archive, the command checks the version follows it and lists the parts
+added, removed, renamed and changed since, and counts Rebrickable's part numbers that draw another part,
+which `<folder>/redrawn.json` and the run report list, and the joints added, removed and changed, as long
+as that release has a joints file, with those whose stops moved by more than 5 degrees in
+`<folder>/moved-stops.json`; the first release of a format version is `<format>.0.0`, and this format's is
+`2.0.0`.
 
 From the folder the `shapes`, `connections` and `grids` commands wrote into, and the unpacked LDraw
 library and Shadow Library:
@@ -163,17 +179,20 @@ beside `run-report.json`: the sources, how many parts have each output, every pa
 why, what each check found set against the release before, each of Rebrickable's part numbers that draws
 another part than in that release, the ten largest files, and the run's wall time, processor, threads and
 peak memory; and `review.html`, a page to open by double-clicking that draws a sample of the parts, their
-connection points and their solid grids, and lists the files the draft release must hold, for looking
-over before the release is published. Given the previous release's unpacked archive with `--previous`, it
-carries its renames forward and lists the changes since; given also the folder its archive and run report
-were downloaded into, with `--previous-assets`, the run report sets the archive's size and the wall time
-against that release's. The run report also gives the size of `lookup.json` as it is, with gzip and with
-brotli, how many parts are converted because they are obsolete, a helper file a rename leads to, or
-printed with no plain part, and how many of those have connection points, each printed part converted as
-its own shape, and each print that does not sit on its plain part. The page's sample takes some of each
-of these. It fails, once all is written, when a part differs from a reference that is not stale, a
-placement is wrong, the share of overlapping pairs is above the limit, the lookup's check fails, or
-`3660`, a common old part that once led nowhere, does not end at an exact shape.
+connection points and their solid grids, and a sample of the hinges at their stops, and lists the files
+the draft release must hold, for looking over before the release is published. Given the previous
+release's unpacked archive with `--previous`, it carries its renames forward and lists the changes since;
+given also the folder its archive and run report were downloaded into, with `--previous-assets`, the run
+report sets the archive's size and the wall time against that release's. The run report also gives the
+size of `lookup.json` as it is, with gzip and with brotli, how many parts are converted because they are
+obsolete, a helper file a rename leads to, or printed with no plain part, and how many of those have
+connection points, each printed part converted as its own shape, and each print that does not sit on its
+plain part. It counts the hinges that have stops, never stop, or are not worked out, by reason, and gives
+the size of `joints.json`, how long the step took, and the joints whose stops moved. The page's sample
+takes some of each of these. It fails, once all is written, when a part differs from a reference that is
+not stale, a placement is wrong, the share of overlapping pairs is above the limit, the lookup's check
+fails, a hinge whose stops are known stops elsewhere, or `3660`, a common old part that once led nowhere,
+does not end at an exact shape.
 
 A release is built on GitHub by the **Build a release** workflow, started by hand with the release's
 version as its only input. It fetches the sources release the pins name and the latest published

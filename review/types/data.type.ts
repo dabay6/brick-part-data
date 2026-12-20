@@ -1,4 +1,5 @@
 import type { Asset } from "./asset.type.ts";
+import type { Joint } from "./joint.type.ts";
 import type { Part } from "./part.type.ts";
 
 /** An LDraw color, as the color table holds it. */
@@ -15,4 +16,5 @@ export type Data = {
   assets: Asset[];
   colors: Color[];
   parts: Part[];
+  joints: Joint[];
 };

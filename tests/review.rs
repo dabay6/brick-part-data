@@ -1,12 +1,14 @@
 //! CHK-9, CHK-13 and RUN-5: the review page is one HTML file holding each sampled part's shape,
 //! connection points and grid, the own shape of a print that does not sit on its plain part, the
-//! color table, the files the draft release must hold, and the viewer, with all text from the sources
+//! color table, each sampled joint with both its parts' shapes and its poses (VER-4), the files the draft
+//! release must hold, and the viewer, with all text from the sources
 //! escaped.
 
 use std::fs;
 use std::io::Read;
 use std::path::Path;
 
+use brick_part_data::checks::joints::{Drawn, Pose};
 use brick_part_data::checks::review::{self, REVIEW_FILE, base64, gzip, page, script_json};
 use brick_part_data::checks::sample::Sampled;
 use flate2::read::GzDecoder;
@@ -80,7 +82,7 @@ fn writes_each_sampled_part_with_its_files_and_the_colors() {
         sampled("3001", "picked at random"),
         sampled("3002", "its grid is suspect"),
     ];
-    let path = review::write(dir.path(), "1.0.0", &sample, "viewer();", dir.path()).unwrap();
+    let path = review::write(dir.path(), "1.0.0", &sample, &[], "viewer();", dir.path()).unwrap();
     assert_eq!(path, dir.path().join(REVIEW_FILE));
     let page = fs::read_to_string(&path).unwrap();
     assert!(page.starts_with("<!DOCTYPE html>\n"));
@@ -115,7 +117,15 @@ fn writes_each_sampled_part_with_its_files_and_the_colors() {
 fn shows_a_print_that_does_not_sit_on_its_plain_part_with_its_own_shape() {
     let dir = tempfile::tempdir().unwrap();
     build(dir.path());
-    let path = review::write(dir.path(), "1.0.0", &[sampled("3001p01", "a print")], "", dir.path()).unwrap();
+    let path = review::write(
+        dir.path(),
+        "1.0.0",
+        &[sampled("3001p01", "a print")],
+        &[],
+        "",
+        dir.path(),
+    )
+    .unwrap();
     let why = "it is drawn as its plain part, 3001, which it reaches 12.2 LDU beyond";
     assert_eq!(
         data(&fs::read_to_string(path).unwrap())["parts"][0],
@@ -123,7 +133,15 @@ fn shows_a_print_that_does_not_sit_on_its_plain_part_with_its_own_shape() {
                 "missing": { "connections": why, "grid": why },
                 "shape": base64(&gzip(b"glTF3")), "points": null, "grid": null })
     );
-    let path = review::write(dir.path(), "1.0.0", &[sampled("3001p02", "a print")], "", dir.path()).unwrap();
+    let path = review::write(
+        dir.path(),
+        "1.0.0",
+        &[sampled("3001p02", "a print")],
+        &[],
+        "",
+        dir.path(),
+    )
+    .unwrap();
     let why = "it is drawn as its plain part, 3001, which it reaches 2.0 LDU beyond and lies apart from";
     assert_eq!(
         data(&fs::read_to_string(path).unwrap())["parts"][0]["missing"],
@@ -132,10 +150,36 @@ fn shows_a_print_that_does_not_sit_on_its_plain_part_with_its_own_shape() {
 }
 
 #[test]
+fn writes_each_sampled_joint_with_both_shapes_and_its_poses() {
+    let dir = tempfile::tempdir().unwrap();
+    build(dir.path());
+    let joint = |second: &str| Drawn {
+        parts: ["3001".to_owned(), second.to_owned()],
+        about: "Free: same: 0 to 90.".to_owned(),
+        why: "picked at random".to_owned(),
+        poses: vec![Pose {
+            label: "same, 0°".to_owned(),
+            position: [0.0, 1.0, 0.0],
+            rotation: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0],
+        }],
+    };
+    let path = review::write(dir.path(), "1.0.0", &[], &[joint("3002")], "", dir.path()).unwrap();
+    assert_eq!(
+        data(&fs::read_to_string(path).unwrap())["joints"],
+        json!([ { "parts": ["3001", "3002"], "about": "Free: same: 0 to 90.", "why": "picked at random",
+                  "poses": [ { "label": "same, 0°", "position": [0.0, 1.0, 0.0],
+                               "rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0] } ],
+                  "shapes": [base64(&gzip(b"glTF")), base64(&gzip(b"glTF2"))] } ])
+    );
+    let error = review::write(dir.path(), "1.0.0", &[], &[joint("3001p02")], "", dir.path()).unwrap_err();
+    assert_eq!(error.to_string(), "3001p02 is in a sampled joint, but has no shape");
+}
+
+#[test]
 fn escapes_the_sources_text_so_it_cannot_end_the_script() {
     let dir = tempfile::tempdir().unwrap();
     build(dir.path());
-    let path = review::write(dir.path(), "1.0.0", &[sampled("3002", "")], "", dir.path()).unwrap();
+    let path = review::write(dir.path(), "1.0.0", &[sampled("3002", "")], &[], "", dir.path()).unwrap();
     let page = fs::read_to_string(path).unwrap();
     assert!(page.contains(r#""description":"Brick \u003c/script\u003e\u003cb\u003e\u0026""#));
     assert!(!page.contains("</script><b>"));
@@ -147,7 +191,7 @@ fn escapes_the_sources_text_so_it_cannot_end_the_script() {
 fn refuses_a_part_in_neither_the_index_nor_the_report_on_the_prints() {
     let dir = tempfile::tempdir().unwrap();
     build(dir.path());
-    let error = review::write(dir.path(), "1.0.0", &[sampled("9999", "")], "", dir.path()).unwrap_err();
+    let error = review::write(dir.path(), "1.0.0", &[sampled("9999", "")], &[], "", dir.path()).unwrap_err();
     assert_eq!(
         error.to_string(),
         "the sampled part 9999 is in neither the index nor the report on the prints"
@@ -159,7 +203,7 @@ fn refuses_a_connections_file_with_no_points() {
     let dir = tempfile::tempdir().unwrap();
     build(dir.path());
     write_files(dir.path(), &[("connections/3001.json", "[]")]);
-    let error = review::write(dir.path(), "1.0.0", &[sampled("3001", "")], "", dir.path()).unwrap_err();
+    let error = review::write(dir.path(), "1.0.0", &[sampled("3001", "")], &[], "", dir.path()).unwrap_err();
     assert_eq!(error.to_string(), "connections/3001.json holds no points");
 }
 
@@ -168,7 +212,7 @@ fn refuses_a_color_table_with_no_colors() {
     let dir = tempfile::tempdir().unwrap();
     build(dir.path());
     write_files(dir.path(), &[("colors.json", "[]")]);
-    let error = review::write(dir.path(), "1.0.0", &[sampled("3002", "")], "", dir.path()).unwrap_err();
+    let error = review::write(dir.path(), "1.0.0", &[sampled("3002", "")], &[], "", dir.path()).unwrap_err();
     assert_eq!(error.to_string(), "colors.json holds no colors");
 }
 
@@ -177,7 +221,7 @@ fn refuses_a_sums_file_that_is_not_checksums_and_names() {
     let dir = tempfile::tempdir().unwrap();
     build(dir.path());
     write_files(dir.path(), &[("SHA256SUMS", "nonsense\n")]);
-    let error = review::write(dir.path(), "1.0.0", &[sampled("3002", "")], "", dir.path()).unwrap_err();
+    let error = review::write(dir.path(), "1.0.0", &[sampled("3002", "")], &[], "", dir.path()).unwrap_err();
     assert_eq!(
         error.to_string(),
         "SHA256SUMS holds a line that is not a checksum and a name: nonsense"

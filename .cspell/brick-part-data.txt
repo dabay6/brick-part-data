@@ -19,6 +19,7 @@ idents
 invertnext
 jessiman
 kapoulkine
+lckhng
 ldcad
 ldconfig
 ldraw
@@ -29,6 +30,7 @@ meshoptimizer
 metalness
 nofile
 pearlescent
+peekable
 powi
 println
 rebrickable
@@ -37,6 +39,7 @@ rrggbb
 rustc
 rustup
 serde
+signum
 subarray
 submodel
 submodels

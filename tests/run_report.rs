@@ -73,6 +73,10 @@ fn build(dir: &Path) {
           "off_part": [ { "point": 3, "reason": "more than 8 LDU from the part's surface" } ] } },
         { "name": "3002" }, { "name": "3003" },
     ] });
+    let joints = json!({ "hinges": [
+        { "parts": ["3001", "3002"], "points": [0, 0], "positions": [[0, 0, 0], [0, 0, 0]], "same": [[0, 90]],
+          "opposite": "blocked" },
+    ], "by_hand": { "checks": [], "corrected": [], "stale": { "a joint": ["stud.dat"] }, "lost": {} }, "seconds": 2.5 });
     let tables = json!({ "left_out": [ { "name": "4000", "reason": "its chain comes back on itself" } ],
                          "dropped": [] });
     let changes = json!({ "previous": "1.0.0", "added": ["3003"], "removed": [], "renamed": [],
@@ -89,6 +93,9 @@ fn build(dir: &Path) {
             ("shapes.json", &shapes.to_string()),
             ("grids.json", &grids.to_string()),
             ("connections.json", &connections.to_string()),
+            ("joints.json", &joints.to_string()),
+            ("joints/joints.json", "{}"),
+            ("moved-stops.json", "null"),
             ("tables.json", &tables.to_string()),
             ("changes.json", &changes.to_string()),
             ("references.json", &references.to_string()),
@@ -217,6 +224,18 @@ fn reports_what_each_check_found() {
         serde_json::to_value(&report).unwrap()["by_hand"],
         json!({ "given": ["3001"], "stale": { "3001": ["stud.dat"] }, "lost": { "3998": ["3998.dat"] },
                 "unneeded": { "3999": ["ball"] } })
+    );
+    let joints = serde_json::to_value(&report.joints).unwrap();
+    assert_eq!(
+        joints["hinges"],
+        json!({ "joints": 1, "ways": { "blocked": 1, "stops": 1 } })
+    );
+    assert_eq!(joints["by_hand"]["stale"], json!({ "a joint": ["stud.dat"] }));
+    assert_eq!((&joints["size"]["raw"], &joints["seconds"]), (&json!(2), &json!(2.5)));
+    assert_eq!(
+        joints["moved"],
+        Value::Null,
+        "no joints file before to compare them with"
     );
     assert_eq!(report.renames_left_out[0]["name"], "4000");
     assert_eq!(report.prints.compared, 7);

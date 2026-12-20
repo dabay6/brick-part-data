@@ -10,13 +10,16 @@ use std::time::Instant;
 use anyhow::{Context, Result, bail};
 use brick_part_data::checks::report::{self as run_report, Before, Run};
 use brick_part_data::checks::sample::{self, Candidates};
-use brick_part_data::checks::{overlap, prints, results, review};
+use brick_part_data::checks::{joints as joints_check, overlap, prints, results, review};
 use brick_part_data::connections::by_hand;
 use brick_part_data::connections::convert::{self as connections_convert, NO_POINTS};
 use brick_part_data::grids::convert as grids_convert;
+use brick_part_data::joints::{by_hand as stops_by_hand, convert as joints_convert};
 use brick_part_data::ldraw::library::Library;
 use brick_part_data::package::version::{self, Version};
-use brick_part_data::package::{archive as release, changes, colors, credits, drawn, index, lookup};
+use brick_part_data::package::{
+    archive as release, changes, colors, credits, drawn, index, joints as package_joints, lookup,
+};
 use brick_part_data::references::check as references_check;
 use brick_part_data::shapes::convert;
 use brick_part_data::sources::archive::{self, Limits};
@@ -101,6 +104,20 @@ enum Command {
         #[arg(long)]
         renames: Option<PathBuf>,
     },
+    /// Work out every hinge joint two converted parts can make and where it stops, check the pairs whose
+    /// stops are known, put in what is corrected by hand, and list them. Fails, once the list is written,
+    /// when a pair whose files have not changed does not stop where it should.
+    Joints {
+        /// The unpacked LDraw library: the folder holding `parts` and `p`.
+        #[arg(long)]
+        ldraw: PathBuf,
+        /// The folder of what is set by hand, which holds the known stops and the corrections.
+        #[arg(long, default_value = BY_HAND)]
+        by_hand: PathBuf,
+        /// The folder the shapes, connections and grids commands wrote into, to write the list into.
+        #[arg(long)]
+        build: PathBuf,
+    },
     /// Write the renames table, where every name a design can use ends and the catalog table, from the
     /// LDraw library, Rebrickable's files and the shapes list.
     Tables {
@@ -125,7 +142,7 @@ enum Command {
     /// once all is written, when the lookup lacks a name a design can use, holds an entry that leads
     /// nowhere, or does not agree with the index.
     Package {
-        /// The folder the shapes, connections, grids and tables commands wrote into.
+        /// The folder the shapes, connections, grids, joints and tables commands wrote into.
         #[arg(long)]
         build: PathBuf,
         /// The unpacked LDraw library: the folder holding `parts` and `p`.
@@ -140,8 +157,8 @@ enum Command {
         /// The release version, MAJOR.MINOR.PATCH.
         #[arg(long)]
         version: String,
-        /// The index of the release before this one, in its unpacked archive, beside its catalog table
-        /// and its lookup; none for the first release.
+        /// The index of the release before this one, in its unpacked archive, beside its catalog
+        /// table, its lookup and its joints; none for the first release.
         #[arg(long)]
         previous: Option<PathBuf>,
         /// The folder to write the archive and its `SHA256SUMS` into.
@@ -185,8 +202,8 @@ enum Command {
     /// step and check, package the release, and write the run report and the review page beside it.
     /// Fails, once all is written, when a part differs from a reference that is not stale, a
     /// placement is wrong, the share of overlapping pairs is above the committed limit, the lookup
-    /// lacks a name, leads one nowhere, or does not agree with the index, or 3660 does not end at an
-    /// exact shape.
+    /// lacks a name, leads one nowhere, or does not agree with the index, 3660 does not end at an
+    /// exact shape, or a pair whose stops are known does not stop there.
     Build(BuildArgs),
 }
 
@@ -202,7 +219,7 @@ struct BuildArgs {
     #[arg(long)]
     version: String,
     /// The unpacked archive of the release before this one: the folder holding its index, renames
-    /// table, catalog table and lookup. None for the first release.
+    /// table, catalog table, lookup and joints. None for the first release.
     #[arg(long)]
     previous: Option<PathBuf>,
     /// The folder the release before's files were downloaded into, holding its archive and its run
@@ -231,8 +248,8 @@ struct BuildArgs {
 
 #[derive(Subcommand)]
 enum ByHandCommand {
-    /// Keep the SHA-256 of every LDraw file a part is made from now, once its points have been looked
-    /// at, so a later build can tell when one changes.
+    /// Keep the SHA-256 of every LDraw file a part is made from now, once what is set by hand for it has
+    /// been looked at, so a later build can tell when one changes.
     Record {
         /// The unpacked LDraw library: the folder holding `parts` and `p`.
         #[arg(long)]
@@ -240,8 +257,8 @@ enum ByHandCommand {
         /// The folder of what is set by hand.
         #[arg(long, default_value = BY_HAND)]
         by_hand: PathBuf,
-        /// A part whose files to keep, by name, such as 44568; repeat for more. Every part given points
-        /// when none is given.
+        /// A part whose files to keep, by name, such as 44568; repeat for more. Every part something is
+        /// set by hand for when none is given.
         #[arg(long = "part")]
         parts: Vec<String>,
     },
@@ -376,6 +393,12 @@ fn run(cli: Cli) -> Result<()> {
             parts,
             renames,
         } => grids(&ldraw, &out, &parts, renames.as_deref()),
+        Command::Joints { ldraw, by_hand, build } => {
+            if joints(&ldraw, &by_hand, &build)?.by_hand.fails() {
+                bail!("{WRONG_STOP}");
+            }
+            Ok(())
+        }
         Command::Tables {
             ldraw,
             rebrickable,
@@ -428,6 +451,8 @@ const UNREACHED: &str = "the lookup lacks a name, leads a name nowhere, or does 
 const MUST_DRAW: &str = "3660";
 /// Why the build fails when it does not.
 const NOT_DRAWN: &str = "3660 does not end at an exact shape";
+/// Why the build fails when a hinge whose stops are known comes out wrong (VER-1, VER-7).
+const WRONG_STOP: &str = "a pair whose stops are known does not stop there";
 
 fn build_release(args: &BuildArgs) -> Result<()> {
     let started = Instant::now();
@@ -465,6 +490,7 @@ fn build_release(args: &BuildArgs) -> Result<()> {
         Some(&renames_file),
     )?;
     grids(&ldraw, &build, &[], Some(&renames_file))?;
+    let joints = joints(&ldraw, &args.by_hand, &build)?;
     let (ends, offered) = names_table(&files, &table.renames, &build.join(convert::LIST_FILE), &build)?;
     catalog_table(&args.sources, &table, &ends, &offered, &build)?;
     let references = references_check(&build, &ldraw, &shadow, &args.references)?;
@@ -483,7 +509,8 @@ fn build_release(args: &BuildArgs) -> Result<()> {
     let report = run_report::build(&build, previous.as_ref(), Run::measure(started), &archive, before)?;
     run_report::write(&report, &args.out)?;
     let sampled = sample::pick(&report.version, &Candidates::gather(&build, &report)?);
-    let page = review::write(&build, &report.version, &sampled, &viewer, &args.out)?;
+    let drawn = joints_check::sample(&build, &report.version)?;
+    let page = review::write(&build, &report.version, &sampled, &drawn, &viewer, &args.out)?;
     println!(
         "{}: built in {:.0} s on {} threads, at most {}; the run report is {}",
         report.version,
@@ -503,7 +530,12 @@ fn build_release(args: &BuildArgs) -> Result<()> {
         lookup.gzip,
         lookup.brotli
     );
-    println!("{} parts to review in {}", sampled.len(), page.display());
+    println!(
+        "{} parts and {} joints to review in {}",
+        sampled.len(),
+        drawn.len(),
+        page.display()
+    );
     let failures: Vec<&str> = [
         (references.fails(), DIFFERS),
         (overlap.fails(), ABOVE_LIMIT),
@@ -512,6 +544,7 @@ fn build_release(args: &BuildArgs) -> Result<()> {
             !matches!(ends.get(MUST_DRAW), Some(End::Exact | End::Renamed(_))),
             NOT_DRAWN,
         ),
+        (joints.by_hand.fails(), WRONG_STOP),
     ]
     .into_iter()
     .filter_map(|(fails, why)| fails.then_some(why))
@@ -609,11 +642,7 @@ fn by_hand_files(command: ByHandCommand) -> Result<()> {
     match command {
         ByHandCommand::Record { ldraw, by_hand, parts } => {
             let parts = if parts.is_empty() {
-                by_hand::read_points(&by_hand)?
-                    .parts
-                    .into_iter()
-                    .map(|entry| entry.part)
-                    .collect()
+                by_hand::parts(&by_hand)?.into_iter().collect()
             } else {
                 parts
             };
@@ -719,7 +748,16 @@ fn package(
         _ => Vec::new(),
     };
     drawn::write(&redrawn, build)?;
-    let changes = changes::compare(previous.as_ref(), &index, &renames, &dropped, redrawn.len());
+    let joints = joints_convert::read_list(build)?.hinges;
+    let before = previous_index
+        .and_then(Path::parent)
+        .map(package_joints::read)
+        .transpose()?;
+    let difference = before.flatten().map(|before| package_joints::compare(&before, &joints));
+    let mut changes = changes::compare(previous.as_ref(), &index, &renames, &dropped, redrawn.len());
+    changes.joints = difference.as_ref().map(|difference| difference.counts);
+    package_joints::write(&package_joints::build(&joints, version), build)?;
+    package_joints::write_moved(difference.map(|difference| difference.moved).as_deref(), build)?;
     colors::write(&colors::read(ldraw)?, build)?;
     changes::write(&changes, build)?;
     credits::write_licenses(ldraw, shadow, build)?;
@@ -740,6 +778,16 @@ fn package(
         None => println!("{} parts; the first release", index.parts.len()),
     }
     println!("{} names in {}", lookup.names.len(), lookup::LOOKUP_FILE);
+    match changes.joints {
+        Some(counts) => println!(
+            "{} hinge joints: {} added, {} removed, {} changed",
+            joints.len(),
+            counts.added,
+            counts.removed,
+            counts.changed
+        ),
+        None => println!("{} hinge joints; no release before to compare them with", joints.len()),
+    }
     println!(
         "{}: {} files, SHA-256 {}",
         archive.path.display(),
@@ -857,6 +905,56 @@ fn grids(ldraw: &Path, out: &Path, names: &[String], renames: Option<&Path>) -> 
     }
     println!("{written} grids written, {suspect} of them suspect; {missing} parts without a grid");
     Ok(())
+}
+
+/// Works out the joints of the build in `build`, checks and corrects them by what is set by hand in
+/// `by_hand`, and lists them there (STP-1, FIX-1, VER-1).
+fn joints(ldraw: &Path, by_hand: &Path, build: &Path) -> Result<joints_convert::Joints> {
+    let started = Instant::now();
+    let library = Library::open(ldraw)?;
+    let set = stops_by_hand::read(by_hand)?;
+    let mut hinges = joints_convert::work_out(&library, build)?;
+    let report = stops_by_hand::settle(&set, &by_hand::read_sources(by_hand)?, &library, &mut hinges)?;
+    let joints = joints_convert::Joints {
+        hinges,
+        by_hand: report,
+        seconds: started.elapsed().as_secs_f64(),
+    };
+    joints_convert::write_list(&joints, build)?;
+    for check in &joints.by_hand.checks {
+        let [first, second] = &check.parts;
+        if !check.stale.is_empty() {
+            eprintln!(
+                "{first} with {second}: known stops stale: files changed since: {}",
+                check.stale.join(", ")
+            );
+        }
+        if let Some(problem) = &check.problem {
+            eprintln!("{first} with {second}, {}: {problem}", check.way.name());
+        }
+    }
+    for (what, entries) in [("stale", &joints.by_hand.stale), ("lost", &joints.by_hand.lost)] {
+        for (joint, files) in entries {
+            eprintln!(
+                "{joint}: corrected by hand, {what}: files changed since: {}",
+                files.join(", ")
+            );
+        }
+    }
+    let counts = joints_convert::count(&joints.hinges);
+    let ways: Vec<String> = counts
+        .ways
+        .iter()
+        .map(|(kind, count)| format!("{count} {kind}"))
+        .collect();
+    println!(
+        "{} hinge joints in {:.0} s; by way: {}; {} corrected by hand",
+        counts.joints,
+        joints.seconds,
+        ways.join(", "),
+        joints.by_hand.corrected.len()
+    );
+    Ok(joints)
 }
 
 fn connections(

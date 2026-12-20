@@ -13,6 +13,7 @@ use flate2::Compression;
 use flate2::write::GzEncoder;
 use serde::{Deserialize, Serialize};
 
+use crate::checks::joints::{self, JointsReport};
 use crate::checks::overlap::{self, NoShape, Overlap};
 use crate::checks::prints;
 use crate::checks::results::{self, Coverage};
@@ -73,6 +74,9 @@ pub struct RunReport {
     /// What became of the points placed by hand: the parts given them, and those stale, lost and no
     /// longer needed (PNT-4).
     pub by_hand: by_hand::Report,
+    /// How many joints have stops, what became of what is set by hand about them, and those whose stops
+    /// moved (VER-3).
+    pub joints: JointsReport,
     /// The files left out of the renames table, with why, as the tables command wrote them (TBL-4).
     pub renames_left_out: Vec<serde_json::Value>,
     /// The change list in short: how many parts it lists of each kind (PKG-4).
@@ -393,6 +397,7 @@ pub fn build(build: &Path, previous: Option<&Previous>, run: Run, archive: &Path
         points_off_part: Vec::new(),
         updated_after_shadow: BTreeMap::new(),
         by_hand: read::<ConnectionsView>(&build.join(connections::LIST_FILE))?.by_hand,
+        joints: joints::report(build, sizes)?,
         renames_left_out: tables["left_out"].as_array().cloned().unwrap_or_default(),
         changes: ["added", "removed", "renamed", "changed", "dropped_renames"]
             .into_iter()

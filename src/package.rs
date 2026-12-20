@@ -13,6 +13,7 @@ pub mod colors;
 pub mod credits;
 pub mod drawn;
 pub mod index;
+pub mod joints;
 pub mod lookup;
 pub mod version;
 

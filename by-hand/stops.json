@@ -1,0 +1,8 @@
+{
+  "checks": [
+    { "parts": ["3938", "3937"], "way": "same", "start": [0, 0], "end": [90, 90] },
+    { "parts": ["4275b", "4276b"], "way": "opposite", "start": [-110, -106], "end": [106, 110] },
+    { "parts": ["30383", "30365"], "way": "same", "start": [-55, -51], "end": [90, 94] }
+  ],
+  "corrections": []
+}
