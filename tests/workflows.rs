@@ -5,10 +5,12 @@
 //! given the release before's archive and run report (CHK-14), and its draft release is made only
 //! after it, with every asset. The pins pull request is pushed and opened with the pins App's token,
 //! which only the two jobs that name the `pins` environment make, and it starts no workflow by hand.
-//! Every commit message of a pull request is checked.
+//! Every commit message of a pull request is checked. CLN-1 to CLN-5: the converter is compiled before
+//! anything is downloaded into the checkout, right after a check that stops when the checkout is not clean.
 
 use std::fs;
 use std::path::Path;
+use std::process::{Command, Output};
 
 use yaml_rust2::{Yaml, YamlLoader};
 
@@ -72,6 +74,42 @@ fn jobs(workflow: &Yaml) -> Vec<(String, &Yaml)> {
         .iter()
         .map(|(name, job)| (name.as_str().unwrap().to_owned(), job))
         .collect()
+}
+
+/// The commands of each step of the job that builds a release; empty for a step that runs an action.
+fn build_commands() -> Vec<String> {
+    workflow("build.yml")["jobs"]["build"]["steps"]
+        .as_vec()
+        .unwrap()
+        .iter()
+        .map(|step| step["run"].as_str().unwrap_or_default().to_owned())
+        .collect()
+}
+
+fn checks_the_checkout(commands: &str) -> bool {
+    commands.contains("git status --porcelain")
+}
+
+/// Runs the clean check's own commands in `dir`, as GitHub runs a step.
+fn run_the_clean_check(dir: &Path) -> Output {
+    let check = build_commands()
+        .into_iter()
+        .find(|commands| checks_the_checkout(commands))
+        .expect("a step checks that the checkout is clean");
+    Command::new("bash")
+        .args(["-e", "-c", &check])
+        .current_dir(dir)
+        .output()
+        .unwrap()
+}
+
+fn make_a_repository(dir: &Path) {
+    let status = Command::new("git")
+        .args(["init", "--quiet"])
+        .current_dir(dir)
+        .status()
+        .unwrap();
+    assert!(status.success());
 }
 
 #[test]
@@ -150,6 +188,52 @@ fn the_build_is_given_the_release_before_with_its_run_report() {
         "{commands}"
     );
     assert!(commands.contains("--previous-assets previous"), "{commands}");
+}
+
+#[test]
+fn the_converter_is_compiled_once_in_a_checked_checkout_before_any_download() {
+    let commands = build_commands();
+    let compiles: Vec<usize> = (0..commands.len())
+        .filter(|&step| commands[step].contains("cargo"))
+        .collect();
+    assert_eq!(compiles.len(), 1, "one step alone may run cargo: {commands:?}");
+    let compile = compiles[0];
+    assert!(
+        compile > 0 && checks_the_checkout(&commands[compile - 1]),
+        "the step right before the compile must check that the checkout is clean"
+    );
+    let download = commands
+        .iter()
+        .position(|commands| commands.contains("gh release download"))
+        .expect("a step downloads a release");
+    assert!(compile < download, "a release is downloaded before the compile");
+}
+
+#[test]
+fn the_clean_check_passes_in_a_clean_checkout() {
+    let dir = tempfile::tempdir().unwrap();
+    make_a_repository(dir.path());
+    let output = run_the_clean_check(dir.path());
+    assert!(output.status.success(), "{output:?}");
+}
+
+#[test]
+fn the_clean_check_stops_and_names_a_stray_file() {
+    let dir = tempfile::tempdir().unwrap();
+    make_a_repository(dir.path());
+    fs::write(dir.path().join("stray.txt"), "").unwrap();
+    let output = run_the_clean_check(dir.path());
+    assert!(!output.status.success());
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("?? stray.txt"), "{stdout}");
+    assert!(stdout.contains("running it again will not help"), "{stdout}");
+}
+
+#[test]
+fn the_clean_check_stops_when_git_fails() {
+    let dir = tempfile::tempdir().unwrap();
+    let output = run_the_clean_check(dir.path());
+    assert!(!output.status.success(), "{output:?}");
 }
 
 #[test]
