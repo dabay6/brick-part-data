@@ -30,6 +30,9 @@ in words below. None is a bug. All five still apply:
    `only_folder`, and the result printing in `overlap_check` and `references_check`. The rule wants `main.rs`
    thin.
 
+The review of this spec found that other test helpers are copied in the same way, though the five findings do not
+name them, and the owner asked for all that can be shared to be shared.
+
 Left as they are, the next review of these files raises them again, and the copied helpers can drift apart.
 
 ## Goals, non-goals and anti-goals
@@ -37,6 +40,7 @@ Left as they are, the next review of these files raises them again, and the copi
 **Goals:**
 
 - Each finding is fixed, or has a written reason to stay.
+- No test file holds its own copy of a helper function another test file has. (Owner's decision.)
 - The converter, the published data and the review page behave exactly as they do now.
 
 **Non-goals:**
@@ -45,17 +49,14 @@ Left as they are, the next review of these files raises them again, and the copi
   owner.)
 - The rest of `src/main.rs`, which stays over 1,000 lines. Slimming it would be its own work item. (Confirmed by
   the owner.)
-- The `cuboid` helpers in `tests/grids.rs`, `tests/fill.rs` and `tests/references.rs`. (Confirmed by the owner.)
-  None is a copy of the shared one: the one in `grids.rs` makes the same box but can leave its top open, an
-  option no other caller needs; the one in `fill.rs` gives triangles, not LDraw text; and the one in
-  `references.rs` lists the faces in another order.
-- The other helpers that two or three test files hold as copies, which the review did not name: `command`,
-  `succeeds` and `joints` (`tests/balls.rs`, `tests/joints.rs`, and `command` in `tests/package.rs` too), `pins`
-  (`tests/credits.rs`, `tests/index.rs`), `run` (`tests/cli.rs`, `tests/shapes.rs`), `part`
-  (`tests/connections.rs`, `tests/grids.rs`) and `placed` (`tests/lookup.rs`, `tests/names.rs`). (The session's
-  call.)
-- Test code that reads a JSON file in place, without a helper of its own, as `tests/index.rs` and `pins` in
-  `tests/run_report.rs` do. (The session's call.)
+- Test helpers that only look alike, whose arguments or results differ: the `cuboid` in `tests/fill.rs`, which
+  gives triangles and not LDraw text, and the one in `tests/references.rs`, which lists the faces in another
+  order (both confirmed by the owner); and pairs such as `part` in `tests/build.rs` and `tests/package.rs`,
+  `file` in `tests/names.rs` and `tests/renames.rs`, and `hinge` and `ball` in `tests/joints_report.rs` and
+  `tests/package_joints.rs`. Sharing one would give it options that only one caller needs. (The session's call.)
+- Constants and type aliases that several test files repeat, such as `IDENTITY`. Each is one line, and the same
+  name holds different values in different files: `IDENTITY` is text in some and numbers in others, and
+  `QUARTER` turns one way in some and the other way in others. (The session's call.)
 
 **Anti-goals,** failures even if it technically works:
 
@@ -80,18 +81,37 @@ Left as they are, the next review of these files raises them again, and the copi
 
 ### The shared test helpers
 
-- **HELP-1** `tests/common/mod.rs` gains `cuboid`, `json` and `overlap`, each public, with a doc comment, and
-  with the body it has today. The module's own opening comment, which lists what the tests share, covers them
-  too.
-- **HELP-2** `tests/build.rs` and `tests/package.rs` use the shared `cuboid` and `json`, and `tests/results.rs`
-  and `tests/run_report.rs` the shared `overlap`. Their own copies go.
-- **HELP-3** `tests/tables.rs` and `tests/balls.rs` hold the same function as `json` under the name `read`. They
-  use the shared one, their calls renamed to `json`, and their own copies go. (Confirmed by the owner.)
+- **HELP-1** Each helper in this table is written once, in `tests/common/mod.rs`, public, with a doc comment and
+  with the body it has today. The files listed use it, and their own copies go. The module's own opening
+  comment, which lists what the tests share, covers them too. (Owner's decision.)
+
+  | Helper | Used by, in `tests/` |
+  |---|---|
+  | `cuboid` | `build.rs`, `package.rs` |
+  | `json` | `build.rs`, `package.rs`, and `tables.rs` and `balls.rs`, where it is called `read` |
+  | `overlap` | `results.rs`, `run_report.rs` |
+  | `command` | `balls.rs`, `joints.rs`, `package.rs` |
+  | `succeeds`, `joints` | `balls.rs`, `joints.rs` |
+  | `run` | `cli.rs`, `shapes.rs` |
+  | `pins` | `credits.rs`, `index.rs` |
+  | `part` | `connections.rs`, `grids.rs` |
+  | `placed` | `lookup.rs`, `names.rs` |
+  | `names` | `credits.rs`, and `reference_files.rs`, where it is called `keys` |
+
+- **HELP-2** `list`, in `tests/connections.rs`, `tests/grids.rs` and `tests/shapes.rs`, differs only in the name of
+  the file it reads. It is shared too, and takes that name as an argument. (The session's call.)
+- **HELP-3** `tests/grids.rs` uses the shared `cuboid` for its closed boxes. Its one open box, the 1 x 1 brick, is
+  that text without its last line, the top face, so its own `cuboid` goes. The text each part is made of stays
+  the same. (The session's call.)
+- **HELP-3a** A test that reads a file only to parse it as a `serde_json::Value` calls the shared `json` in place
+  of writing the reading out, as `tests/index.rs` and `tests/run_report.rs` do several times. Left as they are:
+  tests that also use the text, that read into another type, as `tests/drawn.rs` does, or that go through a
+  reader of their own, as `tests/settings.rs` does. (The session's call.)
 - **HELP-4** Each test file that includes `tests/common` marks it `#[expect(dead_code, reason = "…")]`, since
   each uses only part of it, and the reason says what the file leaves unused. A reason is reworded only where
-  this work makes it false. It does not have to name every unused helper, so most files that include
-  `tests/common` stay untouched. One to watch is `tests/archive.rs`, whose reason says that it never writes a
-  folder of files, which the tests of MAIN-4 may change. (The session's call.)
+  this work makes it false. It does not have to name every unused helper. One to watch is `tests/archive.rs`,
+  whose reason says that it never writes a folder of files, which the tests of MAIN-4 may change. (The
+  session's call.)
 
 ### The functions in `main.rs`
 
@@ -143,12 +163,14 @@ Left as they are, the next review of these files raises them again, and the copi
 - **Moving all of `main.rs`'s logic into the library.** It is what the rule would want in full, but it is a far
   larger change than the finding asks for, with more to review and no change in behavior to show for it.
 - **Rewording the `dead_code` reason in all 33 files** to one that never goes stale, such as "each test file
-  uses only some of the shared helpers". It would touch some 25 files this work otherwise leaves alone, to
+  uses only some of the shared helpers". It would touch files this work otherwise leaves alone, to
   replace reasons that are still true.
 - **Building the whole release to check the page** (GATE-2). It converts every part, which takes 20 minutes and
   more, and the page's data does not depend on the viewer.
-- **One shared `cuboid` for all five test files.** It would need options for the open faces and the order of the
+- **One shared `cuboid` for all five test files.** It would need options for the result's type and the order of the
   faces, so it would be harder to read than the copies it replaces.
+- **Sharing only the helpers the review named,** or those and the ones in files already being edited. The smaller
+  change, but the next review would raise the rest. The owner chose to share all that can be.
 
 ## Risks
 
@@ -156,6 +178,8 @@ Left as they are, the next review of these files raises them again, and the copi
   or is imported only as a type but used as a value; GATE-2 covers the rest.
 - **A moved function changes behavior.** Both move with nothing in their bodies changed but paths, and the
   command-line tests in `tests/build.rs` and `tests/package.rs` still run them through the program.
+- **A shared helper changes what a test checks.** Each shared body is the one the copies have today, and GATE-1
+  keeps every test.
 - **A conflict with other work.** The open work item 2026-12-18-release-index-says-dirty changes the build
   workflow, `tests/workflows.rs` and the "Releasing" section of `CONTRIBUTING.md`. This work changes only
   another section of that last file, so the two can merge in either order.
@@ -163,4 +187,5 @@ Left as they are, the next review of these files raises them again, and the copi
 ## Left to the builder
 
 - The wording of the comments, the `dead_code` reasons and the sentence in `CONTRIBUTING.md`.
+- The names of the shared helpers, where a clearer one than today's helps, such as for `run` or `part`.
 - The order of the changes and how they are split into commits.
