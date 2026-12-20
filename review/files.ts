@@ -29,6 +29,8 @@ export function readGrid(bytes: Uint8Array): Grid {
   return { origin, size, bits: bytes.subarray(HEADER_BYTES, HEADER_BYTES + needed) };
 }
 
+// `x`, `y` and `z` are coordinates along those axes: CONTRIBUTING.md allows these one-letter names.
+
 /**
  * Whether the cube at (x, y, z), counted from the grid's first cube, is solid; a cube outside the
  * grid is not.
