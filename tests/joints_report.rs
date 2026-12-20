@@ -57,7 +57,7 @@ fn picks_the_known_pairs_and_20_others_with_a_stop_by_the_version() {
         by_hand: Report {
             checks: vec![Outcome {
                 parts: ["finger".to_owned(), "known".to_owned()],
-                way: Way::Same,
+                way: Some(Way::Same),
                 stale: Vec::new(),
                 problem: None,
             }],

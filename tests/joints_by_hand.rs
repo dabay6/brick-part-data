@@ -8,9 +8,11 @@ use std::fs;
 use std::path::Path;
 
 use brick_part_data::connections::by_hand::{Sources, parts, read_sources};
+use brick_part_data::joints::ball::{BallPoint, DIRECTIONS};
 use brick_part_data::joints::by_hand::{ByHand, Report, STOPS_FILE, read, settle};
 use brick_part_data::joints::convert::{Hinge, Reason, Stops};
 use brick_part_data::joints::hinge::Way;
+use brick_part_data::joints::tilts::{Ball, Limit};
 use brick_part_data::ldraw::library::Library;
 use brick_part_data::sources::pins::sha256_bytes;
 use serde_json::{Value, json};
@@ -32,6 +34,23 @@ fn hinge(height: f64, gap: usize) -> Hinge {
     }
 }
 
+/// A ball of `finger` in a socket of `row` at `height`, which tilts 40 degrees each way.
+fn ball(height: f64) -> Ball {
+    Ball {
+        parts: ["finger".to_owned(), "row".to_owned()],
+        points: [0, 3],
+        positions: [[0.0, 0.0, 0.0], [0.0, height, 0.0]],
+        tilts: Limit::Tilts([40; DIRECTIONS]),
+        uneven: 0,
+        by_hand: false,
+    }
+}
+
+/// A point of `part` at `height`, of a ball or a socket.
+fn place(part: &str, height: f64) -> Value {
+    json!({ "part": part, "type": "gen", "position": [0.0, height, 0.0] })
+}
+
 /// A correction of the hinge at `height`, `same`, to `stops`.
 fn correction(height: f64, gap: usize, stops: &Value) -> Value {
     json!({ "halves": [ { "part": "finger", "type": "fgr", "position": [0.0, 0.0, 0.0] },
@@ -45,6 +64,16 @@ fn by_hand(checks: &Value, corrections: &[Value]) -> ByHand {
 
 /// Settles `by_hand` with `hinges`, in a library whose `row` has changed since when `changed`.
 fn settled(by_hand: &ByHand, changed: bool, hinges: &mut [Hinge]) -> anyhow::Result<Report> {
+    settled_with_balls(by_hand, changed, hinges, &mut [])
+}
+
+/// The same with `balls` too, and a ball point of `finger` whose `out` was set by hand.
+fn settled_with_balls(
+    by_hand: &ByHand,
+    changed: bool,
+    hinges: &mut [Hinge],
+    balls: &mut [Ball],
+) -> anyhow::Result<Report> {
     let dir = tempfile::tempdir().unwrap();
     write_files(
         dir.path(),
@@ -57,7 +86,13 @@ fn settled(by_hand: &ByHand, changed: bool, hinges: &mut [Hinge]) -> anyhow::Res
             (part.to_owned(), files)
         })
         .into();
-    settle(by_hand, &sources, &Library::open(dir.path()).unwrap(), hinges)
+    let point = json!({ "type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1, 0, 0, 0, 1, 0, 0, 0, 1],
+                        "values": { "bounding": "sph 8", "placement": "free" },
+                        "out": [1, 0, 0], "up": [0, -1, 0], "out_by_hand": true });
+    let point = BallPoint::read(0, &serde_json::from_value(point).unwrap()).unwrap();
+    let points = BTreeMap::from([("finger".to_owned(), vec![point])]);
+    let library = Library::open(dir.path()).unwrap();
+    settle(by_hand, &sources, &library, hinges, balls, &points)
 }
 
 #[test]
@@ -77,6 +112,8 @@ fn reads_the_committed_file_whose_parts_all_have_their_files() {
             ("30383", "30365", Way::Same)
         ]
     );
+    let balls: Vec<&[String; 2]> = committed.ball_checks.iter().map(|check| &check.parts).collect();
+    assert_eq!(balls, [&["14417", "14418"]]);
     let sources = read_sources(&folder).unwrap();
     for part in committed.parts() {
         assert!(sources.contains_key(&part), "{part}");
@@ -123,7 +160,10 @@ fn leaves_out_a_correction_lost_to_changed_files_and_fails_on_a_mistaken_one() {
     assert_eq!(report.lost.values().collect::<Vec<_>>(), [&["row.dat"]]);
     assert_eq!(hinges[0], hinge(9.0, 0));
     let error = settled(&set, false, &mut hinges).unwrap_err().to_string();
-    assert!(error.contains("is no joint, and none of its files changed"), "{error}");
+    assert!(
+        error.contains("is no joint or ball point, and none of its files changed"),
+        "{error}"
+    );
     let set = by_hand(&json!([]), &[correction(9.0, 0, &json!([[0, 90]]))]);
     let error = settled(&set, false, &mut [hinge(9.0, 0), hinge(9.5, 0)])
         .unwrap_err()
@@ -175,5 +215,90 @@ fn refuses_stops_that_are_neither_free_ranges_nor_by_hand() {
         let file = json!({ "checks": [], "corrections": [correction(9.0, 0, &stops)] });
         fs::write(dir.path().join(STOPS_FILE), file.to_string()).unwrap();
         assert_eq!(read(dir.path()).is_ok(), good, "{stops}");
+    }
+}
+
+#[test]
+fn replaces_the_tilts_of_the_one_ball_joint_a_correction_names() {
+    let set = |height: f64, tilts: &Value| -> ByHand {
+        let halves = [place("finger", 0.0), place("row", height)];
+        serde_json::from_value(json!({ "checks": [], "corrections": [],
+            "ball_corrections": [ { "halves": halves, "tilts": tilts, "why": "A test." } ] }))
+        .unwrap()
+    };
+    let mut balls = [ball(9.0), ball(20.0)];
+    let tilts = json!(vec![25; DIRECTIONS]);
+    let report = settled_with_balls(&set(9.5, &tilts), true, &mut [], &mut balls).unwrap();
+    assert_eq!(balls[0].tilts, Limit::Tilts([25; DIRECTIONS]));
+    assert!(balls[0].by_hand);
+    assert_eq!(balls[1], ball(20.0));
+    assert_eq!(report.stale.values().collect::<Vec<_>>(), [&["row.dat"]]);
+    settled_with_balls(&set(20.0, &json!("by-hand")), false, &mut [], &mut balls).unwrap();
+    assert_eq!(balls[1].tilts, Limit::Unknown(Reason::ByHand));
+    let lost = settled_with_balls(&set(30.0, &tilts), true, &mut [], &mut balls).unwrap();
+    assert_eq!((lost.corrected.len(), lost.lost.len()), (0, 1));
+    assert!(settled_with_balls(&set(30.0, &tilts), false, &mut [], &mut balls).is_err());
+}
+
+#[test]
+fn lists_an_out_set_by_hand_and_fails_on_one_that_names_no_ball_point() {
+    let set = |part: &str, height: f64| -> ByHand {
+        serde_json::from_value(json!({ "checks": [], "corrections": [],
+            "outs": [ { "point": place(part, height), "out": [1, 0, 0], "why": "A test." } ] }))
+        .unwrap()
+    };
+    let report = settled(&set("finger", 0.5), false, &mut []).unwrap();
+    assert_eq!(report.corrected, ["the `out` of finger at [0.0, 0.5, 0.0]"]);
+    assert!(settled(&set("finger", 5.0), false, &mut []).is_err());
+    let lost = settled(&set("row", 0.0), true, &mut []).unwrap();
+    assert_eq!(lost.lost.values().collect::<Vec<_>>(), [&["row.dat"]]);
+}
+
+#[test]
+fn finds_a_known_ball_wrong_when_a_joint_of_it_tilts_otherwise() {
+    let check = |tilts: Value| -> ByHand {
+        serde_json::from_value(json!({ "checks": [], "corrections": [],
+            "ball_checks": [ { "parts": ["finger", "row"], "tilts": tilts } ] }))
+        .unwrap()
+    };
+    let of = |tilts: Value, changed: bool, balls: &mut [Ball]| {
+        settled_with_balls(&check(tilts), changed, &mut [], balls).unwrap()
+    };
+    let right = of(json!({ "0": [38, 42], "12": [40, 40] }), false, &mut [ball(9.0)]);
+    assert_eq!((right.checks[0].problem.as_deref(), right.fails()), (None, false));
+    let wrong = || json!({ "0": [38, 42], "12": [41, 50] });
+    assert!(of(wrong(), false, &mut [ball(9.0)]).fails());
+    assert!(!of(wrong(), true, &mut [ball(9.0)]).fails());
+    let none = of(wrong(), false, &mut []);
+    assert_eq!(none.checks[0].problem.as_deref(), Some("they make no joint"));
+    let mut blocked = ball(9.0);
+    blocked.tilts = Limit::Unknown(Reason::Blocked);
+    assert!(of(wrong(), false, &mut [blocked]).fails());
+}
+
+#[test]
+fn refuses_tilts_an_out_or_a_direction_that_cannot_be() {
+    let dir = tempfile::tempdir().unwrap();
+    let halves = [place("finger", 0.0), place("row", 0.0)];
+    let tilts = |tilts: Value| json!({ "ball_corrections": [ { "halves": halves, "tilts": tilts, "why": "" } ] });
+    let out = |out: Value| json!({ "outs": [ { "point": place("finger", 0.0), "out": out, "why": "" } ] });
+    let check = |tilts: Value| json!({ "ball_checks": [ { "parts": ["finger", "row"], "tilts": tilts } ] });
+    for (set, good) in [
+        (tilts(json!(vec![180; 16])), true),
+        (tilts(json!("by-hand")), true),
+        (tilts(json!("blocked")), false),
+        (tilts(json!(vec![181; 16])), false),
+        (tilts(json!(vec![-1; 16])), false),
+        (tilts(json!(vec![90; 15])), false),
+        (out(json!([0, 0, 5])), true),
+        (out(json!([0, 0, 0])), false),
+        (check(json!({ "15": [0, 1] })), true),
+        (check(json!({ "16": [0, 1] })), false),
+    ] {
+        let mut file = set.clone();
+        file["checks"] = json!([]);
+        file["corrections"] = json!([]);
+        fs::write(dir.path().join(STOPS_FILE), file.to_string()).unwrap();
+        assert_eq!(read(dir.path()).is_ok(), good, "{set}");
     }
 }

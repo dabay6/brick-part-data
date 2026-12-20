@@ -1,6 +1,6 @@
-//! JNT-3, STP-1, STP-2, STP-5 to STP-6 and VER-5 from the command line: the connections command gives each ball
-//! point the way it points out of its part, and the joints command works out how far small balls tilt in small
-//! sockets, and says why when it cannot.
+//! JNT-3, STP-1, STP-2, STP-5 to STP-6, VER-1, VER-5 and FIX-1 from the command line: the connections
+//! command gives each ball point the way it points out of its part, and the joints command works out how far
+//! small balls tilt in small sockets, says why when it cannot, and puts corrections in.
 
 use std::f64::consts::PI;
 use std::fmt::Write;
@@ -280,4 +280,64 @@ fn says_why_a_balls_tilts_are_not_known() {
     assert_eq!(of("axle", "catching"), "no-direction");
     assert_eq!(of("ball", "tight"), "blocked");
     assert_eq!(of("ball", "catching"), "catches");
+}
+
+#[test]
+fn corrects_an_out_and_tilts_by_hand_and_fails_when_a_known_ball_is_wrong() {
+    let dir = tempfile::tempdir().unwrap();
+    let back: Cuboid = [[-2.0, -2.0, -20.0], [2.0, 2.0, -6.0]];
+    build(
+        dir.path(),
+        &[
+            ("axle", ball(&[STEM, back]), BALL),
+            ("ball", ball(&[STEM]), BALL),
+            ("socket", socket(8.2, &[]), SOCKET),
+        ],
+    );
+    let place = |part: &str, height: f64| json!({ "part": part, "type": "gen", "position": [0.0, height, 0.0] });
+    let by_hand = |most: i32, height: f64| {
+        json!({
+            "checks": [],
+            "corrections": [],
+            "ball_checks": [ { "parts": ["ball", "socket"], "tilts": { "8": [20, most] } } ],
+            "ball_corrections": [ { "halves": [place("ball", 0.0), place("socket", 0.0)], "tilts": vec![10; 16],
+                                    "why": "A test." } ],
+            "outs": [ { "point": place("axle", height), "out": [0, 0, -2], "why": "A test." } ],
+        })
+        .to_string()
+    };
+    write_files(dir.path(), &[("by-hand/stops.json", &by_hand(30, 0.0))]);
+    succeeds(&command(dir.path(), "4", &["by-hand", "record", "--ldraw", "ldraw"]));
+    succeeds(&connections(dir.path()));
+    let corrected = point(dir.path(), "axle");
+    assert_eq!(
+        (&corrected["out"], &corrected["up"], &corrected["out_by_hand"]),
+        (&json!([0.0, 0.0, -1.0]), &json!([0.0, -1.0, 0.0]), &json!(true))
+    );
+    // The check looks at what was worked out, before the correction.
+    succeeds(&joints(dir.path(), "4"));
+    let set = joint(dir.path(), "ball", "socket");
+    assert_eq!((&set["tilts"], &set["by_hand"]), (&json!(vec![10; 16]), &json!(true)));
+    assert_ne!(joint(dir.path(), "axle", "socket")["tilts"], "no-direction");
+    let report = read(&dir.path().join("out/joints.json"))["by_hand"].clone();
+    assert_eq!(report["corrected"].as_array().unwrap().len(), 2);
+
+    write_files(dir.path(), &[("by-hand/stops.json", &by_hand(21, 0.0))]);
+    let wrong = joints(dir.path(), "4");
+    assert!(!wrong.status.success());
+    let stderr = String::from_utf8_lossy(&wrong.stderr);
+    assert!(stderr.contains("ball with socket: tilts "), "{stderr}");
+    assert!(
+        stderr.contains("a pair whose stops are known does not stop there"),
+        "{stderr}"
+    );
+
+    write_files(dir.path(), &[("by-hand/stops.json", &by_hand(30, 5.0))]);
+    let mistaken = joints(dir.path(), "4");
+    let stderr = String::from_utf8_lossy(&mistaken.stderr);
+    assert!(!mistaken.status.success());
+    assert!(
+        stderr.contains("the `out` of axle at [0.0, 5.0, 0.0] is corrected by hand, but is no joint or ball point"),
+        "{stderr}"
+    );
 }

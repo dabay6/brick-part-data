@@ -5,7 +5,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::connections::convert::{Written, round_direction};
 use crate::grids::fill::{Filled, Flooded, flooded};
-use crate::joints::ball::BallPoint;
+use crate::joints::ball::{BALL, BallPoint};
+use crate::joints::by_hand::Out;
 use crate::joints::half::{cube, each, to_f64};
 use crate::joints::row::{along, dot, unit};
 use crate::ldraw::file::Point;
@@ -35,8 +36,9 @@ const UPRIGHT_WITHIN: f64 = 5.0;
 /// LDraw's up.
 const UP: Point = [0.0, -1.0, 0.0];
 
-/// Gives each ball or socket among `points`, those of the part `triangles` draws, its `out` and `up` (JNT-3).
-pub(crate) fn point_out(points: &mut [Written], triangles: &[Triangle]) {
+/// Gives each ball or socket among `points`, those of `part`, which `triangles` draws, its `out` and `up`: as
+/// `set` corrects it, or as the part's shape has it (JNT-3, FIX-1).
+pub(crate) fn point_out(points: &mut [Written], part: &str, triangles: &[Triangle], set: &[Out]) {
     let balls: Vec<BallPoint> = points
         .iter()
         .enumerate()
@@ -46,10 +48,13 @@ pub(crate) fn point_out(points: &mut [Written], triangles: &[Triangle]) {
         return;
     }
     for (ball, drawn) in balls.iter().zip(outs(triangles, &balls)) {
+        let by_hand = set.iter().find(|set| set.point.names(part, BALL, &ball.position));
+        let by_hand = by_hand.and_then(|set| unit(set.out));
         let point = &mut points[ball.point];
-        if let Some(out) = drawn {
+        if let Some(out) = by_hand.or(drawn) {
             point.out = Some(out.map(round_direction));
             point.up = Some(up(&out).map(round_direction));
+            point.out_by_hand = by_hand.is_some();
         }
     }
 }

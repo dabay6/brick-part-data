@@ -72,7 +72,8 @@ enum Command {
         /// The pins file, which says the last LDraw update the Shadow Library covers.
         #[arg(long)]
         pins: PathBuf,
-        /// The folder of what is set by hand, which holds points the Shadow Library lacks.
+        /// The folder of what is set by hand, which holds points the Shadow Library lacks and corrects the
+        /// way a ball point points out.
         #[arg(long, default_value = BY_HAND)]
         by_hand: PathBuf,
         /// The folder to write the connection points and their list into.
@@ -451,7 +452,7 @@ const UNREACHED: &str = "the lookup lacks a name, leads a name nowhere, or does 
 const MUST_DRAW: &str = "3660";
 /// Why the build fails when it does not.
 const NOT_DRAWN: &str = "3660 does not end at an exact shape";
-/// Why the build fails when a hinge whose stops are known comes out wrong (VER-1, VER-7).
+/// Why the build fails when a joint whose stops are known comes out wrong (VER-1, VER-7).
 const WRONG_STOP: &str = "a pair whose stops are known does not stop there";
 
 fn build_release(args: &BuildArgs) -> Result<()> {
@@ -914,8 +915,10 @@ fn joints(ldraw: &Path, by_hand: &Path, build: &Path) -> Result<joints_convert::
     let library = Library::open(ldraw)?;
     let set = stops_by_hand::read(by_hand)?;
     let mut hinges = joints_convert::work_out(&library, build)?;
-    let balls = tilts::work_out(&library, build, &tilts::balls(build)?)?;
-    let report = stops_by_hand::settle(&set, &by_hand::read_sources(by_hand)?, &library, &mut hinges)?;
+    let points = tilts::balls(build)?;
+    let mut balls = tilts::work_out(&library, build, &points)?;
+    let sources = by_hand::read_sources(by_hand)?;
+    let report = stops_by_hand::settle(&set, &sources, &library, &mut hinges, &mut balls, &points)?;
     let joints = joints_convert::Joints {
         hinges,
         balls,
@@ -932,7 +935,8 @@ fn joints(ldraw: &Path, by_hand: &Path, build: &Path) -> Result<joints_convert::
             );
         }
         if let Some(problem) = &check.problem {
-            eprintln!("{first} with {second}, {}: {problem}", check.way.name());
+            let way = check.way.map_or_else(String::new, |way| format!(", {}", way.name()));
+            eprintln!("{first} with {second}{way}: {problem}");
         }
     }
     for (what, entries) in [("stale", &joints.by_hand.stale), ("lost", &joints.by_hand.lost)] {
@@ -998,7 +1002,8 @@ fn connections(
         &converted,
     )?;
     print_by_hand(&settled.report);
-    let parts = connections_convert::convert(&library, &shadow, settled.points, &keys, covers, out)?;
+    let outs = stops_by_hand::read(by_hand)?.outs;
+    let parts = connections_convert::convert(&library, &shadow, settled.points, &outs, &keys, covers, out)?;
     connections_convert::write_list(&parts, &settled.report, out)?;
     let (mut with, mut without, mut off, mut updated) = (0, 0, 0, 0);
     for part in &parts {

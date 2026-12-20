@@ -14,6 +14,7 @@ use crate::connections::by_hand::Report;
 use crate::connections::check::{OffPart, off_part};
 use crate::connections::direction::point_out;
 use crate::connections::inherit::{Connection, Inheritance};
+use crate::joints::by_hand::Out;
 use crate::ldraw::file::Header;
 use crate::ldraw::library::{Library, part_name};
 use crate::ldraw::resolve::Resolver;
@@ -83,6 +84,9 @@ pub struct Written {
     /// With `out`, the part's up made square to it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub up: Option<[f64; 3]>,
+    /// Whether `out` was set by hand (FIX-2); left out when it was not.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub out_by_hand: bool,
 }
 
 impl Written {
@@ -97,6 +101,7 @@ impl Written {
             added: point.added,
             out: None,
             up: None,
+            out_by_hand: false,
         }
     }
 
@@ -146,10 +151,10 @@ pub fn content_checksum(points: &[Written]) -> String {
     sha256_bytes(text.as_bytes())
 }
 
-/// Gathers the connection points of each part under `keys`, in parallel, writing each part's file to
-/// the connections folder in `out`. `added` holds the points placed by hand, by the key of the file each
-/// belongs to. `covers` is the last LDraw update the Shadow Library covers, as (year, number). A
-/// part with no points is kept with the reason (RUN-2).
+/// Gathers the connection points of each part under `keys`, in parallel, writing each part's file to the
+/// connections folder in `out`. `added` holds the points placed by hand, by the key of the file each belongs
+/// to, and `outs` the ball points whose `out` is corrected by hand. `covers` is the last LDraw update the
+/// Shadow Library covers, as (year, number). A part with no points is kept with the reason (RUN-2).
 ///
 /// # Errors
 ///
@@ -158,6 +163,7 @@ pub fn convert(
     library: &Library,
     shadow: &Library,
     added: BTreeMap<String, Vec<Connection>>,
+    outs: &[Out],
     keys: &[String],
     covers: (u16, u16),
     out: &Path,
@@ -167,7 +173,7 @@ pub fn convert(
     let inheritance = Inheritance::new(library, shadow).with_added(added);
     let resolver = Resolver::new(library);
     keys.par_iter()
-        .map(|key| convert_part(library, &inheritance, &resolver, key, covers, out))
+        .map(|key| convert_part(library, &inheritance, &resolver, outs, key, covers, out))
         .collect()
 }
 
@@ -188,6 +194,7 @@ fn convert_part(
     library: &Library,
     inheritance: &Inheritance,
     resolver: &Resolver,
+    outs: &[Out],
     key: &str,
     covers: (u16, u16),
     out: &Path,
@@ -205,7 +212,7 @@ fn convert_part(
             return Ok(None);
         }
         let triangles = resolver.resolve(key)?;
-        point_out(&mut points, &triangles.triangles);
+        point_out(&mut points, &part.name, &triangles.triangles, outs);
         let mut text = serde_json::to_string_pretty(&serde_json::json!({ "points": points }))?;
         text.push('\n');
         let connections = Connections {

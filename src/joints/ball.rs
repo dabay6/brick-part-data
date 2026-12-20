@@ -31,6 +31,8 @@ pub struct BallPoint {
     /// Its `out`, its `up`, and the direction square to both, `out` turned onto `up` by the right-hand rule;
     /// none when its shape gives no `out`.
     pub axes: Option<[Point; 3]>,
+    /// Whether its `out` was set by hand.
+    pub out_by_hand: bool,
     group: Option<String>,
 }
 
@@ -60,6 +62,7 @@ impl BallPoint {
             radius,
             is_ball,
             axes: written.out.zip(written.up).map(|(out, up)| [out, up, cross(&out, &up)]),
+            out_by_hand: written.out_by_hand,
             group: value("group"),
         })
     }

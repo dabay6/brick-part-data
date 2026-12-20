@@ -71,6 +71,7 @@ fn point(kind: &str, position: [f64; 3], values: &[(&str, &str)]) -> Written {
         added: false,
         out: None,
         up: None,
+        out_by_hand: false,
     }
 }
 
