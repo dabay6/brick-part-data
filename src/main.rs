@@ -14,7 +14,7 @@ use brick_part_data::checks::{joints as joints_check, overlap, prints, results, 
 use brick_part_data::connections::by_hand;
 use brick_part_data::connections::convert::{self as connections_convert, NO_POINTS};
 use brick_part_data::grids::convert as grids_convert;
-use brick_part_data::joints::{by_hand as stops_by_hand, convert as joints_convert};
+use brick_part_data::joints::{by_hand as stops_by_hand, convert as joints_convert, tilts};
 use brick_part_data::ldraw::library::Library;
 use brick_part_data::package::version::{self, Version};
 use brick_part_data::package::{
@@ -104,9 +104,9 @@ enum Command {
         #[arg(long)]
         renames: Option<PathBuf>,
     },
-    /// Work out every hinge joint two converted parts can make and where it stops, check the pairs whose
-    /// stops are known, put in what is corrected by hand, and list them. Fails, once the list is written,
-    /// when a pair whose files have not changed does not stop where it should.
+    /// Work out every hinge joint and ball joint two converted parts can make and where it stops, check the
+    /// pairs whose stops are known, put in what is corrected by hand, and list them. Fails, once the list is
+    /// written, when a pair whose files have not changed does not stop where it should.
     Joints {
         /// The unpacked LDraw library: the folder holding `parts` and `p`.
         #[arg(long)]
@@ -914,9 +914,11 @@ fn joints(ldraw: &Path, by_hand: &Path, build: &Path) -> Result<joints_convert::
     let library = Library::open(ldraw)?;
     let set = stops_by_hand::read(by_hand)?;
     let mut hinges = joints_convert::work_out(&library, build)?;
+    let balls = tilts::work_out(&library, build, &tilts::balls(build)?)?;
     let report = stops_by_hand::settle(&set, &by_hand::read_sources(by_hand)?, &library, &mut hinges)?;
     let joints = joints_convert::Joints {
         hinges,
+        balls,
         by_hand: report,
         seconds: started.elapsed().as_secs_f64(),
     };
@@ -941,18 +943,23 @@ fn joints(ldraw: &Path, by_hand: &Path, build: &Path) -> Result<joints_convert::
             );
         }
     }
-    let counts = joints_convert::count(&joints.hinges);
-    let ways: Vec<String> = counts
-        .ways
-        .iter()
-        .map(|(kind, count)| format!("{count} {kind}"))
-        .collect();
+    let (hinges, balls) = (joints_convert::count(&joints.hinges), tilts::count(&joints.balls));
+    let kinds = |counts: &joints_convert::Counts| {
+        let kinds: Vec<String> = counts
+            .ways
+            .iter()
+            .map(|(kind, count)| format!("{count} {kind}"))
+            .collect();
+        kinds.join(", ")
+    };
     println!(
-        "{} hinge joints in {:.0} s; by way: {}; {} corrected by hand",
-        counts.joints,
-        joints.seconds,
-        ways.join(", "),
-        joints.by_hand.corrected.len()
+        "{} hinge joints, by way: {}; {} ball joints: {}; {} corrected by hand; worked out in {:.0} s",
+        hinges.joints,
+        kinds(&hinges),
+        balls.joints,
+        kinds(&balls),
+        joints.by_hand.corrected.len(),
+        joints.seconds
     );
     Ok(joints)
 }

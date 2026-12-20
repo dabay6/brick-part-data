@@ -76,7 +76,7 @@ fn build(dir: &Path) {
     let joints = json!({ "hinges": [
         { "parts": ["3001", "3002"], "points": [0, 0], "positions": [[0, 0, 0], [0, 0, 0]], "same": [[0, 90]],
           "opposite": "blocked" },
-    ], "by_hand": { "checks": [], "corrected": [], "stale": { "a joint": ["stud.dat"] }, "lost": {} }, "seconds": 2.5 });
+    ], "balls": [], "by_hand": { "checks": [], "corrected": [], "stale": { "a joint": ["stud.dat"] }, "lost": {} }, "seconds": 2.5 });
     let tables = json!({ "left_out": [ { "name": "4000", "reason": "its chain comes back on itself" } ],
                          "dropped": [] });
     let changes = json!({ "previous": "1.0.0", "added": ["3003"], "removed": [], "renamed": [],

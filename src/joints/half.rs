@@ -1,26 +1,25 @@
 //! One half of a joint as a solid: the part filled in with cubes of 0.125 LDU, near enough its joint
 //! for the other half to reach, and the cubes deeper in it than the allowance (STP-2).
 
+use std::collections::BTreeMap;
+
 use rayon::prelude::*;
 
 use crate::grids::fill::{Filled, Grid};
-use crate::joints::row::{Row, along, dot};
+use crate::joints::row::dot;
 use crate::ldraw::file::Point;
 
 /// How many cubes of STP-2's solid there are to the LDU.
 pub const PER_LDU: u32 = 8;
 /// How far from the joint, in LDU, the solid grid is compared with the solid (STP-6).
-const NEAR: f64 = 10.0;
-
-/// How far `place` is along the line through `middle`, and out from it.
-fn from_line(place: &Point, middle: &Point, line: &Point) -> (f64, f64) {
-    let apart = along(place, middle, -1.0);
-    let far = dot(&apart, line);
-    (far, (dot(&apart, &apart) - far * far).max(0.0).sqrt())
-}
+pub(crate) const NEAR: f64 = 10.0;
 
 /// How many cubes there are along each side of a block of them.
 const BLOCK: usize = 8;
+/// How many cubes there are along each side of a group of blocks.
+const GROUP: usize = 64;
+/// How many cubes there are along each side of a cell of a block.
+const CELL: usize = 2;
 
 /// Which cubes of a block are in a set: a word for each z, in it a bit for each x, then y.
 type Block = [u64; BLOCK];
@@ -36,10 +35,22 @@ pub struct Half {
     /// Which of `blocks` is at each place, x fastest, then y, then z.
     places: Vec<u32>,
     blocks: Vec<Block>,
-    /// Whether each place, or one beside it, has a deep cube.
-    near: Vec<bool>,
-    /// The lowest cube of each block with outer cubes, and which of its cubes those are.
-    outer: Vec<([i64; 3], Block)>,
+    /// Where its cubes are, by group, by block and by cell: most of another half's cubes are found not to meet
+    /// this half a group, a block or a cell at a time.
+    near: [Near; 3],
+    /// Its outer cubes: the lowest cube of each group with any, then of each such block in it.
+    outer: Vec<([i64; 3], Vec<OuterBlock>)>,
+}
+
+/// The outer cubes of a block: the deep ones that share a face with one that is not, which are the first to
+/// meet another half.
+#[derive(Clone, Debug)]
+struct OuterBlock {
+    /// The block's lowest cube.
+    start: [i64; 3],
+    /// Which of its cells have any: a bit for each x, then y, then z.
+    cells: u64,
+    cubes: Block,
 }
 
 impl Half {
@@ -53,9 +64,10 @@ impl Half {
             size,
             places: Vec::with_capacity(size.iter().product()),
             blocks: vec![[0; BLOCK], [u64::MAX; BLOCK]],
-            near: vec![false; size.iter().product()],
+            near: [GROUP, BLOCK, CELL].map(|width| Near::new(deep.low, size.map(|size| size * BLOCK), width)),
             outer: Vec::new(),
         };
+        let mut outer: BTreeMap<[i64; 3], Vec<OuterBlock>> = BTreeMap::new();
         each([0; 3], size.map(|size| to_i64(size) - 1), |place| {
             let [x, y, z] = place.map(|value| usize::try_from(value).expect("a place is never negative"));
             let block = deep.block([x, y, z]);
@@ -69,24 +81,26 @@ impl Half {
             if known == 0 {
                 return;
             }
-            // The margin round the cubes is a block wide, so a block with any has one on every side.
-            for z in z - 1..=z + 1 {
-                for y in y - 1..=y + 1 {
-                    let start = (z * size[1] + y) * size[0] + x;
-                    half.near[start - 1..=start + 1].fill(true);
-                }
+            let within = [x, y, z].map(|value| value * BLOCK);
+            let start = [0, 1, 2].map(|axis| deep.low[axis] + to_i64(within[axis]));
+            let [groups, blocks, cells] = &mut half.near;
+            groups.mark(within);
+            blocks.mark(within);
+            for cell in ones(cells_of(&block)) {
+                cells.mark([0, 1, 2].map(|axis| within[axis] + cell_start(cell)[axis]));
             }
-            let mut outer = block;
-            for (outer, inner) in outer.iter_mut().zip(inner.block([x, y, z])) {
+            let mut cubes = block;
+            for (outer, inner) in cubes.iter_mut().zip(inner.block([x, y, z])) {
                 *outer &= !inner;
             }
-            if outer != [0; BLOCK] {
-                let start = [0, 1, 2].map(|axis| deep.low[axis] + place[axis] * to_i64(BLOCK));
-                half.outer.push((start, outer));
+            if cubes != [0; BLOCK] {
+                let group = [0, 1, 2].map(|axis| deep.low[axis] + to_i64(within[axis] / GROUP * GROUP));
+                let cells = cells_of(&cubes);
+                outer.entry(group).or_default().push(OuterBlock { start, cells, cubes });
             }
         });
         half.blocks.shrink_to_fit();
-        half.outer.shrink_to_fit();
+        half.outer = outer.into_iter().collect();
         half
     }
 
@@ -95,12 +109,6 @@ impl Half {
     pub fn is_deep(&self, at: [i64; 3]) -> bool {
         self.place(at)
             .is_some_and(|(place, [x, y, z])| self.blocks[to_usize(self.places[place])][z] >> (y * BLOCK + x) & 1 == 1)
-    }
-
-    /// Whether there may be a deep cube within a block's length of `at`.
-    #[must_use]
-    pub fn is_near(&self, at: [i64; 3]) -> bool {
-        self.place(at).is_some_and(|(place, _)| self.near[place])
     }
 
     /// Which block the cube at `at` is in, and where in it.
@@ -118,32 +126,117 @@ impl Half {
         Some((place, within))
     }
 
-    /// The first of its outer cubes `meets` holds for, looking only in the blocks whose middle, in cubes,
-    /// `near` holds for: its deep cubes that share a face with one that is
-    /// not, which are the first to meet another half.
-    pub fn find_outer(&self, near: impl Fn([f64; 3]) -> bool, meets: impl Fn([i64; 3]) -> bool) -> Option<[i64; 3]> {
-        self.outer.iter().find_map(|(start, block)| {
-            if !near(start.map(|value| to_f64(value) + 3.5)) {
-                return None;
-            }
-            block.iter().zip(0..).find_map(|(word, z)| {
-                let mut left = *word;
-                while left != 0 {
-                    let bit = i64::from(left.trailing_zeros());
-                    let at = [
-                        start[0] + bit % to_i64(BLOCK),
-                        start[1] + bit / to_i64(BLOCK),
-                        start[2] + z,
-                    ];
-                    if meets(at) {
-                        return Some(at);
-                    }
-                    left &= left - 1;
+    /// One of its outer cubes that is at a deep cube of `other`. `to` gives the cube of `other` that a place is
+    /// in, the place given in this half's cubes.
+    pub(crate) fn find_outer(&self, other: &Self, to: impl Fn(&Point) -> [i64; 3]) -> Option<[i64; 3]> {
+        let [groups, blocks, cells] = &other.near;
+        let may_meet = |near: &Near, start: &[i64; 3]| {
+            let to_middle = to_f64(to_i64(near.width) - 1) / 2.0;
+            near.holds(to(&start.map(|value| to_f64(value) + to_middle)))
+        };
+        let near = self.outer.iter().filter(|(start, _)| may_meet(groups, start));
+        let mut near = near
+            .flat_map(|(_, outer)| outer)
+            .filter(|outer| may_meet(blocks, &outer.start));
+        near.find_map(|outer| {
+            ones(outer.cells).find_map(|cell| {
+                let within = cell_start(cell);
+                let start = [0, 1, 2].map(|axis| outer.start[axis] + to_i64(within[axis]));
+                if !may_meet(cells, &start) {
+                    return None;
                 }
-                None
+                (0..CELL * CELL * CELL).find_map(|at| {
+                    let [x, y, z] = [at % CELL, at / CELL % CELL, at / CELL / CELL];
+                    let bit = (within[1] + y) * BLOCK + within[0] + x;
+                    let cube = [start[0] + to_i64(x), start[1] + to_i64(y), start[2] + to_i64(z)];
+                    let is_outer = outer.cubes[within[2] + z] >> bit & 1 == 1;
+                    (is_outer && other.is_deep(to(&cube.map(to_f64)))).then_some(cube)
+                })
             })
         })
     }
+}
+
+/// Which boxes of `width` cubes a side hold a deep cube or are beside one that does.
+#[derive(Clone, Debug)]
+struct Near {
+    /// The lowest cube of the first box.
+    low: [i64; 3],
+    width: usize,
+    /// The power of two `width` is. To shift by it is far faster than to divide by `width`.
+    shift: u32,
+    /// How many boxes there are along each axis: those the cubes take, and one more at each end.
+    size: [usize; 3],
+    /// A bit for each box, x fastest, then y, then z.
+    bits: Vec<u64>,
+}
+
+impl Near {
+    /// With none yet, for `size` cubes along each axis from `low`.
+    fn new(low: [i64; 3], size: [usize; 3], width: usize) -> Self {
+        let size = size.map(|size| size.div_ceil(width) + 2);
+        Self {
+            low: low.map(|value| value - to_i64(width)),
+            width,
+            shift: width.trailing_zeros(),
+            size,
+            bits: vec![0; size.iter().product::<usize>().div_ceil(64)],
+        }
+    }
+
+    /// Adds a deep cube in the box of the cube `within` from the lowest cube the half has room for.
+    fn mark(&mut self, within: [usize; 3]) {
+        let [x, y, z] = within.map(|value| value / self.width + 1);
+        for z in z - 1..=z + 1 {
+            for y in y - 1..=y + 1 {
+                for x in x - 1..=x + 1 {
+                    let place = (z * self.size[1] + y) * self.size[0] + x;
+                    self.bits[place / 64] |= 1 << (place % 64);
+                }
+            }
+        }
+    }
+
+    /// Whether the box of the cube at `at`, or one beside it, holds a deep cube. No cube of a box as big, with
+    /// its middle in that cube, is at a deep one when not.
+    fn holds(&self, at: [i64; 3]) -> bool {
+        let mut place = 0;
+        for axis in (0..3).rev() {
+            match usize::try_from(at[axis] - self.low[axis]) {
+                Ok(offset) if offset >> self.shift < self.size[axis] => {
+                    place = place * self.size[axis] + (offset >> self.shift);
+                }
+                _ => return false,
+            }
+        }
+        self.bits[place / 64] >> (place % 64) & 1 == 1
+    }
+}
+
+/// Which cells of `block` have a cube: a bit for each x, then y, then z.
+fn cells_of(block: &Block) -> u64 {
+    (0..64).fold(0, |cells, cell| {
+        let [x, y, z] = cell_start(cell);
+        // The 4 bits of a cell in a word: 2 along x in each of 2 rows.
+        let cubes = (block[z] | block[z + 1]) >> (y * BLOCK + x) & 0x303;
+        cells | u64::from(cubes != 0) << cell
+    })
+}
+
+/// The lowest cube of the cell `cell` of a block, counted from the block's.
+fn cell_start(cell: usize) -> [usize; 3] {
+    let along = BLOCK / CELL;
+    [cell % along, cell / along % along, cell / along / along].map(|value| value * CELL)
+}
+
+/// The places of the ones in `bits`, from the lowest.
+fn ones(bits: u64) -> impl Iterator<Item = usize> {
+    let mut left = bits;
+    std::iter::from_fn(move || {
+        let place = left.trailing_zeros() as usize;
+        left &= left.checked_sub(1)?;
+        Some(place)
+    })
 }
 
 /// A box of cubes, a bit each, with a margin of a block or more with none in it all round.
@@ -230,15 +323,12 @@ impl Cubes {
     }
 }
 
-/// Whether more than a tenth of the cubes of `grid`, the part's solid grid, within `NEAR` of the line
-/// of `row` along the row are not solid in `filled`: the drawn shape has a gap there, and filled in
-/// hollow (STP-6).
-pub(crate) fn hollow(filled: &Filled, grid: &Grid, row: &Row) -> bool {
+/// Whether more than a tenth of the cubes of `grid`, the part's solid grid, that `is_near` says are near the
+/// joint are not solid in `filled`: the drawn shape has a gap there, and filled in hollow (STP-6).
+pub(crate) fn hollow(filled: &Filled, grid: &Grid, is_near: impl Fn(&Point) -> bool) -> bool {
     let (mut near, mut missing) = (0_u64, 0_u64);
     for cube in grid.cubes() {
-        let (along, out) = from_line(&cube.map(f64::from), &row.middle, &row.axes[1]);
-        let past = (along.abs() - row.length() / 2.0).max(0.0);
-        if past * past + out * out <= NEAR * NEAR {
+        if is_near(&cube.map(f64::from)) {
             near += 1;
             missing += u64::from(!filled.solid(cube.map(|value| i64::from(value) * i64::from(PER_LDU))));
         }
@@ -291,7 +381,8 @@ fn beside(at: [i64; 3]) -> [[i64; 3]; 6] {
     reason = "a part that could be filled in is far smaller than i64's range"
 )]
 pub(crate) fn cube(value: f64) -> i64 {
-    value.round() as i64
+    // `round` is a slow call where the processor is only known to be an x86-64, and this is the innermost step.
+    (value + 0.5_f64.copysign(value)) as i64
 }
 
 #[expect(

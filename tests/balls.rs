@@ -1,4 +1,6 @@
-//! JNT-3 from the command line: the connections command gives each ball point the way it points out of its part.
+//! JNT-3, STP-1, STP-2, STP-5 to STP-6 and VER-5 from the command line: the connections command gives each ball
+//! point the way it points out of its part, and the joints command works out how far small balls tilt in small
+//! sockets, and says why when it cannot.
 
 use std::f64::consts::PI;
 use std::fmt::Write;
@@ -80,8 +82,8 @@ fn socket(inner: f64, more: &[Cuboid]) -> String {
     boxes(&walls) + &boxes(more)
 }
 
-/// Writes an LDraw library and a Shadow Library of `parts` into `dir`, then gathers their connection
-/// points.
+/// Writes an LDraw library and a Shadow Library of `parts` into `dir`, then builds them with every command
+/// the joints command needs.
 fn build(dir: &Path, parts: &[Part]) {
     for (name, drawn, point) in parts {
         let text = format!(
@@ -107,16 +109,22 @@ fn build(dir: &Path, parts: &[Part]) {
         &[
             ("by-hand/points.json", r#"{ "parts": [], "without": [] }"#),
             ("by-hand/sources.json", "{}"),
+            ("by-hand/stops.json", r#"{ "checks": [], "corrections": [] }"#),
         ],
     );
     succeeds(&command(dir, "4", &["shapes", "--ldraw", "ldraw", "--out", "out"]));
     succeeds(&connections(dir));
+    succeeds(&command(dir, "4", &["grids", "--ldraw", "ldraw", "--out", "out"]));
 }
 
 fn connections(dir: &Path) -> Output {
     let pins = concat!(env!("CARGO_MANIFEST_DIR"), "/sources/pins.json");
     let sources = ["--ldraw", "ldraw", "--shadow", "shadow", "--pins", pins];
     command(dir, "4", &[&["connections"], &sources[..], &["--out", "out"]].concat())
+}
+
+fn joints(dir: &Path, threads: &str) -> Output {
+    command(dir, threads, &["joints", "--ldraw", "ldraw", "--build", "out"])
 }
 
 fn command(dir: &Path, threads: &str, args: &[&str]) -> Output {
@@ -139,6 +147,27 @@ fn read(path: &Path) -> Value {
 /// The one point of `part`.
 fn point(dir: &Path, part: &str) -> Value {
     read(&dir.join(format!("out/connections/{part}.json")))["points"][0].clone()
+}
+
+/// The joint of the ball of `ball` in the socket of `socket`.
+fn joint(dir: &Path, ball: &str, socket: &str) -> Value {
+    let list = read(&dir.join("out/joints.json"));
+    let mut joints = list["balls"].as_array().unwrap().iter();
+    joints
+        .find(|joint| joint["parts"] == json!([ball, socket]))
+        .unwrap()
+        .clone()
+}
+
+/// Asserts that the tilts of `joint` in directions 0, 4, 8 and 12 are `expected`, give or take 2.
+fn assert_tilts(joint: &Value, expected: [i64; 4]) {
+    for (direction, tilt) in [0, 4, 8, 12].into_iter().zip(expected) {
+        let is = joint["tilts"][direction].as_i64().unwrap();
+        assert!(
+            (is - tilt).abs() <= 2,
+            "{is}, not {tilt}, in direction {direction}: {joint}"
+        );
+    }
 }
 
 #[test]
@@ -179,4 +208,76 @@ fn says_which_way_each_ball_point_points_out_of_its_part() {
             assert!((is - expected).abs() < 0.02, "{is}, not {expected}: {out} {up}");
         }
     }
+}
+
+#[test]
+fn works_out_how_far_a_ball_tilts_in_each_direction() {
+    let dir = tempfile::tempdir().unwrap();
+    // Wide along one side of the ball and thin along the other.
+    let flat: Cuboid = [[-6.0, -1.0, 6.0], [6.0, 1.0, 20.0]];
+    // Too thin to go into anything by more than the allowance.
+    let wire: Cuboid = [[-0.25, -0.25, 6.0], [0.25, 0.25, 20.0]];
+    build(
+        dir.path(),
+        &[
+            ("ball", ball(&[STEM]), BALL),
+            ("flat", ball(&[flat]), BALL),
+            ("wire", ball(&[wire]), BALL),
+            ("socket", socket(8.2, &[]), SOCKET),
+        ],
+    );
+    succeeds(&joints(dir.path(), "4"));
+    let of = |ball: &str, socket: &str| joint(dir.path(), ball, socket);
+    // Up and the part's -z, where the walls are short, then down and z, where they are long.
+    assert_tilts(&of("ball", "socket"), [56, 57, 26, 38]);
+    assert_eq!(of("ball", "socket")["points"], json!([0, 0]));
+    // The flat stem's thin side goes further, whichever way the ball was turned to find it.
+    assert_tilts(&of("flat", "socket"), [62, 62, 29, 41]);
+    assert!(of("flat", "socket")["uneven"].as_i64().unwrap() > 10);
+    assert_eq!(
+        of("wire", "socket")["tilts"],
+        json!(vec![180; 16]),
+        "it never meets the socket"
+    );
+}
+
+#[test]
+fn gives_the_same_list_on_any_number_of_threads() {
+    let dir = tempfile::tempdir().unwrap();
+    build(
+        dir.path(),
+        &[
+            ("ball", ball(&[STEM]), BALL),
+            ("socket", socket(8.2, &[]), SOCKET),
+            ("post", socket(8.2, &[[[15.0, 5.0, 0.0], [17.0, 7.0, 6.0]]]), SOCKET),
+        ],
+    );
+    let lists = ["1", "4"].map(|threads| {
+        succeeds(&joints(dir.path(), threads));
+        read(&dir.path().join("out/joints.json"))["balls"].clone()
+    });
+    assert_eq!(lists[0].as_array().unwrap().len(), 2);
+    assert_eq!(lists[0], lists[1]);
+}
+
+#[test]
+fn says_why_a_balls_tilts_are_not_known() {
+    let dir = tempfile::tempdir().unwrap();
+    let back: Cuboid = [[-2.0, -2.0, -20.0], [2.0, 2.0, -6.0]];
+    // In the way of the stem's side as it goes down, by more than 0.3 LDU of each, but not by 0.4.
+    let bump: Cuboid = [[15.0, 5.0, 1.15], [17.0, 7.0, 6.0]];
+    build(
+        dir.path(),
+        &[
+            ("ball", ball(&[STEM]), BALL),
+            ("axle", ball(&[STEM, back]), BALL),
+            ("tight", socket(7.0, &[]), SOCKET),
+            ("catching", socket(8.2, &[bump]), SOCKET),
+        ],
+    );
+    succeeds(&joints(dir.path(), "4"));
+    let of = |ball: &str, socket: &str| joint(dir.path(), ball, socket)["tilts"].clone();
+    assert_eq!(of("axle", "catching"), "no-direction");
+    assert_eq!(of("ball", "tight"), "blocked");
+    assert_eq!(of("ball", "catching"), "catches");
 }

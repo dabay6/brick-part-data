@@ -63,11 +63,12 @@ cargo run --release -- joints --ldraw <library>/ldraw --build <folder>
 ```
 
 It finds every two finger points that make a hinge, fills in both parts with cubes of 1/8 LDU, and turns one
-about the hinge's line, a degree at a time, to find the angles at which the two do not meet. All parts take
-about 15 minutes on four threads and 5 GB of memory. `<folder>/joints.json` lists every hinge with its free
-ranges or why they are not known. The command checks the pairs whose stops are known and puts in the
-corrections, both from `by-hand/stops.json` (see `by-hand/README.md`), and fails, once the list is written,
-when a known pair stops elsewhere though its LDraw files have not changed.
+about the hinge's line, a degree at a time, to find the angles at which the two do not meet. It finds every ball
+and socket that make a ball joint too, and tilts the ball in 16 directions until the two meet. All parts take
+about 20 minutes on four threads and 5 GB of memory. `<folder>/joints.json` lists every hinge with its free
+ranges and every ball joint with its tilts, or why they are not known. The command checks the pairs whose
+stops are known and puts in the corrections, both from `by-hand/stops.json` (see `by-hand/README.md`), and
+fails, once the list is written, when a known pair stops elsewhere though its LDraw files have not changed.
 
 From an unpacked LDraw library, the folder holding Rebrickable's five files from the sources release,
 and the list the `shapes` command wrote:

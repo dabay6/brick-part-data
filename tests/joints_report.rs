@@ -53,6 +53,7 @@ fn picks_the_known_pairs_and_20_others_with_a_stop_by_the_version() {
     hinges.push(hinge("known", Stops::Unknown(Reason::Blocked), None));
     let joints = Joints {
         hinges,
+        balls: Vec::new(),
         by_hand: Report {
             checks: vec![Outcome {
                 parts: ["finger".to_owned(), "known".to_owned()],

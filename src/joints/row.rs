@@ -2,6 +2,7 @@
 //! what it must share with another to pair with it (JNT-1, JNT-4, JNT-5).
 
 use crate::connections::convert::Written;
+use crate::joints::half::NEAR;
 use crate::ldraw::file::Point;
 
 /// How near, in LDU, two places count as the same one (JNT-4, JNT-5, FIL-1a).
@@ -146,6 +147,15 @@ impl Row {
     #[must_use]
     pub fn place(&self, offset: f64) -> Point {
         along(&self.middle, &self.axes[1], offset)
+    }
+
+    /// Whether `place` is within `NEAR` of the row's line, along the row (STP-6).
+    pub(crate) fn is_near(&self, place: &Point) -> bool {
+        let apart = along(place, &self.middle, -1.0);
+        let far = dot(&apart, &self.axes[1]);
+        let out = (dot(&apart, &apart) - far * far).max(0.0);
+        let past = (far.abs() - self.length() / 2.0).max(0.0);
+        past * past + out <= NEAR * NEAR
     }
 
     /// Whether the two rows have the same group and radius, or both lack one.

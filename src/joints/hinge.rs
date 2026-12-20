@@ -4,8 +4,9 @@
 use serde::{Deserialize, Serialize};
 
 use crate::grids::overlap::Placement;
-use crate::joints::half::{Half, PER_LDU, cube, to_f64};
-use crate::joints::row::{Row, along, cross};
+use crate::joints::half::Half;
+use crate::joints::meet::{Halves, placed};
+use crate::joints::row::{Row, cross};
 use crate::ldraw::file::Point;
 
 /// The whole degrees of a turn.
@@ -50,74 +51,17 @@ pub fn place(first: (&Row, Point), second: (&Row, Point), way: Way, angle: i32) 
         Way::Opposite => y.map(|value| -value),
     };
     let turned = [turned_x, turned_y, cross(&turned_x, &turned_y)];
-    let mut rotation = [0.0; 9];
-    for row in 0..3 {
-        for column in 0..3 {
-            rotation[3 * row + column] = (0..3).map(|axis| turned[axis][row] * second.0.axes[axis][column]).sum();
-        }
-    }
-    let moved = apply(&rotation, &[0.0; 3], &second.1);
-    Placement {
-        position: along(&first.1, &moved, -1.0),
-        rotation,
-    }
-}
-
-/// `place` turned by `rotation`, row by row, then moved by `position`.
-fn apply(rotation: &[f64; 9], position: &Point, place: &Point) -> Point {
-    [0, 1, 2].map(|row| {
-        rotation[3 * row] * place[0]
-            + rotation[3 * row + 1] * place[1]
-            + rotation[3 * row + 2] * place[2]
-            + position[row]
-    })
-}
-
-/// The placement that undoes `placement`.
-fn undo(placement: &Placement) -> Placement {
-    let r = &placement.rotation;
-    let rotation = [r[0], r[3], r[6], r[1], r[4], r[7], r[2], r[5], r[8]];
-    Placement {
-        position: apply(&rotation, &[0.0; 3], &placement.position).map(|value| -value),
-        rotation,
-    }
-}
-
-/// Finds whether an outer cube of one half is at a deep cube of another. It looks first at the cube it
-/// last found, since the halves mostly still meet there a degree on.
-struct Finder<'a> {
-    half: &'a Half,
-    last: Option<[i64; 3]>,
-}
-
-impl Finder<'_> {
-    fn meets(&mut self, other: &Half, placement: &Placement) -> bool {
-        let moved = placement.position.map(|value| value * f64::from(PER_LDU));
-        let meets = |at: [i64; 3]| other.is_deep(apply(&placement.rotation, &moved, &at.map(to_f64)).map(cube));
-        if !self.last.is_some_and(meets) {
-            let near = |middle: [f64; 3]| other.is_near(apply(&placement.rotation, &moved, &middle).map(cube));
-            self.last = self.half.find_outer(near, meets);
-        }
-        self.last.is_some()
-    }
+    placed((&turned, &first.1), (&second.0.axes, &second.1))
 }
 
 /// At which whole degrees, from -180 to 179, the halves do not meet. `place` says where the second half
 /// is in the first's coordinates at each.
 #[must_use]
 pub fn free(first: &Half, second: &Half, place: impl Fn(i32) -> Placement) -> Degrees {
-    let mut of_first = Finder {
-        half: first,
-        last: None,
-    };
-    let mut of_second = Finder {
-        half: second,
-        last: None,
-    };
+    let mut halves = Halves::new(first, second);
     let mut free = [false; 360];
     for (angle, free) in (-TURN / 2..).zip(&mut free) {
-        let placement = place(angle);
-        *free = !of_second.meets(first, &placement) && !of_first.meets(second, &undo(&placement));
+        *free = !halves.meet(&place(angle));
     }
     free
 }

@@ -197,7 +197,7 @@ fn stops_a_hinge_where_its_halves_meet() {
     );
     let output = joints(dir.path(), "4");
     succeeds(&output);
-    assert!(String::from_utf8_lossy(&output.stdout).starts_with("2 hinge joints in "));
+    assert!(String::from_utf8_lossy(&output.stdout).starts_with("2 hinge joints, by way: "));
     let hinges = hinges(dir.path());
     let straight = hinge(&hinges, "finger", "fork");
     assert_eq!(straight["points"], json!([0, 0]));

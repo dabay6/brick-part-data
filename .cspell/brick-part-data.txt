@@ -5,6 +5,7 @@ ccal
 checksummed
 clippy
 connhole
+copysign
 corz
 cyli
 dabay
