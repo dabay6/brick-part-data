@@ -7,14 +7,17 @@
 **Amends:** nothing in an earlier spec.
 
 "Owner's decision" and "the session's call" mark who made each choice in the design conversation, whose record
-is kept on the work item above. "Confirmed by the owner" marks what the session proposed and the owner agreed to.
+is kept on the work item above. "Confirmed by the owner" marks what the session proposed and the owner agreed
+to.
 
 ## Intent
 
-The code review of the pull request that let the pins pull request's CI run without approval raised five
-findings against code that was already on `main`, so they were set aside for this work. Each says the code breaks
-a convention of the review's rule set, which is kept outside this repository; every rule this work needs is
-said in words below. None is a bug. All five still apply:
+The pins, `sources/pins.json`, record the exact source files a release is built from, and the "Update sources"
+workflow opens a pull request when they change. The code review of the work that lets CI run on that pull
+request without a click (`docs/specs/2026-12-17-pins-pr-ci-without-approval-design.md`) raised five findings
+against code that was already on `main`, so they were set aside for this work. Each says the code breaks a
+convention of the review's rule set, which is kept outside this repository; every rule this work needs is said
+in words below. None is a bug. All five still apply:
 
 1. `review/viewer.ts` imports three.js as a namespace, `import * as THREE from "three"`. The rule wants each
    name imported, with `type` before a name used only as a type.
@@ -40,12 +43,12 @@ Left as they are, the next review of these files raises them again, and the copi
 
 - The result printing in `overlap_check` and `references_check`: printing is a command's job. (Confirmed by the
   owner.)
-- The rest of `src/main.rs`, which stays over 1,000 lines. Slimming it would be its own work item. (Confirmed by the
-  owner.)
+- The rest of `src/main.rs`, which stays over 1,000 lines. Slimming it would be its own work item. (Confirmed by
+  the owner.)
 - The `cuboid` helpers in `tests/grids.rs`, `tests/fill.rs` and `tests/references.rs`. (Confirmed by the owner.)
-  None is a copy of the shared one: the one in `grids.rs` makes the same box but can leave its top open, an option
-  no other caller needs; the one in `fill.rs` gives triangles, not LDraw text; and the one in `references.rs`
-  lists the faces in another order.
+  None is a copy of the shared one: the one in `grids.rs` makes the same box but can leave its top open, an
+  option no other caller needs; the one in `fill.rs` gives triangles, not LDraw text; and the one in
+  `references.rs` lists the faces in another order.
 - The other helpers that two or three test files hold as copies, which the review did not name: `command`,
   `succeeds` and `joints` (`tests/balls.rs`, `tests/joints.rs`, and `command` in `tests/package.rs` too), `pins`
   (`tests/credits.rs`, `tests/index.rs`), `run` (`tests/cli.rs`, `tests/shapes.rs`), `part`
@@ -63,16 +66,17 @@ Left as they are, the next review of these files raises them again, and the copi
 
 ### The review page's TypeScript
 
-- **VIEW-1** `review/viewer.ts` imports from `"three"` each name it uses, and no longer imports the namespace.
-  A name used only as a type has `type` before it. Nothing else in the file changes but the `THREE.` prefixes,
-  and line breaks where a shorter line calls for them.
+- **VIEW-1** `review/viewer.ts` imports from `"three"` each name it uses, and no longer imports the namespace. A
+  name used only as a type has `type` before it. Nothing else in the file changes but the `THREE.` prefixes,
+  which go, and no line is wrapped or joined for being shorter.
 - **VIEW-2** `x`, `y` and `z` stay as names in `review/files.ts`. (Owner's decision: they are the axes the code
   and its comments speak of, and longer names make the arithmetic harder to read.)
 - **VIEW-3** The section "The review page's viewer" in `CONTRIBUTING.md` gains the rule and its exception
   together: in the TypeScript in `review/`, a variable or parameter with a one-letter name is called `_`, `i`,
   `j` or `k`, or `x`, `y` or `z` for a coordinate along that axis. A one-line comment in `review/files.ts`,
-  above the first function that uses them, says that `CONTRIBUTING.md` allows these names. (The session's call: the project has no eslint
-  configuration to hold the exception, and someone reviewing only that file sees the comment.)
+  above the first function that uses them, says that `CONTRIBUTING.md` allows these names. (The session's call:
+  the project has no eslint configuration to hold the exception, and someone reviewing only that file sees the
+  comment.)
 
 ### The shared test helpers
 
@@ -83,19 +87,18 @@ Left as they are, the next review of these files raises them again, and the copi
   and `tests/run_report.rs` the shared `overlap`. Their own copies go.
 - **HELP-3** `tests/tables.rs` and `tests/balls.rs` hold the same function as `json` under the name `read`. They
   use the shared one, their calls renamed to `json`, and their own copies go. (Confirmed by the owner.)
-- **HELP-4** Each test file that includes `tests/common` marks it
-  `#[expect(dead_code, reason = "…")]`, since each uses only part of it, and the reason says what the file leaves
-  unused. A reason is
-  reworded only where this work makes it false. It does not have to name every unused helper, so most files
-  that include `tests/common` stay untouched. One to watch is `tests/archive.rs`, whose reason says that it
-  never writes a folder of files, which the tests of MAIN-4 may change. (The session's call.)
+- **HELP-4** Each test file that includes `tests/common` marks it `#[expect(dead_code, reason = "…")]`, since
+  each uses only part of it, and the reason says what the file leaves unused. A reason is reworded only where
+  this work makes it false. It does not have to name every unused helper, so most files that include
+  `tests/common` stay untouched. One to watch is `tests/archive.rs`, whose reason says that it never writes a
+  folder of files, which the tests of MAIN-4 may change. (The session's call.)
 
 ### The functions in `main.rs`
 
-- **MAIN-1** `release_version` moves to `src/package/index.rs`, public, with the body it has today.
-  It does not go to `src/package/version.rs`, its home by name, because it needs `Previous` and `FORMAT_VERSION`
-  from `index.rs`, which already uses `version.rs`, and the two would then depend on each other. (The move was
-  confirmed by the owner; the place is the session's call.)
+- **MAIN-1** `release_version` moves to `src/package/index.rs`, public, with the body it has today. It does not
+  go to `src/package/version.rs`, its home by name, because it needs `index::Previous`, the earlier index, and
+  `index::FORMAT_VERSION`. `index.rs` already uses `version.rs`, so the two would then depend on each other.
+  (The move was confirmed by the owner; the place is the session's call.)
 - **MAIN-2** `only_folder` moves to `src/sources/archive.rs`, public, with the body it has today, beside
   `unpack_zip`, whose output it reads. (The same.)
 - **MAIN-3** `src/main.rs` calls both from there and keeps no copy. Each gains the `# Errors` section the
@@ -107,15 +110,20 @@ Left as they are, the next review of these files raises them again, and the copi
     folders, and for a single file. Nothing tests these failures today.
   - `release_version`: accepts the first version, `<format version>.0.0`, with no release before; with one
     before, accepts the next PATCH when the pins are the same and the next MINOR when they differ; and fails
-    when the release before has a version that does not read. The version rules themselves are already tested in
-    `tests/version.rs` and are not tested again here.
+    when the release before has a version that does not read. The version rules themselves ("Releasing" in
+    `CONTRIBUTING.md`, and PKG-3 in the converter's design spec) are already tested in `tests/version.rs` and
+    are not tested again here.
 
 ### Checks
 
 - **GATE-1** The six gates in `CONTRIBUTING.md` pass, and no test that exists today is removed.
-- **GATE-2** `review/viewer.ts` has no test of its own, so the page is also checked by hand: `npm run viewer`
-  bundles it, and a review page built with that bundle, opened in a browser, draws a part, its connection points
-  and its grid, and a joint at its stops, with no error in the browser's console. (The session's call.)
+- **GATE-2** `review/viewer.ts` has no test of its own, so the page is also checked in a browser, by the builder
+  before the work is handed over and by the owner before validating it. `npm run viewer` bundles the viewer. The
+  `build` command, run as the README shows on the files of the sources release that `sources/pins.json` names,
+  with version `2.0.0` and no release before, then writes `review.html` into its output folder. Opened in a
+  browser, the page draws a part, its connection points and its grid, and a joint at each of its stops, with no
+  error in the browser's console. The small set in `tests/build.rs` will not do: it has no joint, and a stand-in
+  for the viewer. (The session's call.)
 
 ## Alternatives considered
 
@@ -125,9 +133,9 @@ Left as they are, the next review of these files raises them again, and the copi
   exception in one file.
 - **Moving all of `main.rs`'s logic into the library.** It is what the rule would want in full, but it is a far
   larger change than the finding asks for, with more to review and no change in behavior to show for it.
-- **Rewording the `dead_code` reason in all 33 files** to one that never goes stale, such as "each test file uses
-  only some of the shared helpers". It would touch 27 files this work otherwise leaves alone, to replace reasons
-  that are still true.
+- **Rewording the `dead_code` reason in all 33 files** to one that never goes stale, such as "each test file
+  uses only some of the shared helpers". It would touch some 25 files this work otherwise leaves alone, to
+  replace reasons that are still true.
 - **One shared `cuboid` for all five test files.** It would need options for the open faces and the order of the
   faces, so it would be harder to read than the copies it replaces.
 
@@ -144,5 +152,3 @@ Left as they are, the next review of these files raises them again, and the copi
 
 - The wording of the comments, the `dead_code` reasons and the sentence in `CONTRIBUTING.md`.
 - The order of the changes and how they are split into commits.
-- How the review page for GATE-2 is built, from the real sources or from a small set such as the tests use, as
-  long as it holds a part with a grid and a joint.
