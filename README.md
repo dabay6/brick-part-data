@@ -182,7 +182,7 @@ beside `run-report.json`: the sources, how many parts have each output, every pa
 why, what each check found set against the release before, each of Rebrickable's part numbers that draws
 another part than in that release, the ten largest files, and the run's wall time, processor, threads and
 peak memory; and `review.html`, a page to open by double-clicking that draws a sample of the parts, their
-connection points and their solid grids, and a sample of the hinges at their stops, and lists the files
+connection points and their solid grids, and a sample of the joints at their stops, and lists the files
 the draft release must hold, for looking over before the release is published. Given the previous
 release's unpacked archive with `--previous`, it carries its renames forward and lists the changes since;
 given also the folder its archive and run report were downloaded into, with `--previous-assets`, the run
@@ -190,12 +190,13 @@ report sets the archive's size and the wall time against that release's. The run
 size of `lookup.json` as it is, with gzip and with brotli, how many parts are converted because they are
 obsolete, a helper file a rename leads to, or printed with no plain part, and how many of those have
 connection points, each printed part converted as its own shape, and each print that does not sit on its
-plain part. It counts the hinges that have stops, never stop, or are not worked out, by reason, and gives
-the size of `joints.json`, how long the step took, and the joints whose stops moved. The page's sample
-takes some of each of these. It fails, once all is written, when a part differs from a reference that is
-not stale, a placement is wrong, the share of overlapping pairs is above the limit, the lookup's check
-fails, a hinge whose stops are known stops elsewhere, or `3660`, a common old part that once led nowhere,
-does not end at an exact shape.
+plain part. It counts the hinges and the ball joints that have stops, never stop, or are not worked out, by
+reason, and gives the size of `joints.json`, how long the step took, the joints whose stops moved, the
+ball joints whose tilts change by more than 10 degrees with a turn about the stem, and those that tilt
+under 20 degrees some way. The page's sample takes some of each of these. It fails, once all is written,
+when a part differs from a reference that is not stale, a placement is wrong, the share of overlapping
+pairs is above the limit, the lookup's check fails, a joint whose stops are known stops elsewhere, or
+`3660`, a common old part that once led nowhere, does not end at an exact shape.
 
 A release is built on GitHub by the **Build a release** workflow, started by hand with the release's
 version as its only input. It fetches the sources release the pins name and the latest published
