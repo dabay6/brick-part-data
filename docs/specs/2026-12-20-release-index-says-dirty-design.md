@@ -40,7 +40,8 @@ affected, but the flag says the opposite of the truth on every release, so it is
 **Non-goals:**
 
 - Changing what `dirty` means, or `build.rs`, or the format of the index.
-- Changing the files or tags of the published releases, which are locked, or building them again.
+- Changing the files or tags of the published releases, or building them again. This repository has GitHub's
+  release immutability turned on, which locks both once a release is published.
 - Changing how a local build sets the flag.
 
 **Anti-goals,** failures even if it technically works:
@@ -53,9 +54,10 @@ affected, but the flag says the opposite of the truth on every release, so it is
 ### The workflow
 
 - **CLN-1** In the `build` job of `build.yml`, the step that compiles the converter ("Build the converter") moves
-  up to come right after the step that checks the version, with only the check of CLN-2 between them. It then
+  up to come right after "Check the version and find the release before", with only the check of CLN-2 between them. It then
   runs before both steps that download releases ("Fetch the sources" and "Fetch the release before") and before
-  the review page's viewer is bundled, which the converter reads only when it builds a release, not when it is
+  "Bundle the review page's viewer". That step makes the script that draws the parts in `review.html`, the page
+  the owner looks over before publishing; the converter reads it only when it builds a release, not when it is
   compiled. A refused version still stops the run at once. The other steps keep their order, and what each step
   does is unchanged. (Compiling before the viewer too is the session's call.)
 - **CLN-2** A step of its own, directly before the one that compiles the converter, checks that the checkout is
@@ -88,7 +90,9 @@ affected, but the flag says the opposite of the truth on every release, so it is
   > `index.json` names, with no changes.
 
   This is done once, by hand with `gh release edit`, not by a workflow, and only once the owner has said yes to
-  the exact commands, as it changes public pages.
+  the exact commands, as it changes public pages. It depends on none of the code, so it is done while the branch
+  is still open, and this work is validated only once it is done or GitHub has refused it (Risks). (When it is
+  done is the session's call.)
 
 ### Documentation
 
@@ -102,10 +106,12 @@ The workflow runs only from the default branch, and a run that passes makes a re
 workflow cannot be tried on GitHub before it is merged.
 
 - **Before the merge:** the tests of CLN-4 and CLN-5 pass. In a fresh clone of the branch, in a scratch folder,
-  the commands of the clean check and compile steps are run in the workflow's order, and the check passes. The
-  test `records_whether_the_working_tree_has_uncommitted_changes` in `tests/index.rs`, which compares the flag
-  compiled into the program with `git status --porcelain`, then passes there too, which in a clean clone it can
-  do only if the flag is `false`. Last, with a stray file added, the check stops and names it.
+  the commands of the clean check and compile steps are run in the workflow's order, and the check passes. Then
+  `cargo test --release --locked --test index records_whether_the_working_tree_has_uncommitted_changes` passes
+  there too. That test compares the flag compiled into the library with `git status --porcelain`, so in a clean
+  clone it can pass only if the flag is `false`. Last, with a stray file added, the check stops and names it.
+- **The published notes:** each of the four releases, read back with `gh release view`, has its old notes in
+  full, followed by the paragraph of CLN-6.
 - **After the merge:** the next real release is the full proof. Before publishing its draft, the owner checks
   that `unzip -p part-data-<version>.zip '*/index.json' | jq .build.dirty` prints `false`. Validating this work
   does not wait for that release, which has no date; the pull request's description carries this step as a
