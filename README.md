@@ -1,15 +1,16 @@
 # brick-part-data
 
 Converts openly licensed brick part libraries into files a web page can draw and fit together:
-each part's shape, its connection points, its solid form, and where a hinge of two parts stops.
+each part's shape, its connection points, its solid form, and where a hinge or a ball joint of two
+parts stops.
 
 The converter keeps an exact copy of every source it reads, converts
 LDraw's plain parts and plain assemblies, its obsolete parts, the helper files a rename leads to and
 its printed parts that have no plain part into GLB shapes, each checked against the LDraw files it
 came from, gathers their connection points from the LDCad Shadow Library and the few placed by hand in
 `by-hand/`, fills each shape into a
-solid grid for telling when parts overlap, works out which parts make a hinge and the angles at which it
-stops, writes the tables that lead renamed parts and
+solid grid for telling when parts overlap, works out which parts make a hinge or a ball joint and the
+angles at which it stops, writes the tables that lead renamed parts and
 Rebrickable's part and color numbers to them, packages it all as a release, checks a build against
 references committed in `references/` and its solid grids on real set models, builds a whole
 release in one run, with a report of it, and makes each release on GitHub as a draft for the owner to

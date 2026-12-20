@@ -15,7 +15,7 @@ use crate::joints::by_hand::Report;
 use crate::joints::convert::{Counts, Hinge, Joints, Stops, count, read_list, rows};
 use crate::joints::hinge;
 use crate::joints::row::Row;
-use crate::package::joints::{JOINTS_FILE, MOVED_FILE, Moved};
+use crate::package::joints::{JOINTS_FILE, MOVED_FILE, MovedStops};
 
 /// How many joints are picked at random for the review page, at most.
 pub const JOINTS: usize = 20;
@@ -33,7 +33,7 @@ pub struct JointsReport {
     pub by_hand: Report,
     /// The joints whose stops moved by more than 5 degrees since the release before, or came or went; none
     /// when that release had no joints file to compare them with.
-    pub moved: Option<Vec<Moved>>,
+    pub moved: Option<MovedStops>,
     /// The joints file's size.
     pub size: Sizes,
     /// How long working out the stops took, in seconds.

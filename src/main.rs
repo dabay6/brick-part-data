@@ -749,16 +749,18 @@ fn package(
         _ => Vec::new(),
     };
     drawn::write(&redrawn, build)?;
-    let joints = joints_convert::read_list(build)?.hinges;
+    let joints = joints_convert::read_list(build)?;
     let before = previous_index
         .and_then(Path::parent)
         .map(package_joints::read)
         .transpose()?;
-    let difference = before.flatten().map(|before| package_joints::compare(&before, &joints));
+    let difference = before
+        .flatten()
+        .map(|before| package_joints::compare(&before, &joints.hinges, &joints.balls));
     let mut changes = changes::compare(previous.as_ref(), &index, &renames, &dropped, redrawn.len());
     changes.joints = difference.as_ref().map(|difference| difference.counts);
-    package_joints::write(&package_joints::build(&joints, version), build)?;
-    package_joints::write_moved(difference.map(|difference| difference.moved).as_deref(), build)?;
+    package_joints::write(&package_joints::build(&joints.hinges, &joints.balls, version), build)?;
+    package_joints::write_moved(difference.map(|difference| difference.moved).as_ref(), build)?;
     colors::write(&colors::read(ldraw)?, build)?;
     changes::write(&changes, build)?;
     credits::write_licenses(ldraw, shadow, build)?;
@@ -781,13 +783,18 @@ fn package(
     println!("{} names in {}", lookup.names.len(), lookup::LOOKUP_FILE);
     match changes.joints {
         Some(counts) => println!(
-            "{} hinge joints: {} added, {} removed, {} changed",
-            joints.len(),
+            "{} hinge joints and {} ball joints: {} added, {} removed, {} changed",
+            joints.hinges.len(),
+            joints.balls.len(),
             counts.added,
             counts.removed,
             counts.changed
         ),
-        None => println!("{} hinge joints; no release before to compare them with", joints.len()),
+        None => println!(
+            "{} hinge joints and {} ball joints; no release before to compare them with",
+            joints.hinges.len(),
+            joints.balls.len()
+        ),
     }
     println!(
         "{}: {} files, SHA-256 {}",

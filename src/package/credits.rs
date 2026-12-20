@@ -159,8 +159,8 @@ pub fn credits(pins: &Pins, authors: &Credits) -> String {
 const HINGES: &str = "\
 ## Hinges and where they stop
 
-`joints/joints.json` holds `format_version`, `version` and `hinges`, which lists every hinge joint a point
-of one part makes with a point of another, or of another copy of the same part, under the first half's
+`joints/joints.json` holds `format_version`, `version`, `hinges` and `balls`. `hinges` lists every hinge joint
+a point of one part makes with a point of another, or of another copy of the same part, under the first half's
 part name, then the second's. Look each name up in `lookup.json` first, so a printed part has the hinges of
 its plain part, and an old name those of the part it leads to.
 
@@ -174,8 +174,7 @@ Two connection points of type `fgr`, rows of hinge fingers, make a hinge joint w
 A row's widths run toward the point's -y, by turns a finger and a gap, a finger first when `genderofs` is
 `M`. The row is centered on the point, unless `center` is `false`: then it starts there. The first half is the
 one whose row starts with a finger, or the single finger. A joint already made inside an assembly is not
-listed, and of two points of a part that are alike and in one place, only the first is. A reader still pairs
-points of every other type itself, balls and their sockets included.
+listed, and of two points of a part that are alike and in one place, only the first is.
 
 Each joint has:
 
@@ -201,9 +200,45 @@ A joint that a design places outside every free range is not to be moved or refu
 stop. The stops cover the joint's own two halves and nothing else nearby. They come from drawn shapes, not
 from real parts, so they can be a few degrees off. A release has no friction and no click steps.";
 
-/// The readme: what is where in the release, which license covers each file and folder, how a reader
-/// treats the format version and what it does not know, how a reader opening a design goes through
-/// the lookup, what a hinge's entry holds, and what a suspect grid is, with the threshold this release used
+/// The readme's part on balls: which ball points make a joint, what its entry holds and how a reader applies its
+/// tilts (FIL-6).
+const BALLS: &str = "\
+## Balls and how far they tilt
+
+`balls` in `joints/joints.json` lists every ball joint in the same way, under the ball's part name, then the
+socket's. A connection point of type `gen` whose `bounding` is `sph` and a radius is a ball when its `gender`
+is `M`, and a socket when it is `F`. A ball and a socket make a ball joint when they have the same `group`, or
+neither has one, the same `bounding`, and both a `placement` of `free`. A reader still pairs points of every
+other type itself, balls that are not `free` included.
+
+Such a point has two directions, each of length 1, in the part's coordinates, in its part's file in
+`connections/`. `out` is the way the ball's stem leaves it, or the socket opens. `up` is the part's own up,
+which is -y, made square to `out`; when `out` is within 5 degrees of up or down, it is the part's z made
+square to it. They were worked out from the part's shape, unless `out_by_hand` is `true`. A point has neither
+when its shape gives no single way, such as a ball in the middle of an axle. The first release with them lists
+every part that has such a point as having changed connection points, but no point moved.
+
+Each joint has:
+
+- `points`: the ball's point, then the socket's, by its place in `points` in its part's file, from 0.
+- `tilts`: how far the ball can tilt, in whole degrees, in 16 directions.
+- `by_hand`: `true` when the tilts were set by hand.
+
+Put the two points at one place, their `out` the same way and their `up` the same way: there the ball is not
+tilted. Direction 0 tilts the ball's `out` toward the socket's `up`, and the others follow every 22.5 degrees,
+by the right-hand rule about the socket's `out`. Between two directions, take the tilt by straight
+interpolation, so that the 16 make one closed curve round the socket's `out`. A tilt of 180 means that the
+ball never meets its socket that way, and 180 in all 16 that it turns freely. Turning the ball about its own
+stem has no stop, and does not change its tilts.
+
+In place of the tilts there can be a reason why they are not known, as for a hinge: `no-direction` (a point
+has no `out`), `no-solid`, `blocked` (the ball, as drawn, can hardly tilt any way), `catches` (it catches on
+its drawn socket), `skipped` or `by-hand`. What is said above of a hinge with a reason, or outside its free
+ranges, and of what the stops cover and come from, holds for a ball too.";
+
+/// The readme: what is where in the release, which license covers each file and folder, how a reader treats
+/// the format version and what it does not know, how a reader opening a design goes through the lookup, what
+/// the entries of a hinge and a ball hold, and what a suspect grid is, with the threshold this release used
 /// (PKG-2, OUT-8, OUT-9, OUT-10, NAM-4, NAM-5, LKP-5, LKP-6, FMT-2, FIL-6).
 #[must_use]
 pub fn readme(version: Version) -> String {
@@ -263,22 +298,27 @@ cache them by the release's `version`.
   `KHR_mesh_quantization`.
 - `connections/<part>.json`: each part's connection points, in the part's coordinates. A point with
   `added` set to `true` was placed by hand by brick-part-data, where the LDCad Shadow Library has none;
-  every other point is the Shadow Library's.
+  every other point is the Shadow Library's. `out` and `up` say which way a ball or a socket points (see
+  below).
 - `grids/<part>.grid`: each part's solid grid of 1 LDU cubes: the center of its first cube as three
   little-endian 32-bit integers, its size in cubes as three little-endian 32-bit unsigned integers,
   then one bit a cube, from the lowest bit of each byte, x fastest, then y, then z.
-- `joints/joints.json`: every hinge two parts can make, with the angles at which it stops (see below).
+- `joints/joints.json`: every hinge two parts can make, with the angles at which it stops, and every ball
+  joint, with how far the ball tilts (see below).
 - `colors.json`: every LDraw color by number, with its color, edge color, alpha and finish.
 - `catalog.json`: Rebrickable's part and color numbers, each with the LDraw name or color it is, if it
   has one; `lookup.json` says what the name draws.
 - `renames.json`: old LDraw names, each with the part it leads to and how that part is placed.
 - `changes.json`: what changed since the release before. Of `catalog.json` it says only how many part
   numbers draw another part; the release's `run-report.json`, beside the archive, lists them. `joints` counts
-  the hinges added, removed and changed, and is `null` when the release before had no `joints/joints.json`.
+  the hinges and the balls added, removed and changed, and is `null` when the release before had no
+  `joints/joints.json`.
 - `CREDITS.md`: the sources, their licenses, and every author.
 - `licenses/`: the license texts.
 
 {HINGES}
+
+{BALLS}
 
 ## Suspect grids
 
