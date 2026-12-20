@@ -5,7 +5,7 @@ use brick_part_data::package::colors::{self, LdrawColor};
 
 #[expect(dead_code, reason = "these tests write folders of files, never a zip archive")]
 mod common;
-use common::write_files;
+use common::{json, write_files};
 
 const CONFIG: &str = "0 LDraw.org Configuration File
 0 Name: LDConfig.ldr
@@ -87,8 +87,7 @@ fn finds_the_file_whatever_its_case_and_writes_the_table() {
     let colors = colors::read(&dir.path().join("ldraw")).unwrap();
     assert_eq!(colors.len(), 6);
     colors::write(&colors, dir.path()).unwrap();
-    let written: serde_json::Value =
-        serde_json::from_str(&std::fs::read_to_string(dir.path().join("colors.json")).unwrap()).unwrap();
+    let written = json(&dir.path().join("colors.json"));
     assert_eq!(
         written["colors"][2],
         serde_json::json!({ "code": 21, "name": "Glow_In_Dark_Opaque", "value": "#E0FFB0", "edge": "#A4C374",

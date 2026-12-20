@@ -13,20 +13,11 @@ use brick_part_data::ldraw::library::Library;
 use brick_part_data::package::credits;
 use brick_part_data::package::index::{Build, Index, IndexPart};
 use brick_part_data::package::version::Version;
-use brick_part_data::sources::pins::{Pins, read_pins};
 use brick_part_data::tables::renames::{Rename, RenameKind};
 
 #[expect(dead_code, reason = "these tests write folders of files, never a zip archive")]
 mod common;
-use common::write_files;
-
-fn pins() -> Pins {
-    read_pins(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/pins.json")).unwrap()
-}
-
-fn names(names: &[&str]) -> BTreeSet<String> {
-    names.iter().map(|name| (*name).to_owned()).collect()
-}
+use common::{names, pins, write_files};
 
 /// A library with a redirect by Carol and the colors' file by LDraw.org, and a Shadow Library.
 fn sources(dir: &Path) {

@@ -2,18 +2,11 @@
 
 use std::fs;
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Output;
 
 #[expect(dead_code, reason = "these tests write only file entries, never a folder or a link")]
 mod common;
-use common::{Entry, write_zip};
-
-fn run(args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_brick-part-data"))
-        .args(args)
-        .output()
-        .unwrap()
-}
+use common::{Entry, run, write_zip};
 
 fn text(output: &Output) -> String {
     String::from_utf8_lossy(&output.stdout).into_owned()

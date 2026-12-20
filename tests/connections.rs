@@ -10,7 +10,7 @@ use serde_json::Value;
 
 #[expect(dead_code, reason = "these tests write folders of files, never a zip archive")]
 mod common;
-use common::write_files;
+use common::{json, list, part, write_files};
 
 const IDENTITY: &str = "1 0 0 0 1 0 0 0 1";
 
@@ -53,8 +53,7 @@ fn sources(dir: &Path) {
             ("by-hand/stops.json", r#"{ "checks": [], "corrections": [] }"#),
         ],
     );
-    let pins = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("sources/pins.json")).unwrap();
-    let mut pins: Value = serde_json::from_str(&pins).unwrap();
+    let mut pins = json(&Path::new(env!("CARGO_MANIFEST_DIR")).join("sources/pins.json"));
     pins["shadow"]["covers"] = "2026-08".into();
     fs::write(dir.join("pins.json"), pins.to_string()).unwrap();
 }
@@ -77,18 +76,6 @@ fn run(dir: &Path, out: &str, threads: &str, extra: &[&str]) -> Output {
         .unwrap()
 }
 
-fn list(out: &Path) -> Vec<Value> {
-    let text = fs::read_to_string(out.join("connections.json")).unwrap();
-    serde_json::from_str::<Value>(&text).unwrap()["parts"]
-        .as_array()
-        .unwrap()
-        .clone()
-}
-
-fn part<'a>(parts: &'a [Value], name: &str) -> &'a Value {
-    parts.iter().find(|part| part["name"] == name).unwrap()
-}
-
 #[test]
 fn writes_each_parts_points_once_in_their_own_folder_and_lists_every_part() {
     let dir = tempfile::tempdir().unwrap();
@@ -109,7 +96,7 @@ fn writes_each_parts_points_once_in_their_own_folder_and_lists_every_part() {
     );
 
     let out = dir.path().join("out");
-    let parts = list(&out);
+    let parts = list(&out, "connections.json");
     let names: Vec<&str> = parts.iter().map(|part| part["name"].as_str().unwrap()).collect();
     assert_eq!(names, ["3003", "3004", "3005", "3006", "3007"]);
 
@@ -194,13 +181,13 @@ fn adds_the_points_placed_by_hand_and_lists_what_became_of_them() {
         );
     }
     let out = dir.path().join("out");
-    let list: Value = serde_json::from_str(&fs::read_to_string(out.join("connections.json")).unwrap()).unwrap();
+    let list = json(&out.join("connections.json"));
     assert_eq!(
         list["by_hand"],
         serde_json::json!({ "given": ["3006"], "stale": { "3006": ["3006.dat"] },
                             "lost": { "3999": ["3999.dat"] }, "unneeded": {} })
     );
-    let file: Value = serde_json::from_str(&fs::read_to_string(out.join("connections/3006.json")).unwrap()).unwrap();
+    let file = json(&out.join("connections/3006.json"));
     assert_eq!(file["points"].as_array().unwrap().len(), 1);
     assert_eq!(file["points"][0]["added"], true);
 }
@@ -211,7 +198,7 @@ fn converts_only_the_parts_named() {
     sources(dir.path());
     let output = run(dir.path(), "out", "1", &["--part", "3004"]);
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
-    let parts = list(&dir.path().join("out"));
+    let parts = list(&dir.path().join("out"), "connections.json");
     assert_eq!(parts.len(), 1);
     assert_eq!(parts[0]["name"], "3004");
 }
@@ -224,7 +211,7 @@ fn gives_the_same_content_checksums_on_any_number_of_threads() {
         assert!(run(dir.path(), out, threads, &[]).status.success());
     }
     let checksums = |out: &str| {
-        list(&dir.path().join(out))
+        list(&dir.path().join(out), "connections.json")
             .iter()
             .map(|part| part["connections"]["content_sha256"].clone())
             .collect::<Vec<_>>()

@@ -9,16 +9,11 @@ use std::process::Command;
 use brick_part_data::checks::results::{Checks, Coverage};
 use brick_part_data::package::index::{self, FORMAT_VERSION, OutputFile};
 use brick_part_data::package::version::Version;
-use brick_part_data::sources::pins::{Pins, read_pins};
 use serde_json::{Value, json};
 
 #[expect(dead_code, reason = "these tests write folders of files, never a zip archive")]
 mod common;
-use common::write_files;
-
-fn pins() -> Pins {
-    read_pins(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/pins.json")).unwrap()
-}
+use common::{json, pins, write_files};
 
 fn output(file: &str, sum: &str) -> Value {
     json!({ "file": file, "sha256": format!("{sum}-file"), "content_sha256": sum, "points": 4 })
@@ -76,8 +71,7 @@ fn lists_every_part_with_its_files_credits_and_what_it_lacks() {
     let names: Vec<&str> = index.parts.iter().map(|part| part.name.as_str()).collect();
     assert_eq!(names, ["3001", "3002"]);
     index::write(&index, dir.path()).unwrap();
-    let written: Value =
-        serde_json::from_str(&std::fs::read_to_string(dir.path().join("index.json")).unwrap()).unwrap();
+    let written = json(&dir.path().join("index.json"));
     assert_eq!(
         written["parts"][0],
         json!({ "name": "3001", "kind": "assembly", "pick": true, "description": "Brick  2 x  4",
@@ -121,8 +115,7 @@ fn marks_every_grid_as_suspect_or_not_as_the_grids_list_has_it() {
     lists(dir.path(), &grids);
     let index = index::build(dir.path(), Version::parse("1.0.1").unwrap(), &pins(), checks()).unwrap();
     index::write(&index, dir.path()).unwrap();
-    let written: Value =
-        serde_json::from_str(&std::fs::read_to_string(dir.path().join("index.json")).unwrap()).unwrap();
+    let written = json(&dir.path().join("index.json"));
     assert_eq!(written["format_version"], 2);
     assert_eq!(written["parts"][0]["grid"]["suspect"], false);
     assert_eq!(

@@ -14,7 +14,7 @@ use serde_json::json;
 
 #[expect(dead_code, reason = "these tests write folders of files, never a zip archive")]
 mod common;
-use common::write_files;
+use common::{json, write_files};
 
 const NO_LIMIT: Limits = Limits { overlap_percent: None };
 
@@ -261,10 +261,7 @@ fn the_overlap_command_writes_the_report_and_fails_above_the_limit() {
     ]
     .concat();
     build(dir.path(), &model);
-    let mut pins: serde_json::Value = serde_json::from_str(
-        &fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("sources/pins.json")).unwrap(),
-    )
-    .unwrap();
+    let mut pins = json(&Path::new(env!("CARGO_MANIFEST_DIR")).join("sources/pins.json"));
     pins["models"]["files"] = json!([ { "name": "model.ldr", "sha256": "" } ]);
     write_files(
         dir.path(),

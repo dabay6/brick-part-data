@@ -8,11 +8,11 @@ use brick_part_data::joints::tilts::{Ball, Limit};
 use brick_part_data::package::joints as package_joints;
 use brick_part_data::package::joints::{Counts, Difference, MovedStops, build, read, write};
 use brick_part_data::package::version::Version;
-use serde_json::{Value, json};
+use serde_json::json;
 
 #[expect(dead_code, reason = "these tests write folders of files, never a zip archive")]
 mod common;
-use common::write_files;
+use common::{json, write_files};
 
 fn hinge(second: &str, same: Stops) -> Hinge {
     Hinge {
@@ -79,9 +79,8 @@ fn writes_each_hinge_under_its_parts_names_and_reads_it_back() {
     );
     assert_eq!(read(dir.path()).unwrap(), None, "a release from before it had the file");
     write(&build(&hinges, &balls, Version::parse("2.0.1").unwrap()), dir.path()).unwrap();
-    let text = std::fs::read_to_string(dir.path().join("joints/joints.json")).unwrap();
     assert_eq!(
-        serde_json::from_str::<Value>(&text).unwrap(),
+        json(&dir.path().join("joints/joints.json")),
         json!({ "format_version": 2, "version": "2.0.1", "hinges": { "finger": {
             "fork": [ { "points": [0, 1], "gap": 1, "same": [[0, 90]], "opposite": "no-solid", "by_hand": ["same"] } ],
             "row": [ { "points": [0, 1], "same": "catches" } ] } },

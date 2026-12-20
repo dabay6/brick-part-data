@@ -7,7 +7,7 @@
 use std::collections::BTreeSet;
 use std::fs::{self, File};
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Output;
 
 use brick_part_data::sources::pins::sha256_file;
 use serde_json::{Value, json};
@@ -17,27 +17,11 @@ use serde_json::{Value, json};
     reason = "these tests write folders of files and gzip files, never a zip archive"
 )]
 mod common;
-use common::{write_files, write_gz};
+use common::{command, cuboid, json, write_files, write_gz};
 
 const IDENTITY: &str = "1 0 0 0 1 0 0 0 1";
 /// The committed limits. This build checks none of the set models, so its share stays under any limit.
 const LIMITS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/limits.json");
-
-/// The faces of a closed box from `low` to `high`, as LDraw quads.
-fn cuboid(low: [i32; 3], high: [i32; 3]) -> String {
-    let [x0, y0, z0] = low;
-    let [x1, y1, z1] = high;
-    [
-        format!("4 16 {x0} {y1} {z0} {x1} {y1} {z0} {x1} {y1} {z1} {x0} {y1} {z1}"),
-        format!("4 16 {x0} {y0} {z0} {x0} {y1} {z0} {x0} {y1} {z1} {x0} {y0} {z1}"),
-        format!("4 16 {x1} {y0} {z0} {x1} {y1} {z0} {x1} {y1} {z1} {x1} {y0} {z1}"),
-        format!("4 16 {x0} {y0} {z0} {x1} {y0} {z0} {x1} {y1} {z0} {x0} {y1} {z0}"),
-        format!("4 16 {x0} {y0} {z1} {x1} {y0} {z1} {x1} {y1} {z1} {x0} {y1} {z1}"),
-        format!("4 16 {x0} {y0} {z0} {x1} {y0} {z0} {x1} {y0} {z1} {x0} {y0} {z1}"),
-    ]
-    .join("\n")
-        + "\n"
-}
 
 fn part(description: &str, author: &str, license: &str, body: &str) -> String {
     format!(
@@ -120,15 +104,6 @@ fn sources(dir: &Path) {
     .unwrap();
 }
 
-fn command(dir: &Path, threads: &str, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_brick-part-data"))
-        .args(args)
-        .current_dir(dir)
-        .env("RAYON_NUM_THREADS", threads)
-        .output()
-        .unwrap()
-}
-
 /// Runs the shapes, connections, grids, joints, tables and overlap commands into `out`, on `threads`
 /// threads. The pins name set models this folder does not keep, so the overlap check reads none.
 fn build(dir: &Path, out: &str, threads: &str) {
@@ -193,10 +168,6 @@ fn package(dir: &Path, out: &str, version: &str, extra: &[&str]) -> Output {
         &format!("{out}-release"),
     ];
     command(dir, "4", &[&args[..], extra].concat())
-}
-
-fn json(path: &Path) -> Value {
-    serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap()
 }
 
 #[test]
