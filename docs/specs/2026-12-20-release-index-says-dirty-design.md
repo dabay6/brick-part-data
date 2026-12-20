@@ -61,8 +61,8 @@ the flag says the opposite of the truth on every release, so it is of no use to 
   them. It then runs before both steps that download releases ("Fetch the sources" and "Fetch the release
   before") and before "Bundle the review page's viewer". That step makes the script that draws the parts in
   `review.html`, the page the owner looks over before publishing; the converter reads it only when it builds a
-  release, not when it is compiled. A refused version still stops the run at once. The other steps keep their order, and what each step
-  does is unchanged. (Compiling before the viewer too is the session's call.)
+  release, not when it is compiled. A refused version still stops the run at once. The other steps keep their
+  order, and what each step does is unchanged. (Compiling before the viewer too is the session's call.)
 - **CLN-2** A step of its own, directly before the one that compiles the converter, checks that the checkout is
   clean. It lets the job go on only when `git status --porcelain`, the command `build.rs` runs, succeeds and
   prints nothing. When it prints anything, or when git itself fails, the job stops there, so no release is made.
