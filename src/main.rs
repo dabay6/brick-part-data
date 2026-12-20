@@ -14,7 +14,7 @@ use brick_part_data::checks::{joints as joints_check, overlap, prints, results, 
 use brick_part_data::connections::by_hand;
 use brick_part_data::connections::convert::{self as connections_convert, NO_POINTS};
 use brick_part_data::grids::convert as grids_convert;
-use brick_part_data::joints::{by_hand as stops_by_hand, convert as joints_convert};
+use brick_part_data::joints::{by_hand as stops_by_hand, convert as joints_convert, tilts};
 use brick_part_data::ldraw::library::Library;
 use brick_part_data::package::version::{self, Version};
 use brick_part_data::package::{
@@ -72,7 +72,8 @@ enum Command {
         /// The pins file, which says the last LDraw update the Shadow Library covers.
         #[arg(long)]
         pins: PathBuf,
-        /// The folder of what is set by hand, which holds points the Shadow Library lacks.
+        /// The folder of what is set by hand, which holds points the Shadow Library lacks and corrects the
+        /// way a ball point points out.
         #[arg(long, default_value = BY_HAND)]
         by_hand: PathBuf,
         /// The folder to write the connection points and their list into.
@@ -104,9 +105,9 @@ enum Command {
         #[arg(long)]
         renames: Option<PathBuf>,
     },
-    /// Work out every hinge joint two converted parts can make and where it stops, check the pairs whose
-    /// stops are known, put in what is corrected by hand, and list them. Fails, once the list is written,
-    /// when a pair whose files have not changed does not stop where it should.
+    /// Work out every hinge joint and ball joint two converted parts can make and where it stops, check the
+    /// pairs whose stops are known, put in what is corrected by hand, and list them. Fails, once the list is
+    /// written, when a pair whose files have not changed does not stop where it should.
     Joints {
         /// The unpacked LDraw library: the folder holding `parts` and `p`.
         #[arg(long)]
@@ -451,7 +452,7 @@ const UNREACHED: &str = "the lookup lacks a name, leads a name nowhere, or does 
 const MUST_DRAW: &str = "3660";
 /// Why the build fails when it does not.
 const NOT_DRAWN: &str = "3660 does not end at an exact shape";
-/// Why the build fails when a hinge whose stops are known comes out wrong (VER-1, VER-7).
+/// Why the build fails when a joint whose stops are known comes out wrong (VER-1, VER-7).
 const WRONG_STOP: &str = "a pair whose stops are known does not stop there";
 
 fn build_release(args: &BuildArgs) -> Result<()> {
@@ -748,16 +749,18 @@ fn package(
         _ => Vec::new(),
     };
     drawn::write(&redrawn, build)?;
-    let joints = joints_convert::read_list(build)?.hinges;
+    let joints = joints_convert::read_list(build)?;
     let before = previous_index
         .and_then(Path::parent)
         .map(package_joints::read)
         .transpose()?;
-    let difference = before.flatten().map(|before| package_joints::compare(&before, &joints));
+    let difference = before
+        .flatten()
+        .map(|before| package_joints::compare(&before, &joints.hinges, &joints.balls));
     let mut changes = changes::compare(previous.as_ref(), &index, &renames, &dropped, redrawn.len());
     changes.joints = difference.as_ref().map(|difference| difference.counts);
-    package_joints::write(&package_joints::build(&joints, version), build)?;
-    package_joints::write_moved(difference.map(|difference| difference.moved).as_deref(), build)?;
+    package_joints::write(&package_joints::build(&joints.hinges, &joints.balls, version), build)?;
+    package_joints::write_moved(difference.map(|difference| difference.moved).as_ref(), build)?;
     colors::write(&colors::read(ldraw)?, build)?;
     changes::write(&changes, build)?;
     credits::write_licenses(ldraw, shadow, build)?;
@@ -780,13 +783,18 @@ fn package(
     println!("{} names in {}", lookup.names.len(), lookup::LOOKUP_FILE);
     match changes.joints {
         Some(counts) => println!(
-            "{} hinge joints: {} added, {} removed, {} changed",
-            joints.len(),
+            "{} hinge joints and {} ball joints: {} added, {} removed, {} changed",
+            joints.hinges.len(),
+            joints.balls.len(),
             counts.added,
             counts.removed,
             counts.changed
         ),
-        None => println!("{} hinge joints; no release before to compare them with", joints.len()),
+        None => println!(
+            "{} hinge joints and {} ball joints; no release before to compare them with",
+            joints.hinges.len(),
+            joints.balls.len()
+        ),
     }
     println!(
         "{}: {} files, SHA-256 {}",
@@ -914,9 +922,13 @@ fn joints(ldraw: &Path, by_hand: &Path, build: &Path) -> Result<joints_convert::
     let library = Library::open(ldraw)?;
     let set = stops_by_hand::read(by_hand)?;
     let mut hinges = joints_convert::work_out(&library, build)?;
-    let report = stops_by_hand::settle(&set, &by_hand::read_sources(by_hand)?, &library, &mut hinges)?;
+    let points = tilts::balls(build)?;
+    let mut balls = tilts::work_out(&library, build, &points)?;
+    let sources = by_hand::read_sources(by_hand)?;
+    let report = stops_by_hand::settle(&set, &sources, &library, &mut hinges, &mut balls, &points)?;
     let joints = joints_convert::Joints {
         hinges,
+        balls,
         by_hand: report,
         seconds: started.elapsed().as_secs_f64(),
     };
@@ -930,7 +942,8 @@ fn joints(ldraw: &Path, by_hand: &Path, build: &Path) -> Result<joints_convert::
             );
         }
         if let Some(problem) = &check.problem {
-            eprintln!("{first} with {second}, {}: {problem}", check.way.name());
+            let way = check.way.map_or_else(String::new, |way| format!(", {}", way.name()));
+            eprintln!("{first} with {second}{way}: {problem}");
         }
     }
     for (what, entries) in [("stale", &joints.by_hand.stale), ("lost", &joints.by_hand.lost)] {
@@ -941,18 +954,23 @@ fn joints(ldraw: &Path, by_hand: &Path, build: &Path) -> Result<joints_convert::
             );
         }
     }
-    let counts = joints_convert::count(&joints.hinges);
-    let ways: Vec<String> = counts
-        .ways
-        .iter()
-        .map(|(kind, count)| format!("{count} {kind}"))
-        .collect();
+    let (hinges, balls) = (joints_convert::count(&joints.hinges), tilts::count(&joints.balls));
+    let kinds = |counts: &joints_convert::Counts| {
+        let kinds: Vec<String> = counts
+            .ways
+            .iter()
+            .map(|(kind, count)| format!("{count} {kind}"))
+            .collect();
+        kinds.join(", ")
+    };
     println!(
-        "{} hinge joints in {:.0} s; by way: {}; {} corrected by hand",
-        counts.joints,
-        joints.seconds,
-        ways.join(", "),
-        joints.by_hand.corrected.len()
+        "{} hinge joints, by way: {}; {} ball joints: {}; {} corrected by hand; worked out in {:.0} s",
+        hinges.joints,
+        kinds(&hinges),
+        balls.joints,
+        kinds(&balls),
+        joints.by_hand.corrected.len(),
+        joints.seconds
     );
     Ok(joints)
 }
@@ -991,7 +1009,8 @@ fn connections(
         &converted,
     )?;
     print_by_hand(&settled.report);
-    let parts = connections_convert::convert(&library, &shadow, settled.points, &keys, covers, out)?;
+    let outs = stops_by_hand::read(by_hand)?.outs;
+    let parts = connections_convert::convert(&library, &shadow, settled.points, &outs, &keys, covers, out)?;
     connections_convert::write_list(&parts, &settled.report, out)?;
     let (mut with, mut without, mut off, mut updated) = (0, 0, 0, 0);
     for part in &parts {

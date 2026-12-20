@@ -1,5 +1,5 @@
-//! The joints of a release: every hinge joint two parts can make with where it stops, in one file in a
-//! folder of its own, and how they differ from those of the release before (FIL-1, FIL-1a, VER-3).
+//! The joints of a release: every hinge joint and ball joint two parts can make with where it stops, in one
+//! file in a folder of its own, and how they differ from those of the release before (FIL-1, FIL-1a, VER-3).
 
 use std::collections::{BTreeMap, HashMap};
 use std::fs;
@@ -12,6 +12,7 @@ use crate::connections::convert::CONNECTIONS_FOLDER;
 use crate::joints::convert::{Hinge, Stops};
 use crate::joints::hinge::Way;
 use crate::joints::row::{SAME_PLACE, distance};
+use crate::joints::tilts::{Ball, Limit};
 use crate::ldraw::file::Point;
 use crate::package::index::FORMAT_VERSION;
 use crate::package::version::Version;
@@ -36,6 +37,9 @@ pub struct Joints {
     pub version: String,
     /// The hinge joints, by the first half's part, then the second's.
     pub hinges: BTreeMap<String, BTreeMap<String, Vec<Entry>>>,
+    /// The ball joints, by the ball's part, then the socket's. Releases from before ball joints have none.
+    #[serde(default)]
+    pub balls: BTreeMap<String, BTreeMap<String, Vec<BallEntry>>>,
 }
 
 /// A hinge joint of two parts.
@@ -57,13 +61,34 @@ pub struct Entry {
     pub by_hand: Vec<Way>,
 }
 
+/// A ball joint of two parts.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct BallEntry {
+    /// Each half's point, by its place in its part's connection file, from 0, the ball's first.
+    pub points: [usize; 2],
+    /// How far the ball tilts in each direction, or why that is not known.
+    pub tilts: Limit,
+    /// Whether its tilts were set by hand.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub by_hand: bool,
+}
+
 /// How the joints differ from those of the release before.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Difference {
     /// How many joints were added, removed and changed.
     pub counts: Counts,
     /// The joints whose stops moved.
-    pub moved: Vec<Moved>,
+    pub moved: MovedStops,
+}
+
+/// The joints whose stops moved since the release before.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MovedStops {
+    /// The hinge joints.
+    pub hinges: Vec<Moved>,
+    /// The ball joints.
+    pub balls: Vec<MovedBall>,
 }
 
 /// How many joints were added, removed and changed since the release before.
@@ -95,9 +120,50 @@ pub struct Moved {
     pub now: Option<Stops>,
 }
 
-/// The joints file of release `version`, of `hinges`.
+/// A ball joint with a tilt that moved by more than `MOVED` degrees, or whose tilts came or went.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct MovedBall {
+    /// The two parts' names, the ball's first.
+    pub parts: [String; 2],
+    /// Where its two points are, each in its part's coordinates.
+    pub positions: [Point; 2],
+    /// What the release before gave.
+    pub previous: Limit,
+    /// What this one gives.
+    pub now: Limit,
+}
+
+/// A joint, as two releases' joints are compared by.
+trait Joint {
+    /// The two parts' names, and the gap when it has one.
+    fn key(&self) -> (&[String; 2], Option<usize>);
+    /// Where its two points are, each in its part's coordinates.
+    fn positions(&self) -> &[Point; 2];
+}
+
+impl Joint for Hinge {
+    fn key(&self) -> (&[String; 2], Option<usize>) {
+        (&self.parts, self.gap)
+    }
+
+    fn positions(&self) -> &[Point; 2] {
+        &self.positions
+    }
+}
+
+impl Joint for Ball {
+    fn key(&self) -> (&[String; 2], Option<usize>) {
+        (&self.parts, None)
+    }
+
+    fn positions(&self) -> &[Point; 2] {
+        &self.positions
+    }
+}
+
+/// The joints file of release `version`, of `hinges` and `balls`.
 #[must_use]
-pub fn build(hinges: &[Hinge], version: Version) -> Joints {
+pub fn build(hinges: &[Hinge], balls: &[Ball], version: Version) -> Joints {
     let mut by_part: BTreeMap<String, BTreeMap<String, Vec<Entry>>> = BTreeMap::new();
     for hinge in hinges {
         let [first, second] = hinge.parts.clone();
@@ -114,20 +180,31 @@ pub fn build(hinges: &[Hinge], version: Version) -> Joints {
                 by_hand: hinge.by_hand.clone(),
             });
     }
+    let mut balls_by_part: BTreeMap<String, BTreeMap<String, Vec<BallEntry>>> = BTreeMap::new();
+    for ball in balls {
+        let [first, second] = ball.parts.clone();
+        let of_first = balls_by_part.entry(first).or_default();
+        of_first.entry(second).or_default().push(BallEntry {
+            points: ball.points,
+            tilts: ball.tilts.clone(),
+            by_hand: ball.by_hand,
+        });
+    }
     Joints {
         format_version: FORMAT_VERSION,
         version: version.to_string(),
         hinges: by_part,
+        balls: balls_by_part,
     }
 }
 
-/// The hinge joints of the release whose files are in `release`, each point where its connection file
-/// puts it; none when the release is from before it had a joints file.
+/// The hinge joints and the ball joints of the release whose files are in `release`, each point where its
+/// connection file puts it; none when the release is from before it had a joints file.
 ///
 /// # Errors
 ///
 /// Fails when the joints file or a connection file it needs cannot be read, or lacks a point it names.
-pub fn read(release: &Path) -> Result<Option<Vec<Hinge>>> {
+pub fn read(release: &Path) -> Result<Option<(Vec<Hinge>, Vec<Ball>)>> {
     #[derive(Deserialize)]
     struct Points {
         points: Vec<At>,
@@ -166,48 +243,90 @@ pub fn read(release: &Path) -> Result<Option<Vec<Hinge>>> {
             }
         }
     }
-    Ok(Some(hinges))
-}
-
-/// Compares the joints of this release, `now`, with those of the one before. A joint is the same one in
-/// both when its parts' names and its gap are the same, and each of its points is where it was, give or
-/// take 1 LDU (FIL-1a).
-#[must_use]
-pub fn compare(previous: &[Hinge], now: &[Hinge]) -> Difference {
-    let mut before: HashMap<(&[String; 2], Option<usize>), Vec<&Hinge>> = HashMap::new();
-    for hinge in previous {
-        before.entry((&hinge.parts, hinge.gap)).or_default().push(hinge);
-    }
-    let mut difference = Difference::default();
-    let mut kept = 0;
-    for hinge in now {
-        let same_place = |was: &&Hinge| {
-            let mut places = was.positions.iter().zip(&hinge.positions);
-            places.all(|(was, is)| distance(was, is) <= SAME_PLACE)
-        };
-        let candidates = before.get_mut(&(&hinge.parts, hinge.gap));
-        let Some(was) = candidates.and_then(|was| was.iter().position(same_place).map(|at| was.remove(at))) else {
-            difference.counts.added += 1;
-            continue;
-        };
-        kept += 1;
-        let both = [Way::Same, Way::Opposite].map(|way| (way, was.stops(way), hinge.stops(way)));
-        difference.counts.changed += usize::from(both.iter().any(|(_, was, is)| was != is));
-        for (way, was, is) in both {
-            if moved(was, is) {
-                difference.moved.push(Moved {
-                    parts: hinge.parts.clone(),
-                    positions: hinge.positions,
-                    gap: hinge.gap,
-                    way,
-                    previous: was.cloned(),
-                    now: is.cloned(),
+    let mut balls = Vec::new();
+    for (first, seconds) in joints.balls {
+        for (second, entries) in seconds {
+            for entry in entries {
+                balls.push(Ball {
+                    positions: [position(&first, entry.points[0])?, position(&second, entry.points[1])?],
+                    parts: [first.clone(), second.clone()],
+                    points: entry.points,
+                    tilts: entry.tilts,
+                    uneven: 0,
+                    by_hand: entry.by_hand,
                 });
             }
         }
     }
-    difference.counts.removed = previous.len() - kept;
+    Ok(Some((hinges, balls)))
+}
+
+/// Compares the joints of this release, `hinges` and `balls`, with those of the one before, `previous`. A joint
+/// is the same one in both when its parts' names and its gap are the same, and each of its points is where it
+/// was, give or take 1 LDU (FIL-1a).
+#[must_use]
+pub fn compare(previous: &(Vec<Hinge>, Vec<Ball>), hinges: &[Hinge], balls: &[Ball]) -> Difference {
+    let mut difference = Difference::default();
+    for (was, is) in in_both(&previous.0, hinges, &mut difference.counts) {
+        let both = [Way::Same, Way::Opposite].map(|way| (way, was.stops(way), is.stops(way)));
+        difference.counts.changed += usize::from(both.iter().any(|(_, was, is)| was != is));
+        for (way, previous, now) in both {
+            if moved(previous, now) {
+                difference.moved.hinges.push(Moved {
+                    parts: is.parts.clone(),
+                    positions: is.positions,
+                    gap: is.gap,
+                    way,
+                    previous: previous.cloned(),
+                    now: now.cloned(),
+                });
+            }
+        }
+    }
+    for (was, is) in in_both(&previous.1, balls, &mut difference.counts) {
+        difference.counts.changed += usize::from(was.tilts != is.tilts);
+        if ball_moved(&was.tilts, &is.tilts) {
+            difference.moved.balls.push(MovedBall {
+                parts: is.parts.clone(),
+                positions: is.positions,
+                previous: was.tilts.clone(),
+                now: is.tilts.clone(),
+            });
+        }
+    }
     difference
+}
+
+/// Each joint of `now` that `previous` has too, with what it was there, in the order of `now`. Counts those
+/// added and removed in `counts`.
+fn in_both<'a, J: Joint>(previous: &'a [J], now: &'a [J], counts: &mut Counts) -> Vec<(&'a J, &'a J)> {
+    let mut before: HashMap<(&[String; 2], Option<usize>), Vec<&J>> = HashMap::new();
+    for joint in previous {
+        before.entry(joint.key()).or_default().push(joint);
+    }
+    let mut both = Vec::new();
+    for joint in now {
+        let same_place = |was: &&J| {
+            let mut places = was.positions().iter().zip(joint.positions());
+            places.all(|(was, is)| distance(was, is) <= SAME_PLACE)
+        };
+        let candidates = before.get_mut(&joint.key());
+        match candidates.and_then(|was| was.iter().position(same_place).map(|at| was.remove(at))) {
+            Some(was) => both.push((was, joint)),
+            None => counts.added += 1,
+        }
+    }
+    counts.removed += previous.len() - both.len();
+    both
+}
+
+/// Whether a tilt moved by more than `MOVED` degrees, or the tilts came or went.
+fn ball_moved(was: &Limit, is: &Limit) -> bool {
+    match (was, is) {
+        (Limit::Tilts(was), Limit::Tilts(is)) => was.iter().zip(is).any(|(was, is)| (was - is).abs() > MOVED),
+        (Limit::Unknown(_), Limit::Unknown(_)) => false,
+        _ => true,
+    }
 }
 
 /// Whether stops moved by more than `MOVED` degrees, or came or went.
@@ -250,7 +369,7 @@ pub fn write(joints: &Joints, out: &Path) -> Result<()> {
 /// # Errors
 ///
 /// Fails when the file cannot be written.
-pub fn write_moved(moved: Option<&[Moved]>, out: &Path) -> Result<()> {
+pub fn write_moved(moved: Option<&MovedStops>, out: &Path) -> Result<()> {
     write_json(&out.join(MOVED_FILE), &moved)
 }
 

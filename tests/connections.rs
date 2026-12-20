@@ -50,6 +50,7 @@ fn sources(dir: &Path) {
             ("shadow/parts/3007.dat", "0 !LDCAD SNAP_CYL [pos=0 0]\n"),
             ("by-hand/points.json", r#"{ "parts": [], "without": [] }"#),
             ("by-hand/sources.json", "{}"),
+            ("by-hand/stops.json", r#"{ "checks": [], "corrections": [] }"#),
         ],
     );
     let pins = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("sources/pins.json")).unwrap();

@@ -73,10 +73,14 @@ fn build(dir: &Path) {
           "off_part": [ { "point": 3, "reason": "more than 8 LDU from the part's surface" } ] } },
         { "name": "3002" }, { "name": "3003" },
     ] });
+    let ball = |tilt: i32, uneven: i32, by_hand: bool| {
+        json!({ "parts": ["3001", "3002"], "points": [tilt, uneven], "positions": [[0, 0, 0], [0, 0, 0]],
+                "tilts": vec![tilt; 16], "uneven": uneven, "by_hand": by_hand })
+    };
     let joints = json!({ "hinges": [
         { "parts": ["3001", "3002"], "points": [0, 0], "positions": [[0, 0, 0], [0, 0, 0]], "same": [[0, 90]],
           "opposite": "blocked" },
-    ], "by_hand": { "checks": [], "corrected": [], "stale": { "a joint": ["stud.dat"] }, "lost": {} }, "seconds": 2.5 });
+    ], "balls": [ ball(40, 11, false), ball(40, 10, false), ball(19, 0, false), ball(19, 11, true) ], "by_hand": { "checks": [], "corrected": [], "stale": { "a joint": ["stud.dat"] }, "lost": {} }, "seconds": 2.5 });
     let tables = json!({ "left_out": [ { "name": "4000", "reason": "its chain comes back on itself" } ],
                          "dropped": [] });
     let changes = json!({ "previous": "1.0.0", "added": ["3003"], "removed": [], "renamed": [],
@@ -230,6 +234,10 @@ fn reports_what_each_check_found() {
         joints["hinges"],
         json!({ "joints": 1, "ways": { "blocked": 1, "stops": 1 } })
     );
+    assert_eq!(joints["balls"], json!({ "joints": 4, "ways": { "stops": 4 } }));
+    let listed = |tilt: i32, uneven: i32, degrees: i32| json!([ { "parts": ["3001", "3002"], "points": [tilt, uneven], "degrees": degrees } ]);
+    assert_eq!(joints["uneven"], listed(40, 11, 11));
+    assert_eq!(joints["small"], listed(19, 0, 19));
     assert_eq!(joints["by_hand"]["stale"], json!({ "a joint": ["stud.dat"] }));
     assert_eq!((&joints["size"]["raw"], &joints["seconds"]), (&json!(2), &json!(2.5)));
     assert_eq!(

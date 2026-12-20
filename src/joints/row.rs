@@ -2,6 +2,7 @@
 //! what it must share with another to pair with it (JNT-1, JNT-4, JNT-5).
 
 use crate::connections::convert::Written;
+use crate::joints::half::NEAR;
 use crate::ldraw::file::Point;
 
 /// How near, in LDU, two places count as the same one (JNT-4, JNT-5, FIL-1a).
@@ -10,7 +11,7 @@ pub const SAME_PLACE: f64 = 1.0;
 /// than a degree.
 const SAME_LINE: f64 = 1e-4;
 /// How far two lengths may differ, in LDU, and still be the same.
-const SAME_LENGTH: f64 = 1e-6;
+pub(crate) const SAME_LENGTH: f64 = 1e-6;
 /// The group of the finger points of locking hinges, whose fingers carry teeth (STP-7).
 const LOCKING: &str = "lckhng";
 /// How deep the halves of a hinge may go into each other and not count as meeting, in LDU. The owner's
@@ -148,6 +149,15 @@ impl Row {
         along(&self.middle, &self.axes[1], offset)
     }
 
+    /// Whether `place` is within `NEAR` of the row's line, along the row (STP-6).
+    pub(crate) fn is_near(&self, place: &Point) -> bool {
+        let apart = along(place, &self.middle, -1.0);
+        let far = dot(&apart, &self.axes[1]);
+        let out = (dot(&apart, &apart) - far * far).max(0.0);
+        let past = (far.abs() - self.length() / 2.0).max(0.0);
+        past * past + out <= NEAR * NEAR
+    }
+
     /// Whether the two rows have the same group and radius, or both lack one.
     #[must_use]
     pub fn mates(&self, other: &Self) -> bool {
@@ -213,7 +223,7 @@ pub(crate) fn cross(a: &Point, b: &Point) -> Point {
 }
 
 /// The vector at length 1, unless it has none.
-fn unit(vector: Point) -> Option<Point> {
+pub(crate) fn unit(vector: Point) -> Option<Point> {
     let length = dot(&vector, &vector).sqrt();
     (length > SAME_LENGTH).then(|| vector.map(|value| value / length))
 }

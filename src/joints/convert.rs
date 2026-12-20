@@ -1,5 +1,6 @@
-//! Working out every hinge joint of a build: which parts make one, the stops of each, and the list the
-//! package command and the checks read them from (STP-1, STP-6, STP-8).
+//! Working out every hinge joint of a build: which parts make one and the stops of each; what working out a
+//! ball joint shares with that; and the list the package command and the checks read both kinds from
+//! (STP-1, STP-6, STP-8).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -12,12 +13,13 @@ use serde::{Deserialize, Serialize};
 
 use crate::connections::convert::{LIST_FILE as CONNECTIONS_LIST, Written};
 use crate::grids::convert::LIST_FILE as GRIDS_LIST;
-use crate::grids::fill::{Flooded, Grid, flooded};
+use crate::grids::fill::{Filled, Flooded, Grid, flooded};
 use crate::joints::by_hand::Report;
 use crate::joints::half::{Half, PER_LDU, hollow};
 use crate::joints::hinge::{self, Way};
 use crate::joints::pairs::{Pair, pairs};
 use crate::joints::row::Row;
+use crate::joints::tilts::Ball;
 use crate::ldraw::file::Point;
 use crate::ldraw::library::Library;
 use crate::ldraw::resolve::Resolver;
@@ -38,11 +40,13 @@ const ONE_CLICK: i32 = 22;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Reason {
+    /// A ball point has no `out`, so there is no way to say how its halves go together.
+    NoDirection,
     /// A half has no solid to trust.
     NoSolid,
     /// The halves meet at every angle, or all but a few.
     Blocked,
-    /// The drawn teeth of a locking hinge hold it at one click.
+    /// The drawn teeth of a locking hinge hold it at one click, or a ball catches on its drawn socket.
     Catches,
     /// A half is too big to fill in.
     Skipped,
@@ -55,6 +59,7 @@ impl Reason {
     #[must_use]
     pub fn name(self) -> &'static str {
         match self {
+            Self::NoDirection => "no-direction",
             Self::NoSolid => "no-solid",
             Self::Blocked => "blocked",
             Self::Catches => "catches",
@@ -152,11 +157,13 @@ impl Hinge {
     }
 }
 
-/// Every hinge joint of a build, as its list holds them.
+/// Every joint of a build, as its list holds them.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Joints {
     /// The hinge joints, sorted by their parts, their points and their gap.
     pub hinges: Vec<Hinge>,
+    /// The ball joints, sorted by their parts and their points.
+    pub balls: Vec<Ball>,
     /// What became of the checks and the corrections.
     pub by_hand: Report,
     /// How long working them out took, in seconds.
@@ -199,7 +206,7 @@ struct PointsFile {
     points: Vec<Written>,
 }
 
-/// One row of a part, as the other half meets it.
+/// The rows of one part, each as the other half meets it.
 type Halves = Vec<Result<Arc<Half>, Reason>>;
 
 /// The rows of fingers of each part of the build in `build` that has a shape.
@@ -208,6 +215,16 @@ type Halves = Vec<Result<Arc<Half>, Reason>>;
 ///
 /// Fails when a list or a connection file cannot be read.
 pub fn rows(build: &Path) -> Result<BTreeMap<String, Vec<Row>>> {
+    points(build, Row::read)
+}
+
+/// What `take` makes of the points of each part of the build in `build` that has a shape, given each one's
+/// place in its connection file. A part it makes nothing of is left out.
+///
+/// # Errors
+///
+/// Fails when a list or a connection file cannot be read.
+pub(crate) fn points<P>(build: &Path, take: impl Fn(usize, &Written) -> Option<P>) -> Result<BTreeMap<String, Vec<P>>> {
     let shaped: BTreeSet<String> = read::<List>(&build.join(SHAPES_LIST))?
         .parts
         .into_iter()
@@ -219,14 +236,14 @@ pub fn rows(build: &Path) -> Result<BTreeMap<String, Vec<Row>>> {
         let Some(file) = part.connections.filter(|_| shaped.contains(&part.name)) else {
             continue;
         };
-        let rows: Vec<Row> = read::<PointsFile>(&build.join(&file.file))?
+        let taken: Vec<P> = read::<PointsFile>(&build.join(&file.file))?
             .points
             .iter()
             .enumerate()
-            .filter_map(|(at, point)| Row::read(at, point))
+            .filter_map(|(at, point)| take(at, point))
             .collect();
-        if !rows.is_empty() {
-            found.insert(part.name, rows);
+        if !taken.is_empty() {
+            found.insert(part.name, taken);
         }
     }
     Ok(found)
@@ -241,61 +258,82 @@ pub fn rows(build: &Path) -> Result<BTreeMap<String, Vec<Row>>> {
 pub fn work_out(library: &Library, build: &Path) -> Result<Vec<Hinge>> {
     let rows = rows(build)?;
     let pairs = pairs(&rows);
-    let grids: BTreeMap<String, File> = read::<List>(&build.join(GRIDS_LIST))?
-        .parts
-        .into_iter()
-        .filter_map(|part| Some((part.name, part.grid?)))
-        .collect();
-    let resolver = Resolver::new(library);
-    let used: BTreeSet<&str> = pairs
+    let used = pairs
         .iter()
         .flat_map(|pair| [pair.first.0.as_str(), pair.second.0.as_str()])
         .collect();
-    let fill_in = |part: &str, limit: u64| -> Result<Option<Halves>> {
-        let rows = &rows[part];
-        let Some(grid) = grids.get(part).filter(|grid| !grid.suspect) else {
-            return Ok(Some(vec![Err(Reason::NoSolid); rows.len()]));
-        };
-        let path = build.join(&grid.file);
-        let grid = Grid::from_bytes(&fs::read(&path).with_context(|| format!("reading {}", path.display()))?)?;
-        let part_shape = resolver.resolve(&format!("{part}.dat"))?;
-        let Flooded::Filled(filled) = flooded(&part_shape.triangles, PER_LDU, limit)? else {
-            return Ok(None);
-        };
+    let halves = fill_in(library, build, &used, |part, filled, grid| {
         let mut made: Vec<(f64, Arc<Half>)> = Vec::new();
-        let mut halves = Vec::new();
-        for row in rows {
-            if hollow(&filled, &grid, row) {
+        let mut halves = Halves::new();
+        for row in &rows[part] {
+            if hollow(filled, grid, |place| row.is_near(place)) {
                 halves.push(Err(Reason::NoSolid));
                 continue;
             }
             let allowance = row.allowance();
             let known = made.iter().position(|(other, _)| other.total_cmp(&allowance).is_eq());
             let known = known.unwrap_or_else(|| {
-                made.push((allowance, Arc::new(Half::new(&filled, allowance))));
+                made.push((allowance, Arc::new(Half::new(filled, allowance))));
                 made.len() - 1
             });
             halves.push(Ok(Arc::clone(&made[known].1)));
         }
-        Ok(Some(halves))
-    };
-    let mut halves: BTreeMap<&str, Option<Halves>> = used
-        .par_iter()
-        .map(|part| Ok((*part, fill_in(part, TOGETHER_LIMIT)?)))
-        .collect::<Result<_>>()?;
-    for (part, halves) in halves.iter_mut().filter(|(_, halves)| halves.is_none()) {
-        *halves = fill_in(part, CUBE_LIMIT)?;
-    }
+        halves
+    })?;
     Ok(pairs.par_iter().map(|pair| stops(pair, &rows, &halves)).collect())
 }
 
-fn stops(pair: &Pair, rows: &BTreeMap<String, Vec<Row>>, halves: &BTreeMap<&str, Option<Halves>>) -> Hinge {
+/// Fills in each of the parts `used` names, of the build in `build`, and gives what `make` makes of it: from
+/// its name, the part filled in, and its solid grid. A part has the reason instead when it has no grid to
+/// trust, or is too big (STP-6).
+///
+/// # Errors
+///
+/// Fails when a grid or their list cannot be read, or a part no longer resolves.
+pub(crate) fn fill_in<'a, T: Send>(
+    library: &Library,
+    build: &Path,
+    used: &BTreeSet<&'a str>,
+    make: impl Fn(&str, &Filled, &Grid) -> T + Sync,
+) -> Result<BTreeMap<&'a str, Result<T, Reason>>> {
+    let grids: BTreeMap<String, File> = read::<List>(&build.join(GRIDS_LIST))?
+        .parts
+        .into_iter()
+        .filter_map(|part| Some((part.name, part.grid?)))
+        .collect();
+    let resolver = Resolver::new(library);
+    let within = |part: &str, limit: u64| -> Result<Result<T, Reason>> {
+        let Some(grid) = grids.get(part).filter(|grid| !grid.suspect) else {
+            return Ok(Err(Reason::NoSolid));
+        };
+        let path = build.join(&grid.file);
+        let grid = Grid::from_bytes(&fs::read(&path).with_context(|| format!("reading {}", path.display()))?)?;
+        let part_shape = resolver.resolve(&format!("{part}.dat"))?;
+        Ok(match flooded(&part_shape.triangles, PER_LDU, limit)? {
+            Flooded::Filled(filled) => Ok(make(part, &filled, &grid)),
+            Flooded::TooBig(_) => Err(Reason::Skipped),
+        })
+    };
+    let mut parts: BTreeMap<&str, Result<T, Reason>> = used
+        .par_iter()
+        .map(|part| Ok((*part, within(part, TOGETHER_LIMIT)?)))
+        .collect::<Result<_>>()?;
+    for (part, made) in parts
+        .iter_mut()
+        .filter(|(_, made)| matches!(made, Err(Reason::Skipped)))
+    {
+        *made = within(part, CUBE_LIMIT)?;
+    }
+    Ok(parts)
+}
+
+fn stops(pair: &Pair, rows: &BTreeMap<String, Vec<Row>>, halves: &BTreeMap<&str, Result<Halves, Reason>>) -> Hinge {
     let Pair { first, second, gap } = pair;
     let (first_row, second_row) = (&rows[&first.0][first.1], &rows[&second.0][second.1]);
     let offset = gap.map_or(0.0, |gap| second_row.gaps()[gap].0);
     let half = |(part, at): &(String, usize)| match &halves[part.as_str()] {
-        Some(halves) => halves[*at].as_ref().map_err(|reason| *reason),
-        None => Err(Reason::Skipped),
+        Ok(halves) => halves[*at].as_ref().map_err(|reason| *reason),
+        Err(reason) => Err(*reason),
     };
     let work_out = |way: Way| {
         let (a, b) = match (half(first), half(second)) {

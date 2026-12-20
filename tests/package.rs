@@ -213,7 +213,7 @@ fn packs_a_build_into_one_archive_beside_its_checksum() {
         String::from_utf8_lossy(&output.stdout),
         format!(
             "2 parts; the first release\n3 names in lookup.json\n\
-             0 hinge joints; no release before to compare them with\n\
+             0 hinge joints and 0 ball joints; no release before to compare them with\n\
              out-release/part-data-2.0.0.zip: 17 files, SHA-256 {sha256}\n"
         )
     );
@@ -388,7 +388,10 @@ fn lists_what_changed_and_refuses_a_version_out_of_order() {
                 "joints": { "added": 0, "removed": 0, "changed": 0 } })
     );
     assert_eq!(json(&dir.path().join("before/moved-stops.json")), Value::Null);
-    assert_eq!(json(&dir.path().join("next/moved-stops.json")), json!([]));
+    assert_eq!(
+        json(&dir.path().join("next/moved-stops.json")),
+        json!({ "hinges": [], "balls": [] })
+    );
     assert_eq!(
         json(&dir.path().join("next/redrawn.json")),
         json!([{ "number": "3003", "previous": "3003", "now": "3004" }])

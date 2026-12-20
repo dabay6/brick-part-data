@@ -1,15 +1,16 @@
 # brick-part-data
 
 Converts openly licensed brick part libraries into files a web page can draw and fit together:
-each part's shape, its connection points, its solid form, and where a hinge of two parts stops.
+each part's shape, its connection points, its solid form, and where a hinge or a ball joint of two
+parts stops.
 
 The converter keeps an exact copy of every source it reads, converts
 LDraw's plain parts and plain assemblies, its obsolete parts, the helper files a rename leads to and
 its printed parts that have no plain part into GLB shapes, each checked against the LDraw files it
 came from, gathers their connection points from the LDCad Shadow Library and the few placed by hand in
 `by-hand/`, fills each shape into a
-solid grid for telling when parts overlap, works out which parts make a hinge and the angles at which it
-stops, writes the tables that lead renamed parts and
+solid grid for telling when parts overlap, works out which parts make a hinge or a ball joint and the
+angles at which it stops, writes the tables that lead renamed parts and
 Rebrickable's part and color numbers to them, packages it all as a release, checks a build against
 references committed in `references/` and its solid grids on real set models, builds a whole
 release in one run, with a report of it, and makes each release on GitHub as a draft for the owner to
@@ -41,7 +42,8 @@ its file's checksums, the points that are not on its shape, and whether LDraw ch
 the Shadow Library was made, or why it has no points. The command also adds the points in `by-hand/`,
 which the Shadow Library lacks, or those in the folder `--by-hand` names. Each is marked `added` in its
 part's file, and `<folder>/connections.json` says which parts were given them, and which entries are
-stale, lost or no longer needed (see `by-hand/README.md`).
+stale, lost or no longer needed (see `by-hand/README.md`). A ball, or a socket for one, that turns freely also
+gets the way its stem leaves it, or it opens, as `out`, worked out from the part's shape.
 
 From an unpacked LDraw library, all parts, or one:
 
@@ -62,11 +64,12 @@ cargo run --release -- joints --ldraw <library>/ldraw --build <folder>
 ```
 
 It finds every two finger points that make a hinge, fills in both parts with cubes of 1/8 LDU, and turns one
-about the hinge's line, a degree at a time, to find the angles at which the two do not meet. All parts take
-about 15 minutes on four threads and 5 GB of memory. `<folder>/joints.json` lists every hinge with its free
-ranges or why they are not known. The command checks the pairs whose stops are known and puts in the
-corrections, both from `by-hand/stops.json` (see `by-hand/README.md`), and fails, once the list is written,
-when a known pair stops elsewhere though its LDraw files have not changed.
+about the hinge's line, a degree at a time, to find the angles at which the two do not meet. It finds every ball
+and socket that make a ball joint too, and tilts the ball in 16 directions until the two meet. All parts take
+about 20 minutes on four threads and 5 GB of memory. `<folder>/joints.json` lists every hinge with its free
+ranges and every ball joint with its tilts, or why they are not known. The command checks the pairs whose
+stops are known and puts in the corrections, both from `by-hand/stops.json` (see `by-hand/README.md`), and
+fails, once the list is written, when a known pair stops elsewhere though its LDraw files have not changed.
 
 From an unpacked LDraw library, the folder holding Rebrickable's five files from the sources release,
 and the list the `shapes` command wrote:
@@ -179,7 +182,7 @@ beside `run-report.json`: the sources, how many parts have each output, every pa
 why, what each check found set against the release before, each of Rebrickable's part numbers that draws
 another part than in that release, the ten largest files, and the run's wall time, processor, threads and
 peak memory; and `review.html`, a page to open by double-clicking that draws a sample of the parts, their
-connection points and their solid grids, and a sample of the hinges at their stops, and lists the files
+connection points and their solid grids, and a sample of the joints at their stops, and lists the files
 the draft release must hold, for looking over before the release is published. Given the previous
 release's unpacked archive with `--previous`, it carries its renames forward and lists the changes since;
 given also the folder its archive and run report were downloaded into, with `--previous-assets`, the run
@@ -187,12 +190,13 @@ report sets the archive's size and the wall time against that release's. The run
 size of `lookup.json` as it is, with gzip and with brotli, how many parts are converted because they are
 obsolete, a helper file a rename leads to, or printed with no plain part, and how many of those have
 connection points, each printed part converted as its own shape, and each print that does not sit on its
-plain part. It counts the hinges that have stops, never stop, or are not worked out, by reason, and gives
-the size of `joints.json`, how long the step took, and the joints whose stops moved. The page's sample
-takes some of each of these. It fails, once all is written, when a part differs from a reference that is
-not stale, a placement is wrong, the share of overlapping pairs is above the limit, the lookup's check
-fails, a hinge whose stops are known stops elsewhere, or `3660`, a common old part that once led nowhere,
-does not end at an exact shape.
+plain part. It counts the hinges and the ball joints that have stops, never stop, or are not worked out, by
+reason, and gives the size of `joints.json`, how long the step took, the joints whose stops moved, the
+ball joints whose tilts change by more than 10 degrees with a turn about the stem, and those that tilt
+under 20 degrees some way. The page's sample takes some of each of these. It fails, once all is written,
+when a part differs from a reference that is not stale, a placement is wrong, the share of overlapping
+pairs is above the limit, the lookup's check fails, a joint whose stops are known stops elsewhere, or
+`3660`, a common old part that once led nowhere, does not end at an exact shape.
 
 A release is built on GitHub by the **Build a release** workflow, started by hand with the release's
 version as its only input. It fetches the sources release the pins name and the latest published

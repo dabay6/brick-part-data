@@ -4,5 +4,10 @@
     { "parts": ["4275b", "4276b"], "way": "opposite", "start": [-110, -106], "end": [106, 110] },
     { "parts": ["30383", "30365"], "way": "same", "start": [-55, -51], "end": [90, 94] }
   ],
-  "corrections": []
+  "corrections": [],
+  "ball_checks": [
+    { "parts": ["14417", "14418"], "tilts": { "0": [96, 102], "4": [36, 42], "8": [96, 102], "12": [36, 42] } }
+  ],
+  "ball_corrections": [],
+  "outs": []
 }
