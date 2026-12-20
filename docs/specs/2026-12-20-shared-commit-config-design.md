@@ -38,7 +38,7 @@ rules." So this work replaces where the rules come from, and leaves the rest of 
 - Commit messages follow the package's rules, checked when a commit is made and again on every pull
   request.
 - The British spellings refused here are the package's list, with no copy in this repository.
-- No document is left out of the spelling check.
+- No document under `docs/` is left out of the spelling check.
 
 **Non-goals** (the session's call, shown to the owner, except where marked):
 
@@ -123,7 +123,10 @@ rules." So this work replaces where the rules come from, and leaves the rest of 
   hook.
 - **DOC-3** The "Spelling" section says the British list comes from the package, says when a word goes
   in the word list and when in `ignoreWords` (SPELL-7), says an update of the package can refuse text
-  that passed before, and no longer says that one file is skipped.
+  that passed before, and no longer says that one file is skipped. It gives the rule for approved specs
+  in its place: when the check comes to refuse a word in one, the spelling alone is corrected, in an
+  ordinary commit, and no other text changes. (The session's call, following the owner's decision in
+  SPELL-4. The work-items rule that an approved spec is never rewritten still holds for what it says.)
 
 ### Checks
 
@@ -133,9 +136,9 @@ rules." So this work replaces where the rules come from, and leaves the rest of 
   `maxDuplicateProblems` raises the limit. It is raised for the check only, not in the committed
   settings.
 - **CHK-3** `cargo test` checks that `cspell.json` imports the package's settings and has no
-  `flagWords`, that the MSG-1 dependencies are each pinned to one exact version, and that `ci.yml` has a
-  job running `dabay6-commit-check`. These go beside the like tests in `tests/settings.rs` and
-  `tests/workflows.rs`. (The session's call.)
+  `flagWords`, that every development dependency in `package.json` is pinned to one exact version (today
+  only cspell's pin is checked), and that `ci.yml` has a job running `dabay6-commit-check`. These go
+  beside the like tests in `tests/settings.rs` and `tests/workflows.rs`. (The session's call.)
 - **CHK-4** The live check. In a checkout where `npm ci` has run, a commit with the message
   `Bad Message` is refused, naming the rules it broke, and one with a good message is made. On this
   work's own pull request, the "Commit messages" job runs and passes, so every commit on its branch
@@ -168,6 +171,10 @@ rules." So this work replaces where the rules come from, and leaves the rest of 
   The version is pinned, and Dependabot proposes each update in a pull request, where the spelling
   check shows any new findings before it merges. New refusals in commit messages show only on the next
   commit.
+- **Dependabot proposes a major version the package does not support,** commitlint 22 or cspell 11.
+  With commitlint 22, `npm ci` fails on the package's stated range and so does CI. With cspell 11 a word
+  could pass in files and fail in messages. Either pull request waits until the package supports that
+  version. `.github/dependabot.yml` does not change.
 - **The rules differ between repositories for a while,** since each pins its own version. They match
   again once each merges its Dependabot update.
 - **An automated commit is refused.** The package does not check Dependabot's commits. The "Update
