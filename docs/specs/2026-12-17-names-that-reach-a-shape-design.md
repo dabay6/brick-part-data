@@ -1,7 +1,5 @@
 # Every part name a design uses reaches a shape or a stated reason, through a slim lookup
 
-<!-- cspell:words colour licence -->
-
 **Status:** draft.
 
 **Work item:** `2026-12-17-names-that-reach-no-shape`. It also covers the queued item
@@ -122,10 +120,10 @@ would. This work makes one format change (format version 2) that fixes both.
   A name whose chain ends at a part with no shape ends at `failed`, whatever led to it: a print whose
   plain part failed is `failed`. A print with no plain part selected for conversion is converted as its own shape
   (KND-1 item 3), so there is no "no plain part" reason.
-  Each rename on the way has a position, rotation and maybe a colour (TBL-4). The end carries them
+  Each rename on the way has a position, rotation and maybe a color (TBL-4). The end carries them
   combined along the whole chain, as TBL-4 already combines a chain of renames: a rename that leads
   to a print, and a print whose plain name is itself a rename (`73200bpx1`, whose plain name
-  `73200b` is an alias), both end at a stand-in carrying the combined position, rotation and colour.
+  `73200b` is an alias), both end at a stand-in carrying the combined position, rotation and color.
   A print adds no position or rotation of its own (PTP-2).
 - **NAM-2a** Ends are worked out in steps, each using only what the steps before it settled, so
   nothing is circular:
@@ -146,7 +144,7 @@ would. This work makes one format change (format version 2) that fixes both.
   The converter then builds every selected file. A selected file whose shape fails ends at `failed`,
   and so does every name whose end is that file.
 - **NAM-3** A loop in a rename chain is cut as TBL-4 says, and its names end at `not-converted` and are
-  listed in the run report. So does any other redirect, alias or physical-colour file the renames
+  listed in the run report. So does any other redirect, alias or physical-color file the renames
   table leaves out (one that does not hold exactly one reference, leads to no file, or cannot be
   read): its name ends at `not-converted`, and the run report lists it with the reason.
 - **NAM-4** The package readme tells readers that a name the lookup does not hold is not known to
@@ -244,7 +242,7 @@ would. This work makes one format change (format version 2) that fixes both.
   name ends at no shape, and for which no other name is found, keeps its mapped name: the lookup then
   gives the reason it has no shape. Session's call. TBL-2 is replaced by
   this rule. Owner's decision on one route; session's call on doing it through the lookup:
-  Rebrickable's rows cross moulds (`925p0z` goes to `3008`, but `925` is a different 1 x 8 brick),
+  Rebrickable's rows cross molds (`925p0z` goes to `3008`, but `925` is a different 1 x 8 brick),
   and two routes could send one print to two plain parts.
 - **PTP-4** The run report lists each Rebrickable part whose drawn part differs from the previous
   release's, so the switch to one route is visible. The drawn part is the exact part its name ends
@@ -268,14 +266,14 @@ would. This work makes one format change (format version 2) that fixes both.
     then `g` if it has a solid grid, then `-` if it is not for picking (KND-4). For example
     `"scg"`, `"sg-"`. A converted part with no shape is not exact: it is `["n", "failed"]`.
   - for a **rename** that ends at an exact part, `["r", part]`, then a placement when the combined
-    position and rotation (NAM-2) are not the identity, then a colour number when the chain has one.
+    position and rotation (NAM-2) are not the identity, then a color number when the chain has one.
     A placement is twelve numbers: the position x, y, z, then the rotation matrix's nine numbers row
-    by row, as `renames.json` writes them. When there is a colour but no placement, the identity
-    placement is written so the colour is always the fourth element. Examples: `["r", "3660a"]`;
+    by row, as `renames.json` writes them. When there is a color but no placement, the identity
+    placement is written so the color is always the fourth element. Examples: `["r", "3660a"]`;
     `["r", "3002", [0,0,20, 0,0,1, 0,1,0, -1,0,0]]` (moved and turned; the numbers are only an
-    illustration); `["r", "3001", [0,0,0, 1,0,0, 0,1,0, 0,0,1], 4]` (a physical-colour file, no
+    illustration); `["r", "3001", [0,0,0, 1,0,0, 0,1,0, 0,0,1], 4]` (a physical-color file, no
     turn).
-  - for a **stand-in**, `["p", part]`, with a placement and colour added as for a rename when the
+  - for a **stand-in**, `["p", part]`, with a placement and color added as for a rename when the
     chain to it has them. `p` is the kind "plain part of a print"; a later kind gets its own letter.
   - for **no shape**, `["n", reason]` with a reason of NAM-2.
   `part` is always a name whose own entry is an exact part, so the reader looks up at most one more
@@ -285,7 +283,7 @@ would. This work makes one format change (format version 2) that fixes both.
   every derived path exists in the archive and no part file is unlisted (CHK-11).
 - **LKP-4** The lookup holds no descriptions, categories, credits or checksums. `index.json` stays
   in the package unchanged in purpose: builds read it (OUT-1c), the change list uses its checksums,
-  and parts pickers and the licence use its descriptions, categories and per-part credits (LIC-2a).
+  and parts pickers and the license use its descriptions, categories and per-part credits (LIC-2a).
   `renames.json` stays too: it is the source the lookup's renames are built from, and TBL-5 and
   PKG-4 read it. Session's call.
 - **LKP-5** The package readme tells readers to cache files by release version. Files of one release never change
@@ -358,7 +356,7 @@ would. This work makes one format change (format version 2) that fixes both.
   connection points, would likely trip the overlap and coverage checks, and add about 30% more parts
   for names designs rarely use. CHK-12 measures how rare.
 - **Print to plain from Rebrickable's "print of" rows.** Measured: one plain part for 4,528 of 8,022
-  printed files, against 7,536 for the name rule, and it crosses moulds (`925p0z` to `3008`,
+  printed files, against 7,536 for the name rule, and it crosses molds (`925p0z` to `3008`,
   `u9007p06` to `747`). Rejected.
 - **Print to plain from the library's own files.** No header names a print's plain part. Matching by
   the sub-files a print shares with a published part finds one candidate for 4,529 and often picks a

@@ -4,7 +4,9 @@
 
 - Rust, at the one exact version `rust-toolchain.toml` names. With `rustup` installed, `cargo` fetches that
   version by itself the first time it runs here.
-- Node 22.18 or later, for the spelling check and the review page's viewer. Run `npm ci` once to install them.
+- Node 22.18 or later, for the spelling check, the review page's viewer, and the check of each commit's message,
+  so every commit needs it. Run `npm ci` in every clone and every worktree before the first commit there: it
+  installs the tools and the commit message hook.
 
 Every dependency in `Cargo.toml` is pinned to one exact version, written with `=`, and `Cargo.lock` is
 committed. The Node tools are pinned the same way in `package.json`, with `package-lock.json` committed.
@@ -43,10 +45,19 @@ lint gate until it fixes them in that same pull request.
 
 ### Spelling
 
-cspell checks every file Git does not ignore, in American English. `cspell.json` flags British spellings and
-gives the American one. A word cspell does not know is corrected, or, when it is a real name or term, added to
-`.cspell/brick-part-data.txt`, one word a line in alphabetical order. The converter's approved design spec,
-which an approval keeps as it was written, is the one file skipped.
+cspell checks every file Git does not ignore, in American English. Its rules come from
+[`@dabay6/commit-config`](https://github.com/dabay6/commit-config), the package every dabay6 repository shares,
+with a list of British spellings to refuse and the American one to use for each. `cspell.json` adds only what
+belongs to this repository.
+
+- A word cspell does not know is corrected, or, when it is a real name or term, added to
+  `.cspell/brick-part-data.txt`, one word a line in alphabetical order.
+- A word on the British list is respelled; the word list cannot allow it. A real name that cannot change goes
+  in `ignoreWords` in `cspell.json`, its plural and possessive as entries of their own.
+- An update of the package can refuse text that passed before. Fix the text in the update's own pull request.
+- When the check comes to refuse a word in an approved spec whose work is merged, correct the spelling alone, in
+  an ordinary commit, and change nothing else in it. A spec whose work is still open needs the owner's
+  correction instead.
 
 ### The review page's viewer
 
@@ -55,6 +66,20 @@ TypeScript in `review/`. `npm run viewer` bundles it, with three.js, into the on
 `target/review/viewer.js`, which the `build` command reads and puts in the page; a build refuses to start
 without it. `npm run viewer:types` checks its types with TypeScript, and `npm run viewer:test` runs its tests
 with Node's own test runner. three.js and its types, `@types/three`, move together, at the same version.
+
+## Commit messages
+
+A commit message is `type(scope): subject`, such as `fix(package): keep an empty folder out of the archive`. The
+rules come from `@dabay6/commit-config`, and its
+[README](https://github.com/dabay6/commit-config#what-it-checks) lists them. They include the spelling, checked
+as in files: a real name cspell does not know goes in `.cspell/brick-part-data.txt`.
+
+A git hook checks each message as it is written, and CI checks every commit of a pull request. The hook is there
+only once `npm ci` has run in that clone or worktree; run it again whenever `package-lock.json` changes. Without
+it git accepts any message and says nothing, and the mistake shows only in CI.
+
+A refusal names each rule the message broke. The package's README says
+[how to fix a refused message](https://github.com/dabay6/commit-config#fixing-a-refused-message).
 
 ## Releasing
 

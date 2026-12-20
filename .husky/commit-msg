@@ -1,0 +1,13 @@
+# commit-msg, run by husky: @dabay6/commit-config checks the message being written. It refuses the commit when
+# the tools are missing, and never runs npx, which could fetch a package.
+if ! command -v node >/dev/null 2>&1; then
+  echo "Node is needed to check this commit's message: install Node, then commit again." >&2
+  exit 1
+fi
+
+if [ ! -f node_modules/@commitlint/cli/cli.js ]; then
+  echo "commitlint is not installed in this repository: run \`npm ci\` in its root, then commit again." >&2
+  exit 1
+fi
+
+node node_modules/@commitlint/cli/cli.js --edit "$1"

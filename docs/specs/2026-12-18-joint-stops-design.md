@@ -86,7 +86,7 @@ as measured on 2026-12-18:
 
 - Click steps, rest angles and friction. The shapes do not show them. They are the queued item
   `2026-12-18-joint-click-steps-and-friction`.
-- Parts with no connection file at all, such as tyres: `2026-12-18-parts-with-no-connection-file`.
+- Parts with no connection file at all, such as tires: `2026-12-18-parts-with-no-connection-file`.
 - Things a reader still guesses, such as which of the other `gen` points pair by their `group` names:
   `2026-12-18-connection-points-a-reader-guesses`.
 - Turntables, clips, and pins or bars in holes get no stops. Session's call.

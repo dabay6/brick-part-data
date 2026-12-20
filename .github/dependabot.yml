@@ -18,8 +18,14 @@ updates:
           - "@types/three"
     # Node's types follow the Node the project runs on, 22 (package.json's engines): a new major would let
     # the viewer's tests use what Node 22 lacks. They move to a new major with the project's Node.
+    # @dabay6/commit-config supports commitlint 21 and checks messages with cspell 10: both move to a new
+    # major by hand, in the pull request that brings a version of the package supporting it.
     ignore:
       - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@commitlint/cli"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: cspell
         update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /

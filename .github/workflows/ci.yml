@@ -1,5 +1,5 @@
 # The gates, on every pull request and every push to main: formatting, lints, tests, spelling, and the review
-# page's viewer (CONTRIBUTING.md).
+# page's viewer; and, on a pull request, its commit messages (CONTRIBUTING.md).
 name: CI
 
 on:
@@ -45,3 +45,25 @@ jobs:
           npm run viewer:types
           npm run viewer:test
           npm run viewer
+
+  # Each commit the pull request adds, with the rules the commit-msg hook runs.
+  commits:
+    name: Commit messages
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The check compares the pull request with its base branch, so it needs the whole history.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.18.0
+          package-manager-cache: false
+      - name: Node tools
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Commit messages
+        run: npx --no-install dabay6-commit-check
