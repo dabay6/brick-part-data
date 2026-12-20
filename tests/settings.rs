@@ -1,6 +1,6 @@
 //! The formatting and lint settings CONTRIBUTING.md describes: rustfmt's width, clippy's pedantic group, the
 //! compiler's `missing_docs`, the panic and unsafe lints, every dependency pinned to one exact version, the spell
-//! checker's shared rules and word list, and Dependabot moving each pin.
+//! checker's shared rules and word list, the commit message rules and their hook, and Dependabot moving each pin.
 
 use std::fs;
 use std::path::Path;
@@ -63,6 +63,26 @@ fn dependabot_moves_the_crates_the_spell_checker_the_actions_and_the_toolchain()
             "dependabot does not move {ecosystem}"
         );
     }
+}
+
+#[test]
+fn dependabot_leaves_new_majors_of_commitlint_and_cspell_to_the_shared_package() {
+    let config = read(".github/dependabot.yml");
+    for tool in ["\"@commitlint/cli\"", "cspell"] {
+        assert!(
+            config.contains(&format!(
+                "- dependency-name: {tool}\n        update-types: [\"version-update:semver-major\"]\n"
+            )),
+            "dependabot proposes new majors of {tool}"
+        );
+    }
+}
+
+#[test]
+fn commit_messages_follow_the_shared_rules_in_a_hook_that_npm_ci_installs() {
+    assert!(read("commitlint.config.mjs").contains("\nexport default { extends: ['@dabay6/commit-config'] };\n"));
+    assert_eq!(read_json("package.json")["scripts"]["prepare"], "husky");
+    assert!(read(".husky/commit-msg").contains("\nnode node_modules/@commitlint/cli/cli.js --edit \"$1\"\n"));
 }
 
 #[test]

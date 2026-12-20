@@ -5,6 +5,7 @@
 //! given the release before's archive and run report (CHK-14), and its draft release is made only
 //! after it, with every asset. The pins pull request is pushed and opened with the pins App's token,
 //! which only the two jobs that name the `pins` environment make, and it starts no workflow by hand.
+//! Every commit message of a pull request is checked.
 
 use std::fs;
 use std::path::Path;
@@ -149,6 +150,24 @@ fn the_build_is_given_the_release_before_with_its_run_report() {
         "{commands}"
     );
     assert!(commands.contains("--previous-assets previous"), "{commands}");
+}
+
+#[test]
+fn every_commit_message_of_a_pull_request_is_checked() {
+    let ci = workflow("ci.yml");
+    let job = &ci["jobs"]["commits"];
+    assert_eq!(job["if"].as_str(), Some("github.event_name == 'pull_request'"));
+    let steps = job["steps"].as_vec().unwrap();
+    assert_eq!(
+        steps[0]["with"]["fetch-depth"].as_i64(),
+        Some(0),
+        "the check needs the whole history"
+    );
+    assert!(
+        steps
+            .iter()
+            .any(|step| step["run"].as_str() == Some("npx --no-install dabay6-commit-check"))
+    );
 }
 
 #[test]
