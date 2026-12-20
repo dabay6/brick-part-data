@@ -54,6 +54,21 @@ pub fn unpack_zip(archive: &Path, dest: &Path, limits: Limits) -> Result<Vec<Pat
     walk(archive, limits, Some(dest))
 }
 
+/// The one folder an archive unpacked into `dir`, as GitHub's archive of a commit holds its files.
+///
+/// # Errors
+///
+/// Fails when `dir` cannot be read, or holds anything but exactly one folder.
+pub fn only_folder(dir: &Path) -> Result<PathBuf> {
+    let entries: Vec<fs::DirEntry> = fs::read_dir(dir)
+        .with_context(|| format!("reading {}", dir.display()))?
+        .collect::<io::Result<_>>()?;
+    match entries.as_slice() {
+        [entry] if entry.file_type()?.is_dir() => Ok(entry.path()),
+        _ => bail!("{} does not hold exactly one folder", dir.display()),
+    }
+}
+
 /// The path an archive entry unpacks to, relative to the destination. Refuses an absolute path, a
 /// drive letter and any `..` part; `\` counts as a separator, as in LDraw's own archives.
 ///
