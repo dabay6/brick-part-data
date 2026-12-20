@@ -1,0 +1,139 @@
+# Resolve the five convention findings in code merged from main
+
+**Status:** draft.
+
+**Work item:** 2026-12-18-convention-fixes-from-pins-review. No issue.
+
+**Amends:** nothing in an earlier spec.
+
+"Owner's decision" and "the session's call" mark who made each choice in the design conversation, whose record
+is kept on the work item above. "Confirmed by the owner" marks what the session proposed and the owner agreed to.
+
+## Intent
+
+The code review of the pull request that let the pins pull request's CI run without approval raised five
+findings against code that was already on `main`, so they were set aside for this work. Each says the code breaks
+a convention of the review's rule set, which is kept outside this repository; every rule this work needs is
+said in words below. None is a bug. All five still apply:
+
+1. `review/viewer.ts` imports three.js as a namespace, `import * as THREE from "three"`. The rule wants each
+   name imported, with `type` before a name used only as a type.
+2. `review/files.ts` names variables and parameters `x`, `y` and `z`. The rule allows one-letter names only for
+   `_`, `i`, `j` and `k`, unless the project makes an exception.
+3. `tests/build.rs` and `tests/package.rs` hold identical copies of the helpers `cuboid` and `json`. The rule
+   wants a helper that several test files share to be written once, in `tests/common/mod.rs`.
+4. `tests/results.rs` and `tests/run_report.rs` hold identical copies of the helper `overlap`. Same rule.
+5. `src/main.rs` holds logic that a library module could own and unit-test: `release_version` and
+   `only_folder`, and the result printing in `overlap_check` and `references_check`. The rule wants `main.rs`
+   thin.
+
+Left as they are, the next review of these files raises them again, and the copied helpers can drift apart.
+
+## Goals, non-goals and anti-goals
+
+**Goals:**
+
+- Each finding is fixed, or has a written reason to stay.
+- The converter, the published data and the review page behave exactly as they do now.
+
+**Non-goals:**
+
+- The result printing in `overlap_check` and `references_check`: printing is a command's job. (Confirmed by the
+  owner.)
+- The rest of `src/main.rs`, which stays over 1,000 lines. Slimming it would be its own work item. (Confirmed by the
+  owner.)
+- The `cuboid` helpers in `tests/grids.rs`, `tests/fill.rs` and `tests/references.rs`. They only share the name:
+  the first two take another argument, and the third lists the box's faces in another order. (Confirmed by the owner.)
+- Test code that reads a JSON file in place, without a helper of its own, as `tests/index.rs` and `pins` in
+  `tests/run_report.rs` do. (The session's call.)
+
+**Anti-goals,** failures even if it technically works:
+
+- An error message, an output file or the drawn page changes.
+- A test is weakened or lost while its helper moves.
+
+## Requirements
+
+### The review page's TypeScript
+
+- **VIEW-1** `review/viewer.ts` imports from `"three"` each name it uses, and no longer imports the namespace.
+  A name used only as a type has `type` before it. Nothing else in the file changes but the `THREE.` prefixes,
+  and line breaks where a shorter line calls for them.
+- **VIEW-2** `x`, `y` and `z` stay as names in `review/files.ts`. (Owner's decision: they are the axes the code
+  and its comments speak of, and longer names make the arithmetic harder to read.)
+- **VIEW-3** The section "The review page's viewer" in `CONTRIBUTING.md` gains the rule and its exception
+  together: in the TypeScript in `review/`, a one-letter name is only `_`, `i`, `j` or `k`, or `x`, `y` or `z`
+  for a coordinate along that axis. A one-line comment in `review/files.ts`, above the first function that uses
+  them, says that `CONTRIBUTING.md` allows these names. (The session's call: the project has no eslint
+  configuration to hold the exception, and someone reviewing only that file sees the comment.)
+
+### The shared test helpers
+
+- **HELP-1** `tests/common/mod.rs` gains `cuboid`, `json` and `overlap`, each public, with a doc comment, and
+  with the body it has today. The module's own opening comment, which lists what the tests share, covers them
+  too.
+- **HELP-2** `tests/build.rs` and `tests/package.rs` use the shared `cuboid` and `json`, and `tests/results.rs`
+  and `tests/run_report.rs` the shared `overlap`. Their own copies go.
+- **HELP-3** `tests/tables.rs` and `tests/balls.rs` hold the same function as `json` under the name `read`. They
+  use the shared one, their calls renamed to `json`, and their own copies go. (Confirmed by the owner.)
+- **HELP-4** Each test file that includes `tests/common` marks it
+  `#[expect(dead_code, reason = "…")]`, since each uses only part of it, and the reason says what the file leaves
+  unused. The six files of HELP-2 and HELP-3 get a reason that is true and complete with the new helpers. The
+  other 27 stay untouched: their reasons remain true, though they do not name the new helpers. (The session's
+  call.)
+
+### The functions in `main.rs`
+
+- **MAIN-1** `release_version` moves to `src/package/index.rs`, public, with the body it has today.
+  It does not go to `src/package/version.rs`, its home by name, because it needs `Previous` and `FORMAT_VERSION`
+  from `index.rs`, which already uses `version.rs`, and the two would then depend on each other. (The move was
+  confirmed by the owner; the place is the session's call.)
+- **MAIN-2** `only_folder` moves to `src/sources/archive.rs`, public, with the body it has today, beside
+  `unpack_zip`, whose output it reads. (The same.)
+- **MAIN-3** `src/main.rs` calls both from there and keeps no copy. Each gains the `# Errors` section the
+  library's other public functions have.
+- **MAIN-4** Each has unit tests in its module's own `tests.rs`: `src/sources/archive/tests.rs`, which exists, and
+  `src/package/index/tests.rs`, which is new. They cover:
+  - `only_folder`: gives the one folder; fails, with the message it gives today, for an empty folder, for two
+    folders, and for a single file. Nothing tests these failures today.
+  - `release_version`: accepts the first version, `<format version>.0.0`, with no release before; with one
+    before, accepts the next PATCH when the pins are the same and the next MINOR when they differ; and fails
+    when the release before has a version that does not read. The version rules themselves are already tested in
+    `tests/version.rs` and are not tested again here.
+
+### Checks
+
+- **GATE-1** The six gates in `CONTRIBUTING.md` pass, and no test that exists today is removed.
+- **GATE-2** `review/viewer.ts` has no test of its own, so the page is also checked by hand: `npm run viewer`
+  bundles it, and a review page built with that bundle, opened in a browser, draws a part, its connection points
+  and its grid, and a joint at its stops, with no error in the browser's console. (The session's call.)
+
+## Alternatives considered
+
+- **Renaming `x`, `y` and `z`** to longer names. It follows the rule with no exception to write down, but the
+  arithmetic in `solid` and `outerCubes` gets harder to read. Rejected by the owner.
+- **Adding eslint** so that its `id-length` setting holds the exception. A new tool and a new gate for one
+  exception in one file.
+- **Moving all of `main.rs`'s logic into the library.** It is what the rule would want in full, but it is a far
+  larger change than the finding asks for, with more to review and no change in behavior to show for it.
+- **Rewording the `dead_code` reason in all 33 files** to one that never goes stale, such as "each test file uses
+  only some of the shared helpers". It would touch 27 files this work otherwise leaves alone, to replace reasons
+  that are still true.
+- **One shared `cuboid` for all five test files.** It would need options for the open faces and the order of the
+  faces, so it would be harder to read than the copies it replaces.
+
+## Risks
+
+- **The review page breaks without a gate noticing.** `npm run viewer:types` catches a name that is not imported
+  or is imported only as a type but used as a value; GATE-2 covers the rest.
+- **A moved function changes behavior.** Both move with their bodies unchanged, and the command-line tests in
+  `tests/build.rs` and `tests/package.rs` still run them through the program.
+- **A conflict with other work.** The open work item 2026-12-18-release-index-says-dirty changes the build
+  workflow and `tests/workflows.rs`, and this work touches neither, so the two can merge in either order.
+
+## Left to the builder
+
+- The wording of the comments, the `dead_code` reasons and the sentence in `CONTRIBUTING.md`.
+- The order of the changes and how they are split into commits.
+- How the review page for GATE-2 is built, from the real sources or from a small set such as the tests use, as
+  long as it holds a part with a grid and a joint.
