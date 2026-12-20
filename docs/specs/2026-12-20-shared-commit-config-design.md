@@ -63,7 +63,8 @@ rules." So this work replaces where the rules come from, and leaves the rest of 
 
 - **MSG-1** `package.json` gains `@dabay6/commit-config`, `@commitlint/cli` and `husky` as development
   dependencies, each pinned to one exact version, with `package-lock.json` updated. husky is the tool
-  that installs git hooks from files in the repository. The package is at 1.2.0 or later.
+  that installs git hooks from files in the repository. The package is at 1.2.0 or later. The file's
+  `description`, which lists what its tools are for, gains the commit message check.
 - **MSG-2** `commitlint.config.mjs` at the root extends `@dabay6/commit-config` and sets no rule of its
   own.
 - **MSG-3** A git `commit-msg` hook, `.husky/commit-msg`, checks each message as it is written and
@@ -79,6 +80,11 @@ rules." So this work replaces where the rules come from, and leaves the rest of 
   runner as the `gates` job. It is a job in `ci.yml` and not a new workflow file, since those tests
   list the workflow files by name. (The session's call, after reviewers found that the README's job
   copied as it is would fail those tests.)
+
+- **MSG-5** `.github/dependabot.yml` ignores major updates of `@commitlint/cli` and `cspell`, beside the
+  entry that already does so for `@types/node`, with a comment saying why: the package supports
+  commitlint 21, and checks messages with cspell 10. Either moves to a new major with the package.
+  (The session's call.)
 
 ### Spelling
 
@@ -117,8 +123,8 @@ rules." So this work replaces where the rules come from, and leaves the rest of 
   - that the hook exists only where `npm ci` has run, so it is run once in every clone and every
     worktree before the first commit. Without it git finds no hook and accepts any message, and the
     mistake shows only in CI;
-  - how to fix a refused message: amend the last commit, or reword an older one with
-    `git rebase -i` and push with `--force-with-lease`.
+  - where to read how to fix a refused message: the README's section on it, linked, which each refusal
+    also links to.
 - **DOC-2** "What you need" says Node is needed to commit as well, and that `npm ci` installs the
   hook.
 - **DOC-3** The "Spelling" section says the British list comes from the package, says when a word goes
@@ -171,10 +177,9 @@ rules." So this work replaces where the rules come from, and leaves the rest of 
   The version is pinned, and Dependabot proposes each update in a pull request, where the spelling
   check shows any new findings before it merges. New refusals in commit messages show only on the next
   commit.
-- **Dependabot proposes a major version the package does not support,** commitlint 22 or cspell 11.
-  With commitlint 22, `npm ci` fails on the package's stated range and so does CI. With cspell 11 a word
-  could pass in files and fail in messages. Either pull request waits until the package supports that
-  version. `.github/dependabot.yml` does not change.
+- **commitlint or cspell moves to a major version the package does not support.** With commitlint 22
+  `npm ci` fails, and with cspell 11 a word could pass in files and fail in messages while CI stays
+  green. Dependabot does not propose either (MSG-5).
 - **The rules differ between repositories for a while,** since each pins its own version. They match
   again once each merges its Dependabot update.
 - **An automated commit is refused.** The package does not check Dependabot's commits. The "Update
