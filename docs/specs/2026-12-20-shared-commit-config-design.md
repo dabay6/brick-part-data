@@ -44,7 +44,7 @@ rules." So this work replaces where the rules come from, and leaves the rest of 
   text, with cspell's comment for that, to quote word lists and the descriptions of LDraw, the open
   library of brick shapes the part data is made from. In two of them the part is longer than meant,
   because a sentence naming the comment has the same effect as the comment. All five stay as they are:
-  checked in full, those two show no British spelling, only LDraw's names.
+  outside the quotes, the text of those two holds no British spelling, only some of LDraw's names.
 
 **Non-goals** (the session's call, shown to the owner, except where marked):
 
@@ -85,9 +85,9 @@ rules." So this work replaces where the rules come from, and leaves the rest of 
 
   | The clone or worktree | What happens |
   |---|---|
-  | `npm ci` has run | the message is checked |
-  | `npm ci` has run, but Node or commitlint has since gone missing | the hook refuses the commit and says what to install; it never runs `npx`, which could fetch a package |
-  | `npm ci` has never run | git finds no hook, and accepts any message without a word |
+  | `npm ci` has run since this change reached it | the message is checked |
+  | it has, but Node or commitlint has since gone missing | the hook refuses the commit and says what to install; it never runs `npx`, which could fetch a package |
+  | it has not | git finds no hook, and accepts any message without a word |
 
   The README says that in a fresh clone the hook refuses every commit. Tried in a new worktree, it does
   not: husky writes the folder git looks in, `.husky/_`, only when `npm ci` runs, and git ignores that
@@ -146,8 +146,8 @@ rules." So this work replaces where the rules come from, and leaves the rest of 
     copy of them;
   - that the hook checks each message as it is written, and CI checks every commit of a pull request,
     its spelling included; a real name cspell does not know goes in the word list, as for files;
-  - that the hook exists only where `npm ci` has run, so it is run once in every clone and every
-    worktree before the first commit. Without it git finds no hook and accepts any message, and the
+  - that the hook exists only where `npm ci` has run since this change, so it is run in every clone and
+    every worktree before the first commit, and again whenever `package-lock.json` changes. Without it git finds no hook and accepts any message, and the
     mistake shows only in CI;
   - where to read how to fix a refused message: the README's section on it, linked, which each refusal
     also links to.
@@ -156,8 +156,9 @@ rules." So this work replaces where the rules come from, and leaves the rest of 
 - **DOC-3** The "Spelling" section says the British list comes from the package, says when a word goes
   in the word list and when in `ignoreWords` (SPELL-7), says an update of the package can refuse text
   that passed before, and no longer says that one file is skipped. It gives the rule for approved specs
-  in its place: when the check comes to refuse a word in one, the spelling alone is corrected, in an
-  ordinary commit, and no other text changes. (The session's call, following the owner's decision in
+  in its place: when the check comes to refuse a word in one whose work is merged, as that of the three
+  in SPELL-4 is, the spelling alone is corrected, in an ordinary commit, and no other text changes. A
+  spec whose work is still open gets the owner's correction instead, which yakshaver asks for. (The session's call, following the owner's decision in
   SPELL-4. The work-items rule that an approved spec is never rewritten still holds for what it says.)
 
 ### Checks
@@ -170,13 +171,14 @@ rules." So this work replaces where the rules come from, and leaves the rest of 
   sits at the root, where the import and the skipped paths resolve as they do for `cspell.json`.
 - **CHK-3** `cargo test` checks that `cspell.json` imports the package's settings and has no
   `flagWords`, that every development dependency in `package.json` is pinned to one exact version (today
-  only cspell's pin is checked), and that `ci.yml` has a job running `dabay6-commit-check`. These go
+  only cspell's pin is checked), that `commitlint.config.mjs` extends the package, that `package.json` has the `prepare` script and
+  `.husky/commit-msg` runs commitlint, and that `ci.yml` has a job running `dabay6-commit-check`. These go
   beside the like tests in `tests/settings.rs` and `tests/workflows.rs`. (The session's call.)
 - **CHK-4** The live check, what a person does to see the change working. In a checkout where `npm ci`
-  has run, a commit with the message
-  `Bad Message` is refused, naming the rules it broke, and one with a good message is made. On this
-  work's own pull request, the "Commit messages" job runs and passes, so every commit on its branch
-  follows the rules, the ones made before the hook existed included.
+  has run, a commit with the message `Bad Message` is refused, naming the rules it broke; one whose
+  subject holds a British spelling is refused, naming the American one; and one with a good message is
+  made. On this work's own pull request, the "Commit messages" job runs and passes, so every commit on
+  its branch follows the rules, the ones made before the hook existed included.
 
 ## Alternatives considered
 
@@ -207,7 +209,9 @@ rules." So this work replaces where the rules come from, and leaves the rest of 
   commit.
 - **commitlint or cspell moves to a major version the package does not support.** With commitlint 22
   `npm ci` fails, and with cspell 11 a word could pass in files and fail in messages while CI stays
-  green. Dependabot does not propose either (MSG-5).
+  green. Dependabot does not propose either (MSG-5). A smaller cspell update can cause the same
+  disagreement over a word or two, since the package pins its own cspell. That is accepted: the word is
+  respelled or added to the word list.
 - **The rules differ between repositories for a while,** since each pins its own version. They match
   again once each merges its Dependabot update.
 - **An automated commit is refused.** The package does not check Dependabot's commits. The "Update
