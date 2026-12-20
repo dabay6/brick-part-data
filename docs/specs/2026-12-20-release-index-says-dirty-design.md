@@ -52,10 +52,12 @@ affected, but the flag says the opposite of the truth on every release, so it is
 
 ### The workflow
 
-- **CLN-1** In the `build` job of `build.yml`, the steps that set up Node, bundle the review page's viewer and
-  compile the converter run before the two steps that download releases ("Fetch the sources" and "Fetch the
-  release before"). The step that checks the version stays before all of them, so a refused version still stops
-  the run at once. What each of these steps does is unchanged.
+- **CLN-1** In the `build` job of `build.yml`, the step that compiles the converter ("Build the converter") moves
+  up to come right after the step that checks the version, with only the check of CLN-2 between them. It then
+  runs before both steps that download releases ("Fetch the sources" and "Fetch the release before") and before
+  the review page's viewer is bundled, which the converter reads only when it builds a release, not when it is
+  compiled. A refused version still stops the run at once. The other steps keep their order, and what each step
+  does is unchanged. (Compiling before the viewer too is the session's call.)
 - **CLN-2** A step of its own, directly before the one that compiles the converter, checks that the checkout is
   clean. It lets the job go on only when `git status --porcelain`, the command `build.rs` runs, succeeds and
   prints nothing. When it prints anything, or when git itself fails, the job stops there, so no release is made.
@@ -100,9 +102,10 @@ The workflow runs only from the default branch, and a run that passes makes a re
 workflow cannot be tried on GitHub before it is merged.
 
 - **Before the merge:** the tests of CLN-4 and CLN-5 pass. In a fresh clone of the branch, in a scratch folder,
-  the commands of the viewer, clean check and compile steps are run in the workflow's order. The check passes,
-  and the compiled converter holds `dirty: false`, read from the index of a build it makes. Then, with a stray
-  file added, the check stops and names it.
+  the commands of the clean check and compile steps are run in the workflow's order, and the check passes. The
+  test `records_whether_the_working_tree_has_uncommitted_changes` in `tests/index.rs`, which compares the flag
+  compiled into the program with `git status --porcelain`, then passes there too, which in a clean clone it can
+  do only if the flag is `false`. Last, with a stray file added, the check stops and names it.
 - **After the merge:** the next real release is the full proof. Before publishing its draft, the owner checks
   that `unzip -p part-data-<version>.zip '*/index.json' | jq .build.dirty` prints `false`. Validating this work
   does not wait for that release, which has no date; the pull request's description carries this step as a
@@ -116,6 +119,8 @@ workflow cannot be tried on GitHub before it is merged.
   the next folder a workflow edit adds brings the fault back, and nothing would say so.
 - **Download outside the checkout.** Rejected: it changes the paths in three steps where changing the order
   changes none, and it needs the same check to keep the fault from coming back.
+- **Check `build.dirty` in the finished `index.json` instead.** It tests the goal directly, whatever the order of
+  the steps. Rejected: it fails only after the whole build has run, and cannot name the files at fault.
 - **Go on with an unclean checkout and record `dirty: true`.** Rejected by the owner: a published release can't
   be put right, and this fault went out four times because nothing stopped it.
 - **Leave the published releases without a word.** Rejected by the owner: nothing else would tell their readers.
@@ -124,10 +129,6 @@ workflow cannot be tried on GitHub before it is merged.
 
 - **A harmless stray file blocks a release.** Accepted: the message names the file and says what to change, and
   no release is half made, since the draft is made by a later job.
-- **The viewer step leaves something in the checkout.** `npm ci` writes `node_modules/` and, through husky,
-  `.husky/_/`, and the viewer goes to `target/`. Git ignores all three (husky writes a `.gitignore` of its own
-  in its folder). The scratch clone run shows it before the merge; if a later tool writes elsewhere, the check
-  stops the release.
 - **A missing or failed download is found later,** only after the converter has compiled. Accepted: it costs a
   few minutes of a run started by hand.
 - **GitHub refuses the edit of a locked release's notes.** Its documentation says that the title and notes of an
