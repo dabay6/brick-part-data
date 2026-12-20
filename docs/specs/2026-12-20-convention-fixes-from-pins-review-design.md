@@ -23,7 +23,7 @@ said in words below. None is a bug. All five still apply:
 3. `tests/build.rs` and `tests/package.rs` hold identical copies of the helpers `cuboid` and `json`. The rule
    wants a helper that several test files share to be written once, in `tests/common/mod.rs`.
 4. `tests/results.rs` and `tests/run_report.rs` hold identical copies of the helper `overlap`. Same rule.
-5. `src/main.rs` holds logic that a library module could own and unit-test: `release_version` and
+5. `src/main.rs` holds logic that a library module could own and test directly: `release_version` and
    `only_folder`, and the result printing in `overlap_check` and `references_check`. The rule wants `main.rs`
    thin.
 
@@ -42,8 +42,15 @@ Left as they are, the next review of these files raises them again, and the copi
   owner.)
 - The rest of `src/main.rs`, which stays over 1,000 lines. Slimming it would be its own work item. (Confirmed by the
   owner.)
-- The `cuboid` helpers in `tests/grids.rs`, `tests/fill.rs` and `tests/references.rs`. They only share the name:
-  the first two take another argument, and the third lists the box's faces in another order. (Confirmed by the owner.)
+- The `cuboid` helpers in `tests/grids.rs`, `tests/fill.rs` and `tests/references.rs`. (Confirmed by the owner.)
+  None is a copy of the shared one: the one in `grids.rs` makes the same box but can leave its top open, an option
+  no other caller needs; the one in `fill.rs` gives triangles, not LDraw text; and the one in `references.rs`
+  lists the faces in another order.
+- The other helpers that two or three test files hold as copies, which the review did not name: `command`,
+  `succeeds` and `joints` (`tests/balls.rs`, `tests/joints.rs`, and `command` in `tests/package.rs` too), `pins`
+  (`tests/credits.rs`, `tests/index.rs`), `run` (`tests/cli.rs`, `tests/shapes.rs`), `part`
+  (`tests/connections.rs`, `tests/grids.rs`) and `placed` (`tests/lookup.rs`, `tests/names.rs`). (The session's
+  call.)
 - Test code that reads a JSON file in place, without a helper of its own, as `tests/index.rs` and `pins` in
   `tests/run_report.rs` do. (The session's call.)
 
@@ -62,8 +69,8 @@ Left as they are, the next review of these files raises them again, and the copi
 - **VIEW-2** `x`, `y` and `z` stay as names in `review/files.ts`. (Owner's decision: they are the axes the code
   and its comments speak of, and longer names make the arithmetic harder to read.)
 - **VIEW-3** The section "The review page's viewer" in `CONTRIBUTING.md` gains the rule and its exception
-  together: in the TypeScript in `review/`, a one-letter name is only `_`, `i`, `j` or `k`, or `x`, `y` or `z`
-  for a coordinate along that axis. A one-line comment in `review/files.ts`, above the first function that uses
+  together: in the TypeScript in `review/`, a variable or parameter with a one-letter name is called `_`, `i`,
+  `j` or `k`, or `x`, `y` or `z` for a coordinate along that axis. A one-line comment in `review/files.ts`, above the first function that uses
   them, says that `CONTRIBUTING.md` allows these names. (The session's call: the project has no eslint
   configuration to hold the exception, and someone reviewing only that file sees the comment.)
 
@@ -92,8 +99,9 @@ Left as they are, the next review of these files raises them again, and the copi
   `unpack_zip`, whose output it reads. (The same.)
 - **MAIN-3** `src/main.rs` calls both from there and keeps no copy. Each gains the `# Errors` section the
   library's other public functions have.
-- **MAIN-4** Each has unit tests in its module's own `tests.rs`: `src/sources/archive/tests.rs`, which exists, and
-  `src/package/index/tests.rs`, which is new. They cover:
+- **MAIN-4** Each gets tests of its own, beside those of its module's other public functions: `only_folder` in
+  `tests/archive.rs` and `release_version` in `tests/index.rs`. (Tests are confirmed by the owner, the place is
+  the session's call: in these modules, a `tests.rs` inside `src/` tests only what is private.) They cover:
   - `only_folder`: gives the one folder; fails, with the message it gives today, for an empty folder, for two
     folders, and for a single file. Nothing tests these failures today.
   - `release_version`: accepts the first version, `<format version>.0.0`, with no release before; with one
