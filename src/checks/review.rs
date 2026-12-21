@@ -4,7 +4,8 @@
 //! the color table, and the viewer, a bundle of three.js that the `npm run viewer` script makes from
 //! `review/viewer.ts`. A print that does not sit on its plain part has its own shape there, and no
 //! grid or connection points (CHK-13). It holds the sampled joints too, each with both its parts'
-//! shapes and where the second is at each stop (VER-4). Text from the sources reaches the page only inside its JSON,
+//! shapes and where the second is at each stop (VER-4), and what the build found that its rules for tubes
+//! do not cover (TUB-5). Text from the sources reaches the page only inside its JSON,
 //! with every character that could end the script escaped, and the viewer writes it into the page as
 //! text, never as HTML. The page also lists the files the draft release must hold (RUN-5), so the
 //! owner can check the draft against it before publishing.
@@ -25,6 +26,8 @@ use crate::checks::joints::Drawn;
 use crate::checks::prints;
 use crate::checks::report::REPORT_FILE;
 use crate::checks::sample::Sampled;
+use crate::connections::convert::LIST_FILE;
+use crate::connections::tubes::Finds;
 use crate::package::archive::SUMS_FILE;
 use crate::package::colors::COLORS_FILE;
 use crate::package::index::INDEX_FILE;
@@ -42,6 +45,14 @@ struct Data<'a> {
     colors: Value,
     parts: Vec<Part<'a>>,
     joints: Vec<Joint<'a>>,
+    /// What the build found that its rules for tubes do not cover (TUB-5).
+    tube_finds: Finds,
+}
+
+/// The connections list as the page reads it.
+#[derive(Deserialize)]
+struct ListView {
+    tube_finds: Finds,
 }
 
 /// A sampled joint, as the page holds it.
@@ -130,7 +141,8 @@ impl From<prints::Outlier> for PartView {
 ///
 /// Fails when `SHA256SUMS` in `out` cannot be read or holds a line that is not a checksum and a name,
 /// a sampled part is in neither the index nor the report on the prints, a joint's part has no shape, a file of the build cannot be
-/// read, the viewer's script could end its script element, or the page cannot be written.
+/// read, the connections list cannot, the viewer's script could end its script element, or the page cannot
+/// be written.
 pub fn write(
     build: &Path,
     version: &str,
@@ -200,12 +212,15 @@ pub fn write(
         .get_mut("colors")
         .map(Value::take)
         .with_context(|| format!("{COLORS_FILE} holds no colors"))?;
+    let list: ListView = serde_json::from_str(&read_text(&build.join(LIST_FILE))?)
+        .with_context(|| format!("reading {}", build.join(LIST_FILE).display()))?;
     let data = Data {
         version,
         assets,
         colors,
         parts,
         joints,
+        tube_finds: list.tube_finds,
     };
     let page = page(&serde_json::to_string(&data)?, viewer)?;
     let path = out.join(REVIEW_FILE);

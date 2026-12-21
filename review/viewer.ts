@@ -1,8 +1,10 @@
 /**
  * The review page's viewer (CHK-9): lists the sampled parts, each under its LDraw category (PGE-3), and
- * draws the chosen one with three.js, its shape from its GLB, its connection points as markers, and, when
- * asked, its solid grid. It lists the sampled joints after them, and draws the chosen one turned to each
- * of its stops (VER-4). Every text from the sources goes into the page as text, never as HTML.
+ * draws the chosen one with three.js, its shape from its GLB, its connection points as markers, a tube
+ * point's in a color of its own (PGE-1), and, when asked, its solid grid. It lists the sampled joints after
+ * them, and draws the chosen one turned to each of its stops (VER-4). Above the list it says what the build
+ * found that its rules for tubes do not cover (TUB-5). Every text from the sources goes into the page as
+ * text, never as HTML.
  * `npm run viewer` bundles this file and three.js into the one script the `build` command puts in the page.
  */
 
@@ -36,8 +38,6 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 
-import { outerCubes, readGrid, unpack } from "./files.ts";
-import { byCategory } from "./list.ts";
 import type { Data } from "./types/data.type.ts";
 import type { DrawnColor } from "./types/drawn-color.type.ts";
 import type { GridCubes } from "./types/grid-cubes.type.ts";
@@ -45,6 +45,11 @@ import type { Joint } from "./types/joint.type.ts";
 import type { Part } from "./types/part.type.ts";
 import type { Point } from "./types/point.type.ts";
 import type { Pose } from "./types/pose.type.ts";
+
+import { outerCubes, readGrid, unpack } from "./files.ts";
+import { findLines } from "./finds.ts";
+import { byCategory } from "./list.ts";
+import { pointColor, pointsNote } from "./points.ts";
 
 /** LDraw's main color, which a part takes from where it is used. */
 const MAIN = 16;
@@ -56,10 +61,6 @@ const MAIN_SHOWN = 71;
 const SEE_THROUGH = 0.2;
 /** The most cubes of a grid drawn at once. */
 const MOST_CUBES = 300_000;
-/** The color of a connection point by its gender. */
-const GENDERS: Record<string, number> = { M: 0xd01012, F: 0x1060d0 };
-/** The color of a connection point with no gender. */
-const NO_GENDER = 0x10a040;
 /** How long a connection point's axis is drawn, in LDU. */
 const AXIS_LENGTH = 8;
 /** The color a joint's second half is drawn in where it has the main color, to tell it from the first. */
@@ -201,7 +202,7 @@ function seeThrough(shape: Object3D, through: boolean): void {
 
 /**
  * Markers for a part's connection points: a ball at each, and a line along its axis, the y axis of its
- * orientation as LDCad gives it, colored by its gender.
+ * orientation as LDCad gives it, colored by its gender, or as a tube point.
  *
  * @param points - The points.
  * @returns The markers.
@@ -210,7 +211,7 @@ function markers(points: Point[]): Group {
   const group = new Group();
   const ball = new SphereGeometry(1.5, 12, 8);
   for (const point of points) {
-    const color = GENDERS[point.values.gender ?? ""] ?? NO_GENDER;
+    const color = pointColor(point);
     const at = new Vector3(...point.position);
     const marker = new Mesh(ball, new MeshBasicMaterial({ color, depthTest: false }));
     marker.position.copy(at);
@@ -339,7 +340,7 @@ async function show(part: Part): Promise<void> {
     ...Object.entries(part.missing).map(([output, reason]) => text("p", `No ${output}: ${reason}.`)),
   );
   if (part.points) {
-    header.append(text("p", `${part.points.length} connection points.`));
+    header.append(text("p", pointsNote(part.points)));
     shown.add(markers(part.points));
   }
   if (part.grid) {
@@ -455,8 +456,30 @@ function assetList(): HTMLElement {
 }
 
 /**
- * Lists the files the draft release must hold, then the parts under a heading for each category and the
- * joints under one of their own, each a button that shows it, and shows the first.
+ * What the build found that its rules for tubes do not cover, for the owner to decide on before publishing
+ * the draft (TUB-5).
+ *
+ * @returns The finds, after a line saying what they are, or nothing when the build found none.
+ */
+function findsList(): HTMLElement[] {
+  const lines = findLines(data.tube_finds);
+  if (lines.length === 0) {
+    return [];
+  }
+  const section = document.createElement("section");
+  const items = document.createElement("ul");
+  items.append(...lines.map((line) => text("li", line)));
+  section.append(
+    text("p", "The build found what its rules for tubes do not cover. Decide on each before publishing:"),
+    items,
+  );
+  return [section];
+}
+
+/**
+ * Lists the files the draft release must hold and what the build found of tubes, then the parts under a
+ * heading for each category and the joints under one of their own, each a button that shows it, and shows
+ * the first.
  */
 function list(): void {
   document.title = `Part data ${data.version}: review of ${data.parts.length} parts and ${data.joints.length} joints`;
@@ -496,7 +519,7 @@ function list(): void {
   for (const joint of data.joints) {
     add(joint.parts.join(" with "), [joint.about, joint.why], () => showJoint(joint));
   }
-  nav.replaceChildren(text("h2", document.title), assetList(), ...entries);
+  nav.replaceChildren(text("h2", document.title), assetList(), ...findsList(), ...entries);
   buttons[0]?.click();
 }
 
