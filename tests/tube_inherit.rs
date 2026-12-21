@@ -182,19 +182,23 @@ fn a_tube_a_reference_takes_out_of_shape_is_dropped_and_counted_for_every_part_t
         for threads in [1, 8] {
             let pool = rayon::ThreadPoolBuilder::new().num_threads(threads).build().unwrap();
             let inheritance = Inheritance::new(&library, &shadow);
-            let (assembly, wide, again) = pool.install(|| {
+            // Every thread of the pool gathers both files at once, from a cache that holds neither yet.
+            let gathers = pool.broadcast(|_| {
                 (
                     inheritance.gathered("assembly.dat").unwrap(),
                     inheritance.gathered("wide.dat").unwrap(),
-                    inheritance.gathered("assembly.dat").unwrap(),
                 )
             });
-            assert_eq!(wide.dropped, 1, "{name}");
-            assert_eq!(wide.points.len(), 1, "{name}: the tube beside it is kept");
-            assert_eq!(wide.points[0].position, [40.0, 8.0, 0.0], "{name}");
-            assert_eq!(assembly.dropped, 2, "{name}: once for each time the file is reached");
-            assert_eq!(assembly.points.len(), 2, "{name}");
-            assert_eq!(again, assembly, "{name}: the same however often it is gathered");
+            assert_eq!(gathers.len(), threads, "{name}");
+            for (assembly, wide) in &gathers {
+                assert_eq!(wide.dropped, 1, "{name}");
+                assert_eq!(wide.points.len(), 1, "{name}: the tube beside it is kept");
+                assert_eq!(wide.points[0].position, [40.0, 8.0, 0.0], "{name}");
+                assert_eq!(assembly.dropped, 2, "{name}: once for each time the file is reached");
+                assert_eq!(assembly.points.len(), 2, "{name}");
+            }
+            let again = inheritance.gathered("assembly.dat").unwrap();
+            assert_eq!(again, gathers[0].0, "{name}: the same however often it is gathered");
         }
     }
 }
