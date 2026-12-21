@@ -25,3 +25,15 @@ test("says each find in a line of its own, by kind", () => {
     "3005: reaches 8/stud4, a tube file drawn coarser or finer, which gives no tube point.",
   ]);
 });
+
+test("lists the parts that reach a coarser copy by name as text, as the build does", () => {
+  const lines = findLines({
+    new_files: [],
+    with_shadow_points: [],
+    coarse: { "30565": ["8/stud4"], "3062b": ["8/stud4"], "3070": ["8/stud4"], u9132: ["8/stud4"] },
+  });
+  assert.deepEqual(
+    lines.map((line) => line.slice(0, line.indexOf(":"))),
+    ["30565", "3062b", "3070", "u9132"],
+  );
+});
