@@ -5,8 +5,10 @@
 //! suspect grid (OUT-5a), a connection point off the part (CHK-4) and connection points out of step
 //! with their shape (CHK-4a), and of the prints that do not sit on their plain part (CHK-13); and up
 //! to 10 each, at random, of the obsolete parts, the helper files a rename leads to and the printed
-//! parts with no plain part (CHK-15). The release version seeds every random pick, so a build picks
-//! the same parts again.
+//! parts with no plain part (CHK-15); and, at random, up to 20 of the parts with a tube point whose
+//! connection points are new or changed since the release before, and up to 10 of those whose file holds
+//! only tube points (PGE-2). The release version seeds every random pick, so a build picks the same parts
+//! again.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -16,6 +18,7 @@ use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 
 use crate::checks::report::RunReport;
+use crate::connections::convert::LIST_FILE as CONNECTIONS_FILE;
 use crate::package::changes::CHANGES_FILE;
 use crate::package::index::INDEX_FILE;
 use crate::shapes::convert::LIST_FILE;
@@ -30,6 +33,11 @@ pub const CHANGED: usize = 40;
 pub const LISTED: usize = 20;
 /// How many of the parts each of KND-1's items converts are picked, at most.
 pub const CONVERTED: usize = 10;
+/// How many of the parts with a tube point whose connection points are new or changed are picked, at most
+/// (PGE-2).
+pub const TUBES: usize = 20;
+/// How many of the parts with only tube points, new or changed, are picked, at most (PGE-2).
+pub const ONLY_TUBES: usize = 10;
 
 pub mod why {
     //! Why a part is in the sample: one of these, or several.
@@ -60,6 +68,11 @@ pub mod why {
     pub const RENAME_TARGET: &str = "a helper file a rename leads to";
     /// The part is printed, with no plain part (KND-1 item 3).
     pub const PRINTED_ONLY: &str = "a printed part with no plain part";
+    /// The part has a tube point, and its connection points are new or changed since the release before
+    /// (PGE-2).
+    pub const TUBES: &str = "it has tube points, and its connection points are new or changed";
+    /// The part's file holds only tube points, and is new or changed since the release before (PGE-2).
+    pub const ONLY_TUBES: &str = "its only connection points are tube points, new or changed";
 }
 
 /// The parts the sample is picked from.
@@ -87,6 +100,10 @@ pub struct Candidates {
     pub prints: Vec<String>,
     /// The parts with a shape that each of KND-1's items converts.
     pub converted: BTreeMap<Item, Vec<String>>,
+    /// The parts with a tube point whose connection points are new or changed since the release before.
+    pub tubes: Vec<String>,
+    /// Those of them whose file holds only tube points.
+    pub only_tubes: Vec<String>,
 }
 
 /// A part in the sample, with every reason it is there.
@@ -134,18 +151,38 @@ struct ChangedView {
     outputs: Vec<String>,
 }
 
+/// The connections list as the sample reads it: each part, and how many tube points its file holds.
+#[derive(Deserialize)]
+struct ConnectionsView {
+    parts: Vec<TubesView>,
+}
+
+#[derive(Deserialize)]
+struct TubesView {
+    name: String,
+    tubes: Option<TubePointsView>,
+}
+
+#[derive(Deserialize)]
+struct TubePointsView {
+    points: usize,
+}
+
 impl Candidates {
     /// The candidates of the build in `build`, whose run report is `report`: the parts with a shape
     /// from its index, the changed shapes from its change list, the parts KND-1 converts from its
-    /// shapes list, and the rest from the run report.
+    /// shapes list, the parts with a tube point from its connections list, and the rest from the run
+    /// report.
     ///
     /// # Errors
     ///
-    /// Fails when the index, the change list or the shapes list is missing or does not read.
+    /// Fails when the index, the change list, the shapes list or the connections list is missing or does
+    /// not read.
     pub fn gather(build: &Path, report: &RunReport) -> Result<Self> {
         let index: IndexView = read(&build.join(INDEX_FILE))?;
         let changes: ChangesView = read(&build.join(CHANGES_FILE))?;
         let shapes: ShapesView = read(&build.join(LIST_FILE))?;
+        let connections: ConnectionsView = read(&build.join(CONNECTIONS_FILE))?;
         let mut converted: BTreeMap<Item, Vec<String>> = BTreeMap::new();
         for part in shapes.parts.into_iter().filter(|part| part.shape.is_some()) {
             if let Some(item) = part.converted_by {
@@ -167,11 +204,25 @@ impl Candidates {
             .map(|changed| changed.name.as_str())
             .chain(changes.added.iter().map(String::as_str))
             .collect();
+        let is_new = |part: &str| changes.previous.is_none() || new_points.contains(part);
         let by_hand = report
             .by_hand
             .given
             .iter()
-            .filter(|part| changes.previous.is_none() || new_points.contains(part.as_str()))
+            .filter(|part| is_new(part))
+            .cloned()
+            .collect();
+        let tubes = connections
+            .parts
+            .into_iter()
+            .filter(|part| part.tubes.as_ref().is_some_and(|tubes| tubes.points > 0) && is_new(&part.name))
+            .map(|part| part.name)
+            .collect();
+        let only_tubes = report
+            .tubes
+            .only_tubes
+            .iter()
+            .filter(|part| is_new(part))
             .cloned()
             .collect();
         Ok(Self {
@@ -201,6 +252,8 @@ impl Candidates {
                 .map(|outlier| outlier.print.clone())
                 .collect(),
             converted,
+            tubes,
+            only_tubes,
         })
     }
 }
@@ -210,7 +263,7 @@ impl Candidates {
 #[must_use]
 pub fn pick(version: &str, candidates: &Candidates) -> Vec<Sampled> {
     let converted = |item| candidates.converted.get(&item).map_or(&[][..], Vec::as_slice);
-    let groups: [(&str, &[String], Option<usize>); 13] = [
+    let groups: [(&str, &[String], Option<usize>); 15] = [
         (why::REFERENCE, &candidates.references, None),
         (why::RANDOM, &candidates.shapes, Some(RANDOM)),
         (why::CHANGED, &candidates.changed, Some(CHANGED)),
@@ -224,6 +277,8 @@ pub fn pick(version: &str, candidates: &Candidates) -> Vec<Sampled> {
         (why::OBSOLETE, converted(Item::Obsolete), Some(CONVERTED)),
         (why::RENAME_TARGET, converted(Item::RenameTarget), Some(CONVERTED)),
         (why::PRINTED_ONLY, converted(Item::PrintedOnly), Some(CONVERTED)),
+        (why::TUBES, &candidates.tubes, Some(TUBES)),
+        (why::ONLY_TUBES, &candidates.only_tubes, Some(ONLY_TUBES)),
     ];
     let mut sample: BTreeMap<&str, Vec<String>> = BTreeMap::new();
     for (reason, names, most) in groups {

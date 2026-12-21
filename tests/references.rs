@@ -1,6 +1,6 @@
-//! CHK-2, CHK-2a, CHK-5 and CHK-6: the references command compares a build with its references and
-//! fails only on a part that differs from a reference that is not stale, or on a wrong placement; it
-//! remakes a reference from what the converter makes of the part now.
+//! CHK-2, CHK-2a, CHK-5, CHK-6 and TCK-2: the references command compares a build with its references
+//! and fails only on a part that differs from a reference that is not stale, or on a wrong placement; it
+//! remakes a reference from what the converter makes of the part now, tube points included.
 
 use std::fs;
 use std::path::Path;
@@ -176,6 +176,79 @@ fn a_changed_source_makes_the_reference_stale_and_does_not_fail_the_build() {
         "{stderr}"
     );
     assert!(String::from_utf8_lossy(&output.stdout).contains("; 1 stale;"));
+}
+
+/// Sources whose brick draws one tube twice, the second time turned about its own line; a build; and
+/// references remade from it.
+fn ready_with_a_tube(dir: &Path) {
+    sources(dir);
+    let brick = dir.join("ldraw/parts/3003.dat");
+    let tubes = "1 16 0 4 0 1 0 0 0 -5 0 0 0 1 stud4.dat\n1 16 0 4 0 0 0 1 0 -5 0 -1 0 0 stud4.dat\n";
+    fs::write(&brick, fs::read_to_string(&brick).unwrap() + tubes).unwrap();
+    write_files(dir, &[("ldraw/p/stud4.dat", "0 Stud Tube Open\n")]);
+    build(dir);
+    let output = run(dir, &["references", "remake", "--part", "3003"]);
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+}
+
+#[test]
+fn remakes_a_parts_points_as_a_build_writes_them_with_its_tube_points() {
+    let dir = tempfile::tempdir().unwrap();
+    ready_with_a_tube(dir.path());
+    let reference = json(&dir.path().join("references/points/3003.json"));
+    assert_eq!(reference.get("types"), None, "it covers every type of point");
+    assert_eq!(reference["ldraw"].as_object().unwrap().len(), 3);
+    let written = json(&dir.path().join("out/connections/3003.json"));
+    assert_eq!(reference["points"], written["points"]);
+    let points = reference["points"].as_array().unwrap();
+    let kinds: Vec<&str> = points.iter().map(|point| point["type"].as_str().unwrap()).collect();
+    assert_eq!(
+        kinds,
+        ["cyl", "cyl", "cyl", "cyl", "tube"],
+        "the tube drawn twice is one point"
+    );
+    assert_eq!(
+        points[4],
+        serde_json::json!({ "type": "tube", "position": [0.0, 24.0, 0.0],
+                            "orientation": [1.0, 0.0, 0.0, 0.0, 5.0, 0.0, 0.0, 0.0, 1.0], "values": {} })
+    );
+    let (output, report) = check(dir.path());
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(report["points"][0].get("problem"), None);
+}
+
+#[test]
+fn a_tube_point_changed_lost_or_added_fails_the_build() {
+    let dir = tempfile::tempdir().unwrap();
+    ready_with_a_tube(dir.path());
+    let path = dir.path().join("references/points/3003.json");
+    let reference = json(&path);
+    let tube = reference["points"][4].clone();
+    let with = |change: &dyn Fn(&mut Value)| {
+        let mut changed = reference.clone();
+        change(&mut changed);
+        fs::write(&path, changed.to_string()).unwrap();
+        let (output, report) = check(dir.path());
+        assert!(!output.status.success());
+        report["points"][0]["problem"].as_str().unwrap().to_owned()
+    };
+    // The reference has the tube as long as a plate's; it has none; it has one the build does not.
+    assert_eq!(
+        with(&|changed| changed["points"][4]["orientation"][4] = 1.0.into()),
+        "CHK-5: 1 reference points have no converted point, 1 converted points are not in the reference"
+    );
+    assert_eq!(
+        with(&|changed| drop(changed["points"].as_array_mut().unwrap().pop())),
+        "CHK-5: 0 reference points have no converted point, 1 converted points are not in the reference"
+    );
+    assert_eq!(
+        with(&|changed| {
+            let mut second = tube.clone();
+            second["position"][0] = 20.0.into();
+            changed["points"].as_array_mut().unwrap().push(second);
+        }),
+        "CHK-5: 1 reference points have no converted point, 0 converted points are not in the reference"
+    );
 }
 
 #[test]

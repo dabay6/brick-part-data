@@ -19,6 +19,7 @@ hexdigit
 idents
 invertnext
 jessiman
+jfil
 kapoulkine
 lckhng
 ldcad
@@ -42,6 +43,7 @@ rustc
 rustup
 serde
 signum
+stug
 subarray
 submodel
 submodels

@@ -8,7 +8,10 @@ What a build's outputs are checked against before a release, by `brick-part-data
   bricks, plates, tiles, slopes, curved parts, Technic parts and assemblies.
 - `points/` holds one file a part: the part's connection points, as the build's connection-point
   files hold them. A build's points for the part must match them (CHK-5). `types`, when present,
-  names the kinds of point the file covers; points of other kinds are not compared.
+  names the kinds of point the file covers; points of other kinds are not compared. A file that
+  names none covers every kind, tube points among them: a point of type `tube` stands at the mouth
+  of an open tube under the part, and brick-part-data works it out from the part's LDraw files,
+  since the Shadow Library leaves tubes out.
 - `placements.json` places pairs of these parts by hand, each as a position and a rotation in LDU,
   as an LDraw reference gives them (-y is up), and says whether their solid grids share a cube
   when placed so (CHK-6). The pairs are the two-scenario demo's: a 2x2 brick square on another,
@@ -36,7 +39,9 @@ brick-part-data references remake --ldraw <ldraw> --shadow <shadow library> --pa
 ```
 
 A remade reference says `made_by` the converter at its commit. The run report gives the share of
-shape references the Python converter still made.
+shape references the Python converter still made. A file remade in `points/` holds the part's
+points as a build writes them, less any placed by hand: the Shadow Library's points, then the tube
+points, each tube once. It names no `types`, so it covers every kind.
 
 The command remakes only the references a part already has. To add a part to a list, once the owner
 has looked at it, write `{}` as its file in `shapes/` or `points/`, then remake it.
@@ -47,4 +52,6 @@ The files in `shapes/` come from the LDraw Parts Library, https://library.ldraw.
 under the licenses of the LDraw files it was made from, CC BY 4.0 or CC BY 2.0, and names their
 authors under `credits`. The files in `points/` come from the LDCad Shadow Library,
 https://github.com/RolandMelkert/LDCadShadowLibrary, under CC BY-SA 4.0, placed by the LDraw files
-of the part. `placements.json` is this repository's, under its MIT license.
+of the part. A tube point in them is worked out from the LDraw library's files alone, and is offered
+under CC BY-SA 4.0 with the rest of its file. `placements.json` is this repository's, under its MIT
+license.

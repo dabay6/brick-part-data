@@ -1,6 +1,7 @@
-//! CHK-2, CHK-5 and CHK-6: the committed references hold what the checks need. At least 50 shape
+//! CHK-2, CHK-5, CHK-6 and TCK-2: the committed references hold what the checks need. At least 50 shape
 //! references, each with the checksums and credits of the files it was made from; the connection
-//! points the two-scenario demo's placements depend on; and the demo's placements.
+//! points the two-scenario demo's placements depend on; the tube points of four parts; and the demo's
+//! placements.
 
 use std::path::{Path, PathBuf};
 
@@ -116,6 +117,77 @@ fn the_pin_has_a_connection_at_each_end_along_one_axis() {
     let reversed: Vec<f64> = lengths.iter().rev().copied().collect();
     assert_eq!(lengths, reversed, "the sections are the same from either end");
     assert_eq!(lengths.iter().sum::<f64>(), 40.0, "20 LDU to each side of its center");
+}
+
+/// A reference's tube points, each as its position and its orientation, sorted.
+fn tubes(reference: &PointsReference) -> Vec<([f64; 3], [f64; 9])> {
+    let mut tubes: Vec<([f64; 3], [f64; 9])> = reference
+        .points
+        .iter()
+        .filter(|point| point.kind == "tube")
+        .map(|point| (point.position, point.orientation))
+        .collect();
+    tubes.sort_by(|a, b| a.partial_cmp(b).expect("no position or direction is not a number"));
+    tubes
+}
+
+#[test]
+fn four_parts_have_their_tube_points_after_their_other_points() {
+    const PLATE: [f64; 9] = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0];
+    const BRICK: [f64; 9] = [1.0, 0.0, 0.0, 0.0, 5.0, 0.0, 0.0, 0.0, 1.0];
+    let at = |positions: &[[f64; 3]], orientation: [f64; 9]| -> Vec<([f64; 3], [f64; 9])> {
+        positions.iter().map(|position| (*position, orientation)).collect()
+    };
+    for (part, expected) in [
+        ("3022", at(&[[0.0, 8.0, 0.0]], PLATE)),
+        (
+            "3020",
+            at(&[[-20.0, 8.0, 0.0], [0.0, 8.0, 0.0], [20.0, 8.0, 0.0]], PLATE),
+        ),
+        (
+            "3001",
+            at(&[[-20.0, 24.0, 0.0], [0.0, 24.0, 0.0], [20.0, 24.0, 0.0]], BRICK),
+        ),
+        (
+            "30565",
+            at(
+                &[
+                    [-20.0, 8.0, -20.0],
+                    [-20.0, 8.0, 0.0],
+                    [-20.0, 8.0, 20.0],
+                    [0.0, 8.0, 0.0],
+                    [0.0, 8.0, 20.0],
+                    [20.0, 8.0, 20.0],
+                ],
+                PLATE,
+            ),
+        ),
+    ] {
+        let reference = points(part);
+        assert_eq!(reference.types, None, "{part}: it covers every type of point");
+        assert!(
+            reference.made_by.starts_with("the converter at "),
+            "{part}: {}",
+            reference.made_by
+        );
+        assert_eq!(tubes(&reference), expected, "{part}");
+        let first = reference.points.iter().position(|point| point.kind == "tube").unwrap();
+        assert!(first > 0, "{part} has other points too");
+        assert!(
+            reference.points[first..].iter().all(|point| point.kind == "tube"),
+            "{part}: its tube points come last"
+        );
+        for tube in &reference.points[first..] {
+            assert!(tube.values.is_empty() && !tube.added, "{part}: {tube:?}");
+        }
+    }
+}
+
+#[test]
+fn the_three_older_point_references_cover_cyl_points_alone() {
+    for part in ["2780", "3003", "3701"] {
+        assert_eq!(points(part).types, Some(vec!["cyl".to_owned()]), "{part}");
+    }
 }
 
 #[test]

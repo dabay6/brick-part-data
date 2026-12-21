@@ -1,6 +1,7 @@
 import type { Asset } from "./asset.type.ts";
 import type { Joint } from "./joint.type.ts";
 import type { Part } from "./part.type.ts";
+import type { TubeFinds } from "./tube-finds.type.ts";
 
 /** An LDraw color, as the color table holds it. */
 type Color = {
@@ -17,4 +18,5 @@ export type Data = {
   colors: Color[];
   parts: Part[];
   joints: Joint[];
+  tube_finds: TubeFinds;
 };

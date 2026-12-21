@@ -8,7 +8,7 @@ The converter keeps an exact copy of every source it reads, converts
 LDraw's plain parts and plain assemblies, its obsolete parts, the helper files a rename leads to and
 its printed parts that have no plain part into GLB shapes, each checked against the LDraw files it
 came from, gathers their connection points from the LDCad Shadow Library and the few placed by hand in
-`by-hand/`, fills each shape into a
+`by-hand/`, adds a point of its own at each open tube under a part, fills each shape into a
 solid grid for telling when parts overlap, works out which parts make a hinge or a ball joint and the
 angles at which it stops, writes the tables that lead renamed parts and
 Rebrickable's part and color numbers to them, packages it all as a release, checks a build against
@@ -44,6 +44,21 @@ which the Shadow Library lacks, or those in the folder `--by-hand` names. Each i
 part's file, and `<folder>/connections.json` says which parts were given them, and which entries are
 stale, lost or no longer needed (see `by-hand/README.md`). A ball, or a socket for one, that turns freely also
 gets the way its stem leaves it, or it opens, as `out`, worked out from the part's shape.
+
+A part also gets a point of type `tube` at each open tube it draws with one of LDraw's tube files,
+`stud4.dat` and the like. `tube` is this project's own type: the Shadow Library leaves tubes out on
+purpose, since a reader that took them all the time would snap parts half a stud off, so the points are
+worked out from the LDraw files alone. A tube point's `position` is the tube's mouth, a stud enters along
+minus Y of its `orientation`, whose length times 4 LDU is the tube's length, and its `values` are empty. It
+is written also where the part has an ordinary socket at the same mouth, and it does not promise that the
+tube is empty. A tube a part draws without one of the tube files has none, unless one is placed for it in
+`by-hand/`. In a part's file the tube points follow its other points, each tube once, so no other point
+moves. `<folder>/connections.json` says for each part how many tube points its file holds, how many were
+left out as repeats, and how many a reference took out of shape; and, under `tube_finds`, what the command
+found that its rules for tubes do not cover: a file of `p/` described as a stud tube that is on neither of
+its lists, a tube file the Shadow Library has come to give a point, and a part that reaches a tube file's
+coarser copy. It prints those too, and none fails it. A release's `README.md` says how a reader takes a
+tube point.
 
 From an unpacked LDraw library, all parts, or one:
 

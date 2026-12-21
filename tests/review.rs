@@ -1,8 +1,8 @@
-//! CHK-9, CHK-13 and RUN-5: the review page is one HTML file holding each sampled part's shape,
+//! CHK-9, CHK-13, RUN-5 and TUB-5: the review page is one HTML file holding each sampled part's shape,
 //! connection points and grid, the own shape of a print that does not sit on its plain part, the
 //! color table, each sampled joint with both its parts' shapes and its poses (VER-4), the files the draft
-//! release must hold, and the viewer, with all text from the sources
-//! escaped.
+//! release must hold, what the build found that its rules for tubes do not cover, and the viewer, with all
+//! text from the sources escaped.
 
 use std::fs;
 use std::io::Read;
@@ -20,7 +20,7 @@ use common::write_files;
 
 /// A build of two parts: 3001 with a shape, connection points and a grid, and 3002, whose description
 /// holds markup, with a shape only; and of two prints that do not sit on 3001,
-/// one apart from it and with no shape of its own.
+/// one apart from it and with no shape of its own. Its rules for tubes cover all it found.
 fn build(dir: &Path) {
     let index = json!({ "parts": [
         { "name": "3001", "description": "Brick  2 x  4", "category": "Brick",
@@ -52,6 +52,10 @@ fn build(dir: &Path) {
             ("shapes/3001.glb", "glTF"),
             ("shapes/3002.glb", "glTF2"),
             ("connections/3001.json", &points.to_string()),
+            (
+                "connections.json",
+                r#"{ "parts": [], "tube_finds": { "new_files": [], "with_shadow_points": [], "coarse": {} } }"#,
+            ),
             ("grids/3001.grid", "cubes"),
             ("SHA256SUMS", "5e1f  part-data-1.0.0.zip\n"),
         ],
@@ -111,6 +115,29 @@ fn writes_each_sampled_part_with_its_files_and_the_colors() {
     assert_eq!(data["parts"][1]["points"], Value::Null);
     assert_eq!(data["parts"][1]["grid"], Value::Null);
     assert_eq!(data["parts"][1]["missing"]["grid"], "its grid has no solid cube");
+}
+
+#[test]
+fn carries_what_the_build_found_that_its_rules_for_tubes_do_not_cover() {
+    let dir = tempfile::tempdir().unwrap();
+    build(dir.path());
+    let write = || review::write(dir.path(), "1.0.0", &[], &[], "viewer();", dir.path());
+    let nothing = json!({ "new_files": [], "with_shadow_points": [], "coarse": {} });
+    assert_eq!(
+        data(&fs::read_to_string(write().unwrap()).unwrap())["tube_finds"],
+        nothing
+    );
+    let finds = json!({ "new_files": ["stud4f6n"], "with_shadow_points": ["stud4"],
+                        "coarse": { "3001": ["8/stud4"] } });
+    let list = json!({ "parts": [], "tube_finds": finds });
+    write_files(dir.path(), &[("connections.json", &list.to_string())]);
+    assert_eq!(
+        data(&fs::read_to_string(write().unwrap()).unwrap())["tube_finds"],
+        finds
+    );
+    fs::remove_file(dir.path().join("connections.json")).unwrap();
+    let error = format!("{:#}", write().unwrap_err());
+    assert!(error.contains("connections.json"), "{error}");
 }
 
 #[test]

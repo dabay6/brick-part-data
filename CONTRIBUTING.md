@@ -107,9 +107,19 @@ To publish a draft:
 1. Download `review.html` from the draft and open it. Check that the draft holds exactly the files the page
    lists, the archive with the SHA-256 the page gives, then look over the parts, and the joints at their
    stops: the two halves touch at each, and do not go into each other. A ball can show slightly inside its
-   socket where its tilt is that of the ball turned a quarter about its stem.
+   socket where its tilt is that of the ball turned a quarter about its stem. The list's groups, one for
+   each category and one for the joints, start closed, all but the first: "Open every group", above the
+   first heading, opens them all. Press it before searching the page for a part by its number, since a
+   browser's search may not look inside a closed group. Read what the page says above those buttons of
+   what the build found that its rules for tubes do not cover, when it says anything there.
 2. Read `run-report.json`: the parts that failed an output, the checks set against the release before, the
-   joints whose stops moved, the ball joints under `uneven` and `small`, and the run's peak memory.
+   joints whose stops moved, the ball joints under `uneven` and `small`, and the run's peak memory. Under
+   `tubes`, read `finds`, what the build found that its rules for tubes do not cover, which the review page
+   shows too; `dropped`, the tubes a part draws out of shape; and `other_points`, the parts whose points
+   other than tube points are not those of the release before, in content or in order. In a release built
+   from the same sources as the one before, `other_points.parts` is 0, and `changes.json` counts no joint
+   added, removed or changed. `counts` gives the number of files in the archive and of names in
+   `lookup.json`, for anyone who checks a release by them.
 3. Publish the draft, or delete it. A published release is never edited: no file is replaced and no tag moved.
    Only its notes may be corrected, when they or its files say something wrong.
 

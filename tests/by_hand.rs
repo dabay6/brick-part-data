@@ -24,6 +24,10 @@ fn finger() -> Value {
             "values": { "genderofs": "M", "mirror": "cor", "seq": "8" } })
 }
 
+fn tube() -> Value {
+    json!({ "type": "tube", "position": [0.0, 8.0, 0.0], "orientation": IDENTITY, "values": {} })
+}
+
 fn ball() -> Value {
     json!({ "type": "gen", "position": [0.0, 9.0, 0.0], "orientation": IDENTITY,
             "values": { "bounding": "sph 8", "gender": "M", "mirror": "cor" } })
@@ -233,7 +237,7 @@ fn refuses_a_part_named_twice_and_a_point_that_is_no_joint() {
         (vec![entry(&[finger()]), entry(&[ball()])], "names hinge twice"),
         (
             vec![entry(&[finger(), stud])],
-            "point 1 of hinge is neither a finger nor a ball",
+            "point 1 of hinge is neither a finger, a ball nor a tube",
         ),
     ] {
         let text = json!({ "parts": parts, "without": [] }).to_string();
@@ -243,4 +247,83 @@ fn refuses_a_part_named_twice_and_a_point_that_is_no_joint() {
     }
     let empty: Points = serde_json::from_value(json!({ "parts": [], "without": [] })).unwrap();
     assert_eq!(empty, Points::default());
+}
+
+#[test]
+fn takes_a_tube_point_and_adds_it_whatever_the_shadow_library_gives() {
+    let dir = tempfile::tempdir().unwrap();
+    sources(
+        dir.path(),
+        "0 !LDCAD SNAP_FGR [seq=8]\n0 !LDCAD SNAP_GEN [gender=M] [bounding=sph 8]\n",
+    );
+    let points = json!({ "parts": [ { "part": "hinge", "note": "Measured.", "points": [finger(), tube()] } ],
+                         "without": [] });
+    write_files(dir.path(), &[("by-hand/points.json", &points.to_string())]);
+    let settled = settled(dir.path(), &["hinge.dat"]).unwrap();
+    // The finger gives way to the Shadow Library's. A tube point has nothing there to give way to.
+    assert_eq!(
+        settled.report.unneeded,
+        [("hinge".to_owned(), [JointKind::Finger].into())].into()
+    );
+    assert_eq!(settled.report.given, ["hinge"]);
+    let added = &settled.points["hinge.dat"];
+    assert_eq!(added.len(), 1);
+    assert_eq!(added[0].kind, "tube");
+    assert!(added[0].added && added[0].values.is_empty());
+}
+
+#[test]
+fn refuses_a_tube_point_a_reader_could_not_use() {
+    let dir = tempfile::tempdir().unwrap();
+    let with = |change: &dyn Fn(&mut Value)| {
+        let mut point = tube();
+        change(&mut point);
+        point
+    };
+    let turned = |orientation: [f64; 9]| with(&|point| point["orientation"] = json!(orientation));
+    for (point, wrong) in [
+        (
+            with(&|point| point["values"] = json!({ "mirror": "cor" })),
+            "its values are not empty",
+        ),
+        (
+            turned([1.0, 0.0, 0.0, 0.0, 0.009, 0.0, 0.0, 0.0, 1.0]),
+            "its y direction is shorter than 0.01",
+        ),
+        (
+            turned([1.02, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]),
+            "its x or z direction is more than 1 in 100 from one unit long",
+        ),
+        (
+            turned([1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.98]),
+            "its x or z direction is more than 1 in 100 from one unit long",
+        ),
+        (
+            turned([1.0, 0.1, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]),
+            "its directions are out of square by more than 1 in 100",
+        ),
+        (
+            turned([-1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]),
+            "its three directions are left-handed",
+        ),
+    ] {
+        let text = json!({ "parts": [ { "part": "hinge", "note": "Measured.", "points": [finger(), point] } ],
+                           "without": [] })
+        .to_string();
+        write_files(dir.path(), &[(POINTS_FILE, &text)]);
+        let error = format!("{:#}", read_points(dir.path()).unwrap_err());
+        let wrong = format!("point 1 of hinge is a tube point a reader could not use: {wrong}");
+        assert!(error.ends_with(&wrong), "{error}");
+    }
+    // A brick's tube, five times as long, and one turned about its own line are fine.
+    for orientation in [
+        [1.0, 0.0, 0.0, 0.0, 5.0, 0.0, 0.0, 0.0, 1.0],
+        [0.0, 0.0, 1.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0],
+    ] {
+        let text = json!({ "parts": [ { "part": "hinge", "note": "Measured.", "points": [turned(orientation)] } ],
+                           "without": [] })
+        .to_string();
+        write_files(dir.path(), &[(POINTS_FILE, &text)]);
+        assert_eq!(read_points(dir.path()).unwrap().parts[0].points[0].kind, "tube");
+    }
 }

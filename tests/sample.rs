@@ -1,10 +1,12 @@
-//! CHK-9, CHK-13 and CHK-15: the review sample holds every part on the reference lists and with a
+//! CHK-9, CHK-13, CHK-15 and PGE-2: the review sample holds every part on the reference lists and with a
 //! stale reference, every one given new points by hand or whose points by hand are stale, 60 parts
 //! at random, up to 40 whose shape changed, up to 20 of each of the run
-//! report's lists and up to 10 converted by each of KND-1's items, picked the same way again for the
-//! same version.
+//! report's lists, up to 10 converted by each of KND-1's items, and up to 20 with new or changed tube
+//! points and 10 with only those, picked the same way again for the same version.
 
-use brick_part_data::checks::sample::{CHANGED, CONVERTED, Candidates, LISTED, RANDOM, Sampled, pick, why};
+use brick_part_data::checks::sample::{
+    CHANGED, CONVERTED, Candidates, LISTED, ONLY_TUBES, RANDOM, Sampled, TUBES, pick, why,
+};
 use brick_part_data::tables::names::Item;
 
 fn names(prefix: &str, count: usize) -> Vec<String> {
@@ -37,6 +39,8 @@ fn many() -> Candidates {
             (Item::PrintedOnly, names("z", 50)),
         ]
         .into(),
+        tubes: names("b", 50),
+        only_tubes: names("a", 50),
     }
 }
 
@@ -61,7 +65,17 @@ fn takes_every_reference_and_stale_part_and_at_most_its_share_of_the_rest() {
         assert_eq!(picked.len(), CONVERTED, "{reason}");
         assert!(picked.iter().all(|name| name.starts_with(prefix)), "{picked:?}");
     }
-    assert_eq!(sample.len(), 3 + 3 * 30 + RANDOM + CHANGED + 4 * LISTED + 3 * CONVERTED);
+    assert_eq!((TUBES, ONLY_TUBES), (20, 10));
+    let tubes = with(&sample, why::TUBES);
+    assert_eq!(tubes.len(), TUBES);
+    assert!(tubes.iter().all(|name| name.starts_with('b')), "{tubes:?}");
+    let only = with(&sample, why::ONLY_TUBES);
+    assert_eq!(only.len(), ONLY_TUBES);
+    assert!(only.iter().all(|name| name.starts_with('a')), "{only:?}");
+    assert_eq!(
+        sample.len(),
+        3 + 3 * 30 + RANDOM + CHANGED + 4 * LISTED + 3 * CONVERTED + TUBES + ONLY_TUBES
+    );
 }
 
 #[test]
@@ -85,6 +99,35 @@ fn picks_the_same_parts_for_the_same_version_and_others_for_another() {
     assert_ne!(
         with(&pick("1.2.0", &candidates), why::RANDOM),
         with(&pick("1.2.1", &candidates), why::RANDOM)
+    );
+    for reason in [why::TUBES, why::ONLY_TUBES] {
+        assert_ne!(
+            with(&pick("1.2.0", &candidates), reason),
+            with(&pick("1.2.1", &candidates), reason),
+            "{reason}"
+        );
+    }
+}
+
+#[test]
+fn gives_a_part_with_only_tube_points_both_reasons_when_both_groups_pick_it() {
+    let candidates = Candidates {
+        tubes: vec!["3022".to_owned(), "4070".to_owned()],
+        only_tubes: vec!["4070".to_owned()],
+        ..Candidates::default()
+    };
+    assert_eq!(
+        pick("2.0.2", &candidates),
+        [
+            Sampled {
+                name: "3022".to_owned(),
+                why: vec![why::TUBES.to_owned()],
+            },
+            Sampled {
+                name: "4070".to_owned(),
+                why: vec![why::TUBES.to_owned(), why::ONLY_TUBES.to_owned()],
+            },
+        ]
     );
 }
 

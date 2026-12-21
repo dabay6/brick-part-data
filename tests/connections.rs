@@ -85,7 +85,8 @@ fn writes_each_parts_points_once_in_their_own_folder_and_lists_every_part() {
     assert_eq!(
         String::from_utf8_lossy(&output.stdout),
         "0 parts given points by hand: 0 stale; 0 lost and 0 no longer needed\n\
-         3 parts with connection points, 2 without; 1 with points off the part, 1 updated after the Shadow Library\n"
+         3 parts with connection points, 2 without; 1 with points off the part, 1 updated after the Shadow Library\n\
+         0 tube points on 0 parts\n"
     );
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert_eq!(
@@ -218,4 +219,10 @@ fn gives_the_same_content_checksums_on_any_number_of_threads() {
     };
     assert_eq!(checksums("first"), checksums("second"));
     assert!(checksums("first")[0].is_string());
+    // A content checksum sorts a part's points, so the files are compared too: the order is the same (GTH-7).
+    for name in ["3003", "3004", "3005"] {
+        let file =
+            |out: &str| fs::read_to_string(dir.path().join(out).join(format!("connections/{name}.json"))).unwrap();
+        assert_eq!(file("first"), file("second"), "{name}");
+    }
 }

@@ -2,7 +2,8 @@
 //! connection points with the reference points (CHK-5), and its grids placed as the reference
 //! placements say (CHK-6). A reference made from a file that has changed since is stale: it is still
 //! compared, but its failure does not fail the build (CHK-2a). Also remaking a reference from the
-//! converter's own output, once the owner has looked at the part.
+//! converter's own output, once the owner has looked at the part: its points as a build writes them,
+//! tube points included (TCK-2).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -11,7 +12,7 @@ use std::path::Path;
 use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 
-use crate::connections::convert::{CONNECTIONS_FOLDER, Written, unique};
+use crate::connections::convert::{CONNECTIONS_FOLDER, Written, arrange};
 use crate::connections::inherit::Inheritance;
 use crate::grids::convert::GRIDS_FOLDER;
 use crate::grids::fill::Grid;
@@ -212,7 +213,8 @@ pub fn made_by_converter() -> String {
 
 /// Remakes the references the part `name` has in `references`, from what the converter makes of it
 /// now: its resolved triangles and its connection points, with the checksums of the files they come
-/// from (CHK-2a). Returns which it remade.
+/// from (CHK-2a). The points are those a build writes into the part's file, less any placed by hand: its
+/// tube points follow the others, each tube once (TCK-2). Returns which it remade.
 ///
 /// # Errors
 ///
@@ -254,7 +256,7 @@ pub fn remake(library: &Library, shadow: &Library, references: &Path, name: &str
         remade.push("shape");
     }
     if points {
-        let points = unique(&Inheritance::new(library, shadow).points(&key)?);
+        let points = arrange(&Inheritance::new(library, shadow).points(&key)?).points;
         files::write_points(
             references,
             &PointsReference {

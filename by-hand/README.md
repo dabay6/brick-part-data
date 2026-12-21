@@ -2,10 +2,11 @@
 
 What a build takes from this folder, since no source gives it.
 
-- `points.json` holds connection points the LDCad Shadow Library lacks: the finger points of hinges
-  and the ball points of ball joints. Each entry under `parts` names a part, says in `note` how its
-  points were placed, and gives them as a connection-point file holds them. `without` lists the parts
-  looked at and given none, with why.
+- `points.json` holds connection points the LDCad Shadow Library lacks: the finger points of hinges,
+  the ball points of ball joints, and the tube points of tubes a part draws without a tube file. Each
+  entry under `parts` names a part, says in `note` how its points were placed, and gives them as a
+  connection-point file holds them. `without` lists the parts looked at and given no finger or ball
+  point, with why.
 - `stops.json` holds what is known about joints. `checks` names pairs of hinge halves whose stops are known, with
   the lowest and the highest angle their one free range may start and end at: a build fails when one stops
   elsewhere. `corrections` replaces what a build works out for one hinge, one way of going together.
@@ -15,8 +16,35 @@ What a build takes from this folder, since no source gives it.
   what is set for it was last looked at. A command writes it; don't edit it.
 
 A build adds the points to each part's own and marks them `added` in the part's file. Their positions
-are in LDU, in the part's coordinates. They give `mirror` as `cor`, so a part that uses this one
-mirrored keeps them.
+are in LDU, in the part's coordinates. A finger or ball point gives `mirror` as `cor`, so a part that
+uses this one mirrored keeps it. A tube point gives no values, and is kept mirrored all the same.
+
+## Placing a tube point
+
+A build gives a part a tube point at each tube it draws with a tube file, `stud4.dat` and the like. A
+tube drawn in another way has none, and is placed here: `type` is `tube`, `position` is the tube's
+mouth, the middle of its open end, and `values` is empty. Minus Y of the `orientation`, its second
+column turned round, points from the mouth into the tube. That column is as long as the tube is high
+over 4 LDU: 1 for a plate's tube, 5 for a brick's. The first and third columns are one unit long and
+square to it, and the three are right-handed. This is a tube under a plate, with its mouth at the
+plate's underside:
+
+```json
+{ "type": "tube", "position": [10, 8, 0], "orientation": [1, 0, 0, 0, 1, 0, 0, 0, 1], "values": {} }
+```
+
+A build refuses a tube point with values, with a second column shorter than 0.01, with a first or third
+column more than 1 in 100 from one unit long, with two columns out of square by more than 1 in 100, or
+with left-handed columns. When the part already has a tube point within 0.5 LDU that faces within 8
+degrees of the same way, the build leaves the one placed here out and prints, with the part and the
+position as written here:
+
+```text
+3020: the tube point placed by hand at 10 8 0 is left out: it repeats a tube point the part already has, so its entry can be removed
+```
+
+The run report counts those too. Remove the point then. Nothing is printed when it is left out only in
+another part that holds this one: the entry is still needed.
 
 ## Correcting a hinge
 
