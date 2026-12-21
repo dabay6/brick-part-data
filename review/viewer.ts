@@ -1,9 +1,9 @@
 /**
- * The review page's viewer (CHK-9): lists the sampled parts, and draws the chosen one with three.js,
- * its shape from its GLB, its connection points as markers, and, when asked, its solid grid. It lists the
- * sampled joints after them, and draws the chosen one turned to each of its stops (VER-4). Every text
- * from the sources goes into the page as text, never as HTML. `npm run viewer` bundles this file and
- * three.js into the one script the `build` command puts in the page.
+ * The review page's viewer (CHK-9): lists the sampled parts, each under its LDraw category (PGE-3), and
+ * draws the chosen one with three.js, its shape from its GLB, its connection points as markers, and, when
+ * asked, its solid grid. It lists the sampled joints after them, and draws the chosen one turned to each
+ * of its stops (VER-4). Every text from the sources goes into the page as text, never as HTML.
+ * `npm run viewer` bundles this file and three.js into the one script the `build` command puts in the page.
  */
 
 /*! The meshopt decoder, part of meshoptimizer: Copyright (C) 2016-2026, by Arseny Kapoulkine. MIT License. */
@@ -37,6 +37,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 
 import { outerCubes, readGrid, unpack } from "./files.ts";
+import { byCategory } from "./list.ts";
 import type { Data } from "./types/data.type.ts";
 import type { DrawnColor } from "./types/drawn-color.type.ts";
 import type { GridCubes } from "./types/grid-cubes.type.ts";
@@ -454,13 +455,15 @@ function assetList(): HTMLElement {
 }
 
 /**
- * Lists the files the draft release must hold, then the parts and the joints, each a button that shows it,
- * and shows the first.
+ * Lists the files the draft release must hold, then the parts under a heading for each category and the
+ * joints under one of their own, each a button that shows it, and shows the first.
  */
 function list(): void {
   document.title = `Part data ${data.version}: review of ${data.parts.length} parts and ${data.joints.length} joints`;
   const nav = element("parts");
   const buttons: HTMLButtonElement[] = [];
+  /** The list from its top down: each heading, and the buttons under it. */
+  const entries: HTMLElement[] = [];
   /**
    * Adds a button to the list, which shows what it names when pressed and marks itself as the one shown.
    *
@@ -479,14 +482,21 @@ function list(): void {
       void open();
     });
     buttons.push(button);
+    entries.push(button);
   };
-  for (const part of data.parts) {
-    add(part.name, [part.description, part.why.join("; ")], () => show(part));
+  for (const group of byCategory(data.parts)) {
+    entries.push(text("h3", group.category));
+    for (const part of group.parts) {
+      add(part.name, [part.description, part.why.join("; ")], () => show(part));
+    }
+  }
+  if (data.joints.length > 0) {
+    entries.push(text("h3", "Joints"));
   }
   for (const joint of data.joints) {
     add(joint.parts.join(" with "), [joint.about, joint.why], () => showJoint(joint));
   }
-  nav.replaceChildren(text("h2", document.title), assetList(), ...buttons);
+  nav.replaceChildren(text("h2", document.title), assetList(), ...entries);
   buttons[0]?.click();
 }
 
