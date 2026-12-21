@@ -1,6 +1,6 @@
 # List a point at every open tube under a part
 
-<!-- cspell:words minifig stug -->
+<!-- cspell:words jfil minifig stug -->
 
 **Status:** draft.
 
@@ -176,19 +176,30 @@ someone build what cannot be built in real life.
     queued item named in the non-goals.
   - `stud18a`, `stud21a`, `stud22a`, `stud23`, `stud23d`: snap, slot, split and square tubes, in
     turntables, two motors and minifig hips. 65 uses, not looked at closely.
+  - the group files, `stug4-2x2` and the other names that start `stug4-` or `stug3-` (25 files):
+    each only places tube files or solid posts side by side, and a part gets the tube points of the
+    tube files in it by inheritance (GTH-1).
+  - the joints of a tube to a fillet, the names that start `st4jfil` (4 files): a piece of wall,
+    not a tube.
+  - the partial tubes, the names that start with a fraction, as `3-4stud4` and `2-4stud4` do (12
+    files): a quarter, a half or three quarters of a tube's wall, used 311 times in 95 files of
+    `parts/`, where a wall cuts a tube or a part is drawn in halves. A tube built from them is a
+    tube drawn without a tube file (non-goals), and a point for it is placed by hand (HND-1). One
+    of the 12, `2-4stud4f1w`, has a description that starts "Half Stud Tube".
 - **TUB-5** The build reports each file directly in `p/` whose description starts "Stud Tube" and
-  that is on neither list above, so a tube file a later LDraw update adds is not passed over in
-  silence. The folder `p/8` inside it holds the tube files drawn coarser, and `p/48`, the finer
-  drawings, holds none. In update 2026-11 nothing leads a part to one of those: every file of
-  `parts/` and `p/` was searched for a reference to a tube file's name under `p/8` or `p/48`, and to
-  the old names `stu24.dat` and the like that stand for them, and no file has one. So they are not
-  tube files, and the build reports a part that comes to reach one, as it reports a new tube file.
-  It also reports each tube file whose Shadow Library file, the one of the same name, has come to
-  give any point at all, where today each gives none: its author's note says tubes are to be
-  switched on one day, and a release would then hold both. All three are reported on the build's
-  output, in the run report (TCK-3) and at the top of the review page's list, which is what the
-  owner looks over before publishing. None fails the build. The owner then decides what the lists or the rule
-  become, before publishing that release.
+  that neither list above covers, by its name or by the start of its name, so a tube file a later
+  LDraw update adds is not passed over in silence. In update 2026-11, 71 files have such a
+  description and the two lists cover them all, so the build reports none. The folder `p/8` inside
+  it holds the tube files drawn coarser, and `p/48`, the finer drawings, holds none. In update
+  2026-11 nothing leads a part to one of those: every file of `parts/` and `p/` was searched for a
+  reference to a tube file's name under `p/8` or `p/48`, and to the old names `stu24.dat` and the
+  like that stand for them, and no file has one. So they are not tube files, and the build reports a
+  part that comes to reach one, as it reports a new tube file. It also reports each tube file whose
+  Shadow Library file, the one of the same name, has come to give any point at all, where today each
+  gives none: its author's note says tubes are to be switched on one day, and a release would then
+  hold both. All three are reported on the build's output, in the run report (TCK-3) and at the top
+  of the review page's list, which is what the owner looks over before publishing. None fails the
+  build. The owner then decides what the lists or the rule become, before publishing that release.
 
 ### How a part gets its tube points
 
