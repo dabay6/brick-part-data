@@ -75,9 +75,12 @@ someone build what cannot be built in real life.
   referencing one, often turned over and stretched: a brick's tube is five times as long as a
   plate's.
 - A **tube point** is a connection point of type `tube` (TUB-1).
-- An **ordinary socket** is a connection point the designer reads as a socket for a stud today:
-  `type` `cyl`, `gender` `F`, and `secs` whose first section is round with radius 6 and at least 4
-  long (`R 6 4`, or longer). Its mouth is its `position`.
+- An **ordinary socket** is a connection point the designer reads as a socket for a stud today. Its
+  `type` is `cyl`, and two entries of its `values` say the rest. `gender` is `F`, a hole and not a
+  peg. `secs` lists the sections of the point's shape along its line, each a letter for its form
+  (`R` round, `S` square, and others), a radius and a length, as in `R 6 4`; the first section is
+  round, with a radius within 0.01 of 6 and a length of 4 or more. Numbers are compared as numbers,
+  so `R 6.0 20.0` counts. Its mouth is its `position`.
 - **Inheritance** is how a part gets its points (OUT-4): the points of every file it references,
   each placed by its reference, then those of its own Shadow Library file.
 - **The recon** is a count made on 2026-12-21 with throwaway scripts, on LDraw update 2026-11, the
@@ -189,17 +192,20 @@ someone build what cannot be built in real life.
   `[-1, 0, 0, 0, -1, 0, 0, 0, 1]`. Its y direction is the file's -y, so that minus Y points toward
   the file's +y, into the tube (TUB-2); its x direction is turned with it, so that the three are
   right-handed. A plate references the file turned over, which is a mirrored reference; GTH-2 then
-  gives `3022`'s point the identity. A part gets the point by inheritance, as it gets every point of a file it
-  references, through files that group tubes (`stug4-2x2.dat` and the like) and through the parts of
-  an assembly. Session's call: inheritance already carries a file's points to every part that uses
-  it, with the rules for a turned, mirrored or stretched reference written and tested.
+  gives `3022`'s point the identity. A part gets the point by inheritance, as it gets every point of
+  a file it references, through files that group tubes (`stug4-2x2.dat` and the like) and through
+  the parts of an assembly. Session's call: inheritance already carries a file's points to every
+  part that uses it, with the rules for a turned, mirrored or stretched reference written and
+  tested.
 - **GTH-2** A tube point passes a mirrored reference, and its x direction is flipped back so that it
   stays right-handed, as a `cyl` point's is. Nearly every tube is referenced mirrored, turned over
   under its part.
 - **GTH-3** A tube point passes a reference that stretches or shortens it along its own y direction
   only. So a tube shorter than a stud is listed too (33 on 17 parts in the recon), by the owner's
   bar. It does not pass a reference that scales its x or z direction: such a tube is no longer
-  round, or no longer a stud wide (one of the 16,156).
+  round, or no longer a stud wide (one of the 16,156). Such a tube is dropped without a word, as
+  inheritance drops any point that does not pass a reference; a file's points are gathered once and
+  shared by every part that uses it, so there is no one part to count it under.
 - **GTH-4** A Shadow Library line that clears a part's inherited points (`SNAP_CLEAR`) clears no
   tube point. The line was written for the Shadow Library's own points, and the tube is still drawn.
 - **GTH-5** Once a part's points are gathered, a tube point is left out when the part has an
@@ -223,12 +229,15 @@ someone build what cannot be built in real life.
   hand keep their places, not that tubes are last for good: a later type this project works out may
   follow them. The order of a file's points is the same in every build from the same commit,
   toolchain and sources, whatever the thread count: a part's points are gathered in the order its
-  files give them. REP-1 does not promise that, since a content checksum sorts the points, so the
-  test of REP-2 comes to compare the order of each part's points too.
+  files give them. REP-1 does not promise that, since a content checksum (OUT-2a) sorts the points,
+  so the test of REP-2 comes to compare the order of each part's points too.
 - **GTH-8** A part whose only points are tube points gets a connection file like any other, and its
   entries in the index and the lookup say it has one. In the recon 118 parts with no file today,
   with 357 tubes between them, get one. All told the recon expects about 15,580 tube points on about
-  1,440 parts. CHK-4a, which lists a part LDraw changed after the Shadow Library was made, counts a
+  1,440 parts: the 16,156 uses less those GTH-3, GTH-5 and GTH-6 leave out. The 1,440 are fewer than
+  the 1,787 parts that use a tube file because some 350 of GTH-5's 404 parts have every tube of
+  theirs given as a socket already; the recon did not count those apart, so TCK-5 is where that is
+  seen. CHK-4a, which lists a part LDraw changed after the Shadow Library was made, counts a
   part only when it has a point that is not a tube point: a tube point comes from the LDraw files
   themselves, and cannot be out of step with them.
 - **GTH-9** A tube point is checked against its part's shape as every point is (CHK-4). A mouth is 6
@@ -238,7 +247,9 @@ someone build what cannot be built in real life.
 
 - **HND-1** `by-hand/points.json`, which holds the finger and ball points the Shadow Library lacks
   (PNT-2), also takes tube points: an entry's point with `type` `tube`, the mouth as `position`, an
-  `orientation` whose minus Y points into the tube, and empty `values`. The build no longer refuses
+  `orientation` whose minus Y points into the tube, and empty `values`. Its y direction is as long
+  as the tube is high over 4 LDU, 1 for a plate's tube and 5 for a brick's, so that what the readme
+  says of a tube's length (TRL-2) holds for it too. The build no longer refuses
   it. It is marked `added` in the part's file, belongs to the part as PNT-3 says, comes among the
   tube points (GTH-7), and passes references as GTH-2 and GTH-3 say. Unlike the finger and ball
   points of that file, it carries no `mirror` value, and passes a mirrored reference anyway. It is a
@@ -256,8 +267,9 @@ someone build what cannot be built in real life.
 - **TRL-1** The format version stays 2 (FMT-2). The tube release's version follows PKG-3: 2.0.2 when
   it is built from the sources of 2.0.1.
 - **TRL-2** The release's readme gains a part on tubes, and its line on `connections/<part>.json`
-  says: a point of type `tube` was worked out by brick-part-data from the LDraw files; a point with
-  `added` was placed by hand; every other point is the Shadow Library's. The part on tubes says:
+  says: a point with `added` was placed by hand, whatever its type; a point of type `tube` without
+  it was worked out by brick-part-data from the LDraw files; every other point is the Shadow
+  Library's. The part on tubes says:
   - what a tube is, that `position` is its mouth, and that a stud enters along minus Y of the
     `orientation`, which a reader makes one unit long;
   - that the length of that direction, times 4 LDU, is how far the tube stands from its part: 4 for
@@ -288,8 +300,9 @@ someone build what cannot be built in real life.
   number of files in the archive and of names in `lookup.json`. It has the number of connection
   files already (RUN-3), and TCK-3 adds the tube points. The designer's checks name a release by its
   version and its counts, so nobody should have to count them. Session's call on which counts, and
-  on the run report: the release's notes, and the one job of the workflow that can write, stay as
-  they are.
+  on the run report. The other place for them was the notes of the draft release, which the build
+  workflow's second job writes (RUN-4, RUN-5); that job is the only one that can write to the
+  repository (RUN-6), and it stays as it is.
 - **TRL-6** This repository's `README.md`, where it describes the `connections` command, and
   `references/README.md`, where it says where the files in `points/` come from, say the same of tube
   points as the release's readme does.
@@ -325,21 +338,24 @@ someone build what cannot be built in real life.
   compared, and they stay as they are. The four new files name none, and cover every point.
 - **TCK-3** The run report gains a part on tubes: how many tube points were written, on how many
   parts; the parts whose file holds only tube points; how many tubes GTH-5 and GTH-6 left out; the
-  tubes GTH-3 dropped, by part; and what TUB-5 found. The `connections` command prints the first two
-  numbers. The list it writes of every part, `connections.json` in the build's folder, says for each
-  part how many of its points are tube points; the run report's other numbers here and the sample of
-  PGE-2 are made from that.
+  number of those left out that were placed by hand (HND-1); and what TUB-5 found. The `connections`
+  command prints the first two numbers. All of it reaches the run report through the list that
+  command writes of every part, `connections.json` in the build's folder, which the run report
+  already reads for what it says of connection points. GTH-5 and GTH-6 are applied part by part, as
+  each part's file is written, so the list says for each part how many tube points its file holds
+  and how many each rule left out; what TUB-5 found is of the library and not of a part, and stands
+  in the list once. The sample of PGE-2 is made from the same list.
 - **TCK-4** That the tube release changes nothing else is checked once, by the builder, on a full
-  build from the sources of 2.0.1, set against the published archive of 2.0.1. The result is written
-  down where the plan's live check is, for the owner to read before validating. For every connection
-  file of 2.0.1, the points of the build's file that are not tube points are 2.0.1's points, in the
-  same order. `joints/joints.json` is 2.0.1's but for its version, and `changes.json` counts no
-  joint added, removed or changed. `lookup.json` is 2.0.1's but for its version and the entries of
-  the parts that gain a connection file (GTH-8). A build from the same commit, toolchain and sources
-  gives the same points (REP-1) in the same order (GTH-7), so this holds for the release the
-  workflow builds. It is not made a check of every build: a later release may change other points on
-  purpose, a sources update always does, and once a release holds tubes the comparison would mean
-  reading its connection files again. Session's call.
+  build from the sources of 2.0.1, set against the published archive of 2.0.1. The builder gives the
+  owner the result with the plan's other checks, before the owner accepts the work. For every
+  connection file of 2.0.1, the points of the build's file that are not tube points are 2.0.1's
+  points, in the same order. `joints/joints.json` is 2.0.1's but for its version, and `changes.json`
+  counts no joint added, removed or changed. `lookup.json` is 2.0.1's but for its version and the
+  entries of the parts that gain a connection file (GTH-8). A build from the same commit, toolchain
+  and sources gives the same points (REP-1) in the same order (GTH-7), so this holds for the release
+  the build workflow (RUN-4) makes. It is not made a check of every build: a later release may
+  change other points on purpose, a sources update always does, and once a release holds tubes the
+  comparison would mean reading its connection files again. Session's call.
 - **TCK-5** The builder sets the first full build's numbers beside the recon's (GTH-5, GTH-6, GTH-8)
   and says, where one is off by more than 5 in 100, why.
 
@@ -357,9 +373,10 @@ someone build what cannot be built in real life.
   and a part given a tube point by hand joins as VER-4 says. Session's call on the numbers; the
   owner agreed to the 20.
 - **PGE-3** The page's list groups the sampled parts: a heading for each LDraw category (Plate,
-  Brick, Slope, Minifig and so on) in alphabetical order, and under it that category's parts by
-  name. The joints follow the parts as they do today. Owner's decision. It is kept to that: grouping
-  that needs more than a heading for each category is its own work item.
+  Brick, Slope, Minifig and so on) in alphabetical order, and under it that category's parts in the
+  order the list has today: by part name as the index gives it (`3020`, `3022`, `30565`), compared
+  as text. The joints follow the parts as they do today. Owner's decision. It is kept to that:
+  grouping that needs more than a heading for each category is its own work item.
 - **PGE-4** The drawing area takes the room the text above it leaves, and no more. Today it cannot
   get smaller than it first was: when the text above it is tall, as for a joint with many buttons,
   the page grows past the window, and the picture of the same part or joint comes out at a slightly
@@ -371,10 +388,16 @@ someone build what cannot be built in real life.
   every time. This is the queued work item `2026-12-20-review-page-drawing-area-cannot-shrink`,
   whose record holds what is said here; it is folded in at the owner's suggestion since this work
   already changes the page, and the owner closes that item once this is merged.
-- **PGE-5** How the page's changes are shown done: the viewer's tests (`npm run viewer:test`) hold
-  the order and the headings of PGE-3, and which color a tube point gets (PGE-1). PGE-4 is shown on
-  a page built with this work, as the fault was found: the page is opened twice in a browser, each
-  part and joint is shown in turn, and the two pictures of each are the same.
+- **PGE-5** How the page's changes are shown done. The viewer's tests (`npm run viewer:test`) hold
+  the order and the headings of PGE-3, and which color a tube point gets (PGE-1). Today only the
+  viewer's file reading has tests, since the rest draws as it loads; the grouping and the choice of
+  color are written where a test can load them without drawing. PGE-4 is shown by the builder, once,
+  on a page built with this work. A throwaway script drives a browser: it opens the page, presses
+  each part's and each joint's button in turn, waits until the drawing is done, and saves the
+  drawing area as an image; then it does the same on a second opening of the page, in a window of
+  the same size. The two images of every part and joint are the same, pixel for pixel, and the page
+  is never taller than its window. The script is not kept in the repository, and the builder gives
+  the owner the result as TCK-4's is given.
 
 ## Alternatives considered
 
