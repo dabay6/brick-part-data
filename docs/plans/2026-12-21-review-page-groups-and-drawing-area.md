@@ -66,8 +66,9 @@ Each is the session's call.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { byCategory } from "./list.ts";
 import type { Part } from "./types/part.type.ts";
+
+import { byCategory } from "./list.ts";
 
 /** A sampled part with only what the list reads. */
 function sampled(name: string, category: string): Part {
@@ -80,7 +81,12 @@ function names(parts: Part[]): [string, string[]][] {
 }
 
 test("gives the categories in alphabetical order, each with its own parts", () => {
-  const parts = [sampled("3020", "Plate"), sampled("3001", "Brick"), sampled("3040", "Slope"), sampled("3003", "Brick")];
+  const parts = [
+    sampled("3020", "Plate"),
+    sampled("3001", "Brick"),
+    sampled("3040", "Slope"),
+    sampled("3003", "Brick"),
+  ];
   assert.deepEqual(names(parts), [
     ["Brick", ["3001", "3003"]],
     ["Plate", ["3020"]],
@@ -159,7 +165,8 @@ function byText(first: string, second: string): number {
 
 /**
  * Groups the sampled parts for the list: the categories in alphabetical order, and each category's parts
- * by name, compared as text. The parts given are left in the order they had.
+ * by name, both compared as text, so a category that starts with no capital letter comes after those that
+ * do. The parts given are left in the order they had.
  *
  * @param parts - The sampled parts, in any order.
  * @returns The groups, from the top of the list down.
