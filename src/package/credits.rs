@@ -1,6 +1,7 @@
 //! The credits, the readme and the license texts of a release: each source with its version, link and
 //! license, which license covers which file or folder, every author of every LDraw file used, and the
-//! trademark statement (LIC-2, LIC-3, LIC-4, PKG-2).
+//! trademark statement (LIC-2, LIC-3, LIC-4, PKG-2); and what a reader needs to know of tube points (TRL-2,
+//! TRL-3).
 
 use std::fmt::Write as _;
 use std::fs;
@@ -130,7 +131,9 @@ pub fn credits(pins: &Pins, authors: &Credits) -> String {
         text,
         "- The LDCad Shadow Library, https://github.com/RolandMelkert/LDCadShadowLibrary, commit {} of \
          {}, under CC BY-SA 4.0 (`licenses/CC-BY-SA-4.0.md`). This license covers `connections/`, the points \
-         brick-part-data placed there by hand included, and `joints/`, which is worked out from them.",
+         brick-part-data placed there by hand included, and `joints/`, which is worked out from them. The \
+         tube points in `connections/` are worked out from the LDraw library's files, whose authors are named \
+         below, and are offered under CC BY-SA 4.0 with the rest of the folder.",
         pins.shadow.commit, pins.shadow.date
     );
     let _ = writeln!(
@@ -236,10 +239,45 @@ has no `out`), `no-solid`, `blocked` (the ball, as drawn, can hardly tilt any wa
 its drawn socket), `skipped` or `by-hand`. What is said above of a hinge with a reason, or outside its free
 ranges, and of what the stops cover and come from, holds for a ball too.";
 
+/// The readme's part on tubes: what a tube point is, how a reader takes one, and what it does not promise
+/// (TRL-2).
+const TUBES: &str = "\
+## Tubes
+
+Under a plate or a brick two studs wide or more stand round tubes, which hold the studs of the part below
+between them. A stud also fits inside a tube, half a stud off the studs' own grid. A connection point of type
+`tube` marks one:
+
+- `position` is the tube's mouth, the middle of its open end.
+- A stud enters along minus Y of the `orientation`: the matrix's second column, turned round, points
+  from the mouth into the tube. A reader makes that direction one unit long.
+- The length of that column, times 4 LDU, is the length of the tube as its tube file draws it: 4 for a
+  plate's and 20 for a brick's, and less than a stud's 4 for a few. A tube under a sloped ceiling is longer
+  than that on its high side.
+- `values` is empty.
+
+`tube` is this project's own type. The LDCad Shadow Library leaves tubes out on purpose: a reader that took
+them all the time would snap parts half a stud off. So a reader should take a tube point only when the
+person asks for it. A stud seated in a tube is a join like any other.
+
+A tube point does not promise that the tube is empty or that a real stud fits: another piece of an assembly
+may sit in it, and the part's solid grid shows that.
+
+The tubes of a part are its tube points. Some 575 of them stand where the part also has an ordinary socket
+at the same mouth, facing the same way: a point of type `cyl` whose `gender` is `F`, which a reader takes
+without being asked. A reader should take such a pair as one place, the socket's.
+
+brick-part-data works the tube points out from the LDraw files: a part has one at each tube it draws with one
+of LDraw's tube files, `stud4.dat` and the like. A tube a part draws without one of those files may be missing.
+
+In a part's file the tube points follow the Shadow Library's points and those placed by hand, so adding them
+moved no point, and `points` in `joints/joints.json` name the points they did. The first release with tube
+points lists every part that has one as having changed connection points.";
+
 /// The readme: what is where in the release, which license covers each file and folder, how a reader treats
 /// the format version and what it does not know, how a reader opening a design goes through the lookup, what
-/// the entries of a hinge and a ball hold, and what a suspect grid is, with the threshold this release used
-/// (PKG-2, OUT-8, OUT-9, OUT-10, NAM-4, NAM-5, LKP-5, LKP-6, FMT-2, FIL-6).
+/// the entries of a hinge and a ball hold, what a tube point is, and what a suspect grid is, with the
+/// threshold this release used (PKG-2, OUT-8, OUT-9, OUT-10, NAM-4, NAM-5, LKP-5, LKP-6, FMT-2, FIL-6, TRL-2).
 #[must_use]
 pub fn readme(version: Version) -> String {
     format!(
@@ -297,9 +335,9 @@ cache them by the release's `version`.
 - `shapes/<part>.glb`: each part's shape, a GLB that uses `EXT_meshopt_compression` and
   `KHR_mesh_quantization`.
 - `connections/<part>.json`: each part's connection points, in the part's coordinates. A point with
-  `added` set to `true` was placed by hand by brick-part-data, where the LDCad Shadow Library has none;
-  every other point is the Shadow Library's. `out` and `up` say which way a ball or a socket points (see
-  below).
+  `added` set to `true` was placed by hand by brick-part-data, whatever its type; a point of type `tube`
+  without it was worked out by brick-part-data from the LDraw files (see below); every other point is the
+  LDCad Shadow Library's. `out` and `up` say which way a ball or a socket points (see below).
 - `grids/<part>.grid`: each part's solid grid of 1 LDU cubes: the center of its first cube as three
   little-endian 32-bit integers, its size in cubes as three little-endian 32-bit unsigned integers,
   then one bit a cube, from the lowest bit of each byte, x fastest, then y, then z.
@@ -320,6 +358,8 @@ cache them by the release's `version`.
 
 {BALLS}
 
+{TUBES}
+
 ## Suspect grids
 
 Where `index.json` lists a part's grid, `suspect` is `true` when the grid's solid cubes fill less
@@ -334,6 +374,8 @@ trip, not that the grid is right: a hollow grid with thick enough walls passes i
   `index.json`: CC BY 4.0, or CC BY 2.0, or both, as the LDraw files they come from are;
   `index.json` gives each part's.
 - `connections/`: CC BY-SA 4.0, as the LDCad Shadow Library is, the points placed by hand included.
+  The tube points are worked out from the LDraw library's files, and are offered under that license with
+  the rest of the folder.
 - `joints/`: CC BY-SA 4.0 too, since it is worked out from those points.
 - `catalog.json`: data sourced from Rebrickable, under its terms.
 "

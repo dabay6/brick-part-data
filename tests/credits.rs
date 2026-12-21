@@ -119,6 +119,7 @@ fn the_credits_name_each_source_its_license_what_it_covers_and_every_author() {
         "`renames.json`, `lookup.json`, `changes.json` and `index.json`.",
         "https://github.com/RolandMelkert/LDCadShadowLibrary, commit 9b1131fb1991f8c0bfc072325e4e12f6271aba35 of",
         "under CC BY-SA 4.0 (`licenses/CC-BY-SA-4.0.md`). This license covers `connections/`, the points brick-part-data placed there by hand included, and `joints/`, which is worked out from them.",
+        "The tube points in `connections/` are worked out from the LDraw library's files, whose authors are named below, and are offered under CC BY-SA 4.0 with the rest of the folder.",
         "downloaded on 2026-12-15: the",
         "The data is sourced from Rebrickable",
         "LEGO is a trademark of the LEGO Group, which does not sponsor, authorize or endorse this data.",
@@ -126,6 +127,39 @@ fn the_credits_name_each_source_its_license_what_it_covers_and_every_author() {
     ] {
         assert!(text.contains(expected), "{expected}\n---\n{text}");
     }
+}
+
+#[test]
+fn the_readme_says_what_a_tube_point_is_and_how_a_reader_takes_one() {
+    let readme = credits::readme(Version::parse("2.0.2").unwrap());
+    for expected in [
+        "## Tubes\n",
+        // What a tube is, where its point stands and which way a stud enters.
+        "A stud also fits inside a tube, half a stud off the studs' own grid.",
+        "- `position` is the tube's mouth, the middle of its open end.",
+        "- A stud enters along minus Y of the `orientation`: the matrix's second column, turned round, points\n  from the mouth into the tube. A reader makes that direction one unit long.",
+        // Its length.
+        "- The length of that column, times 4 LDU, is the length of the tube as its tube file draws it: 4 for a\n  plate's and 20 for a brick's, and less than a stud's 4 for a few. A tube under a sloped ceiling is longer\n  than that on its high side.",
+        "- `values` is empty.",
+        // The project's own type, and when to take one.
+        "`tube` is this project's own type. The LDCad Shadow Library leaves tubes out on purpose: a reader that took\nthem all the time would snap parts half a stud off. So a reader should take a tube point only when the\nperson asks for it.",
+        "A stud seated in a tube is a join like any other.",
+        // No promise that a stud fits.
+        "A tube point does not promise that the tube is empty or that a real stud fits: another piece of an assembly\nmay sit in it, and the part's solid grid shows that.",
+        // The tubes of a part, and the sockets at the same mouth.
+        "The tubes of a part are its tube points. Some 575 of them stand where the part also has an ordinary socket\nat the same mouth, facing the same way: a point of type `cyl` whose `gender` is `F`, which a reader takes\nwithout being asked. A reader should take such a pair as one place, the socket's.",
+        // A tube drawn another way.
+        "A tube a part draws without one of those files may be missing.",
+        // The order.
+        "In a part's file the tube points follow the Shadow Library's points and those placed by hand, so adding them\nmoved no point",
+    ] {
+        assert!(readme.contains(expected), "{expected}\n---\n{readme}");
+    }
+    let (tubes, grids) = (
+        readme.find("## Tubes").unwrap(),
+        readme.find("## Suspect grids").unwrap(),
+    );
+    assert!(readme.find("## Balls").unwrap() < tubes && tubes < grids);
 }
 
 #[test]
@@ -182,7 +216,8 @@ fn the_readme_says_what_is_where_and_which_license_covers_it() {
         "- `shapes/<part>.glb`:",
         "the release's `run-report.json`, beside the archive, lists them.",
         "- `connections/`: CC BY-SA 4.0, as the LDCad Shadow Library is, the points placed by hand included.",
-        "A point with\n  `added` set to `true` was placed by hand by brick-part-data, where the LDCad Shadow Library has none",
+        "A point with\n  `added` set to `true` was placed by hand by brick-part-data, whatever its type; a point of type `tube`\n  without it was worked out by brick-part-data from the LDraw files (see below); every other point is the\n  LDCad Shadow Library's.",
+        "The tube points are worked out from the LDraw library's files, and are offered under that license with\n  the rest of the folder.",
         "- `catalog.json`: data sourced from Rebrickable",
     ] {
         assert!(readme.contains(expected), "{expected}\n---\n{readme}");
