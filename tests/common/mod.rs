@@ -81,6 +81,37 @@ pub fn joints(dir: &Path, threads: &str) -> Output {
     command(dir, threads, &["joints", "--ldraw", "ldraw", "--build", "out"])
 }
 
+/// The arguments of the connections command, run in a folder that holds the libraries in `ldraw` and
+/// `shadow` and the pins in `pins.json`: it writes into `out`, the last argument.
+pub const CONNECTIONS: [&str; 9] = [
+    "connections",
+    "--ldraw",
+    "ldraw",
+    "--shadow",
+    "shadow",
+    "--pins",
+    "pins.json",
+    "--out",
+    "out",
+];
+
+/// The top and the bottom of a 2 x 2 plate, as the lines of an LDraw file.
+pub const PLATE: &str = "4 16 -20 0 -20 20 0 -20 20 0 20 -20 0 20\n4 16 -20 8 -20 20 8 -20 20 8 20 -20 8 20\n";
+
+/// An LDraw file of the update `update`, with `description` as its first line and `body` after its header.
+pub fn ldraw_file(description: &str, update: &str, body: &str) -> String {
+    format!(
+        "0 {description}\n0 Author: Alice\n0 !LDRAW_ORG Part UPDATE {update}\n\
+         0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt\n0 BFC CERTIFY CCW\n{body}"
+    )
+}
+
+/// The points of `name`'s connection file in `out`, where the connections command wrote in `dir`.
+pub fn points(dir: &Path, name: &str) -> Vec<Value> {
+    let file = json(&dir.join(format!("out/connections/{name}.json")));
+    file["points"].as_array().unwrap().clone()
+}
+
 /// Checks that the program succeeded, and shows what it printed to stderr when it did not.
 pub fn succeeds(output: &Output) {
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));

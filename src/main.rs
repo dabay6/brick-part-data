@@ -987,7 +987,11 @@ fn connections(
     let parts = connections_convert::convert(&library, &shadow, settled.points, &outs, &keys, covers, out)?;
     connections_convert::write_list(&parts, &settled.report, out)?;
     let (mut with, mut without, mut off, mut updated) = (0, 0, 0, 0);
+    let (mut tube_points, mut tube_parts) = (0, 0);
     for part in &parts {
+        let tubes = part.tubes.as_ref().map_or(0, |tubes| tubes.points);
+        tube_points += tubes;
+        tube_parts += usize::from(tubes > 0);
         match (&part.connections, &part.missing) {
             (Some(connections), _) => {
                 with += 1;
@@ -1009,6 +1013,7 @@ fn connections(
         "{with} parts with connection points, {without} without; {off} with points off the part, \
          {updated} updated after the Shadow Library"
     );
+    println!("{tube_points} tube points on {tube_parts} parts");
     Ok(())
 }
 

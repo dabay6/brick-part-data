@@ -1,6 +1,7 @@
 //! Writing connection points: for every part, its points after inheritance, each identical point
-//! once, in one file in a folder of their own, checked against the part's shape, and a list of every
-//! part with its file or why it has none (OUT-4, OUT-7, OUT-2a, CHK-4, CHK-4a, RUN-2).
+//! once, its tube points after the others and each tube once, in one file in a folder of their own,
+//! checked against the part's shape, and a list of every part with its file or why it has none, and
+//! what became of its tubes (OUT-4, OUT-7, OUT-2a, CHK-4, CHK-4a, RUN-2, GTH-5 to GTH-8, TCK-3).
 
 use std::collections::{BTreeMap, HashSet};
 use std::fs;
@@ -14,6 +15,7 @@ use crate::connections::by_hand::Report;
 use crate::connections::check::{OffPart, off_part};
 use crate::connections::direction::point_out;
 use crate::connections::inherit::{Connection, Inheritance};
+use crate::connections::tubes;
 use crate::joints::by_hand::Out;
 use crate::ldraw::file::Header;
 use crate::ldraw::library::{Library, part_name};
@@ -39,6 +41,20 @@ pub struct PartConnections {
     /// Why it has none, when it has none.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub missing: Option<String>,
+    /// What became of its tubes, when it draws any with a tube file (TCK-3).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tubes: Option<PartTubes>,
+}
+
+/// What became of the tubes a part draws with a tube file.
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+pub struct PartTubes {
+    /// How many tube points its file holds.
+    pub points: usize,
+    /// How many were left out for repeating one before them (GTH-6).
+    pub repeats: usize,
+    /// How many a reference took out of shape on the way to the part, and so dropped (GTH-3).
+    pub dropped: usize,
 }
 
 /// A part's connection-point file.
@@ -137,6 +153,40 @@ pub fn unique(points: &[Connection]) -> Vec<Written> {
         .collect()
 }
 
+/// A part's points as its file holds them.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Arranged {
+    /// The points: those that are not tube points, then the tube points.
+    pub points: Vec<Written>,
+    /// The tube points left out for repeating one before them (GTH-6).
+    pub repeats: Vec<Written>,
+}
+
+/// The points as a part's file holds them: every point that is not a tube point where [`unique`] puts
+/// it, so in the place it has without tubes, then the tube points in the order they were gathered, less
+/// each that repeats one kept before it (GTH-6, GTH-7).
+#[must_use]
+pub fn arrange(points: &[Connection]) -> Arranged {
+    let mut kept: Vec<Written> = unique(points)
+        .into_iter()
+        .filter(|point| point.kind != tubes::KIND)
+        .collect();
+    let others = kept.len();
+    let mut repeats = Vec::new();
+    for tube in points
+        .iter()
+        .filter(|point| point.kind == tubes::KIND)
+        .map(Written::new)
+    {
+        if kept[others..].iter().any(|before| tubes::repeats(before, &tube)) {
+            repeats.push(tube);
+        } else {
+            kept.push(tube);
+        }
+    }
+    Arranged { points: kept, repeats }
+}
+
 /// The content checksum of a part's points: the SHA-256 of their canonical forms, sorted, one a line
 /// (OUT-2a).
 #[must_use]
@@ -204,12 +254,19 @@ fn convert_part(
         name: part_name(key).to_owned(),
         connections: None,
         missing: None,
+        tubes: None,
     };
-    let made = (|| -> Result<Option<(String, Connections)>> {
-        let gathered = inheritance.points(key)?;
-        let mut points = unique(&gathered);
+    let made = (|| -> Result<(PartTubes, Option<(String, Connections)>)> {
+        let gathered = inheritance.gathered(key)?;
+        let Arranged { mut points, repeats } = arrange(&gathered.points);
+        let others = points.iter().filter(|point| point.kind != tubes::KIND).count();
+        let tubes = PartTubes {
+            points: points.len() - others,
+            repeats: repeats.len(),
+            dropped: gathered.dropped,
+        };
         if points.is_empty() {
-            return Ok(None);
+            return Ok((tubes, None));
         }
         let triangles = resolver.resolve(key)?;
         point_out(&mut points, &part.name, &triangles.triangles, outs);
@@ -224,20 +281,26 @@ fn convert_part(
                 &triangles.triangles,
                 &points.iter().map(|point| point.position).collect::<Vec<_>>(),
             ),
+            // A tube point comes from the LDraw files themselves, and cannot be out of step with them
+            // (GTH-8).
             updated_after_shadow: header
                 .update
-                .filter(|update| *update > covers)
+                .filter(|update| *update > covers && others > 0)
                 .map(|(year, number)| format!("{year}-{number:02}")),
         };
-        Ok(Some((text, connections)))
+        Ok((tubes, Some((text, connections))))
     })();
     match made {
-        Ok(Some((text, connections))) => {
-            let path = out.join(&connections.file);
-            fs::write(&path, text).with_context(|| format!("writing {}", path.display()))?;
-            part.connections = Some(connections);
+        Ok((tubes, file)) => {
+            part.tubes = (tubes != PartTubes::default()).then_some(tubes);
+            if let Some((text, connections)) = file {
+                let path = out.join(&connections.file);
+                fs::write(&path, text).with_context(|| format!("writing {}", path.display()))?;
+                part.connections = Some(connections);
+            } else {
+                part.missing = Some(NO_POINTS.to_owned());
+            }
         }
-        Ok(None) => part.missing = Some(NO_POINTS.to_owned()),
         Err(error) => part.missing = Some(format!("{error:#}")),
     }
     Ok(part)
