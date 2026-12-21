@@ -990,6 +990,13 @@ fn connections(
     let (mut tube_points, mut tube_parts) = (0, 0);
     for part in &parts {
         let tubes = part.tubes.as_ref().map_or(0, |tubes| tubes.points);
+        for [x, y, z] in part.tubes.iter().flat_map(|tubes| &tubes.repeats_by_hand) {
+            eprintln!(
+                "{}: the tube point placed by hand at {x} {y} {z} is left out: it repeats a tube point the part \
+                 already has, so its entry can be removed",
+                part.name
+            );
+        }
         tube_points += tubes;
         tube_parts += usize::from(tubes > 0);
         match (&part.connections, &part.missing) {

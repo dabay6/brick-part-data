@@ -3,7 +3,7 @@
 //! Shadow Library leaves tubes out on purpose, so these points are worked out from the LDraw files alone.
 
 use crate::connections::convert::Written;
-use crate::connections::inherit::{dot, lengths};
+use crate::connections::inherit::{determinant, dot, lengths};
 use crate::connections::meta::Matrix;
 use crate::ldraw::file::Point;
 use crate::ldraw::library::{Library, part_name};
@@ -55,6 +55,17 @@ pub fn fault(orientation: &Matrix) -> Option<&'static str> {
         return Some("its directions are out of square by more than 1 in 100");
     }
     None
+}
+
+/// Why a build refuses a tube point placed by hand, when it does: it has values, a reader could not use
+/// it, or its three directions are left-handed (HND-1).
+#[must_use]
+pub fn refused(point: &Written) -> Option<&'static str> {
+    if !point.values.is_empty() {
+        return Some("its values are not empty");
+    }
+    fault(&point.orientation)
+        .or_else(|| (determinant(&point.orientation) < 0.0).then_some("its three directions are left-handed"))
 }
 
 /// Whether two tube points of one part are the same tube: within `REPEATS_WITHIN` of each other, and

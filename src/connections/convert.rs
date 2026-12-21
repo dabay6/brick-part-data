@@ -53,6 +53,10 @@ pub struct PartTubes {
     pub points: usize,
     /// How many were left out for repeating one before them (GTH-6).
     pub repeats: usize,
+    /// Of those, the ones placed by hand for this part, by their positions as its entry gives them: the
+    /// entry is no longer needed (HND-1).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub repeats_by_hand: Vec<[f64; 3]>,
     /// How many a reference took out of shape on the way to the part, and so dropped (GTH-3).
     pub dropped: usize,
 }
@@ -263,6 +267,12 @@ fn convert_part(
         let tubes = PartTubes {
             points: points.len() - others,
             repeats: repeats.len(),
+            repeats_by_hand: inheritance
+                .added(key)
+                .iter()
+                .filter(|own| own.kind == tubes::KIND && repeats.contains(&Written::new(own)))
+                .map(|own| own.position)
+                .collect(),
             dropped: gathered.dropped,
         };
         if points.is_empty() {

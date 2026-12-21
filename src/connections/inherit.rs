@@ -111,6 +111,12 @@ impl<'a> Inheritance<'a> {
         self
     }
 
+    /// The points placed by hand for the file under `key` itself (PNT-3).
+    #[must_use]
+    pub fn added(&self, key: &str) -> &[Connection] {
+        self.added.get(key).map_or(&[], Vec::as_slice)
+    }
+
     /// The points of the LDraw file under `key`, in its own coordinates, in the order they were
     /// gathered.
     ///
@@ -350,7 +356,7 @@ pub(super) fn lengths(matrix: &Matrix) -> [f64; 3] {
     })
 }
 
-fn determinant(r: &Matrix) -> f64 {
+pub(super) fn determinant(r: &Matrix) -> f64 {
     r[0] * (r[4] * r[8] - r[5] * r[7]) - r[1] * (r[3] * r[8] - r[5] * r[6]) + r[2] * (r[3] * r[7] - r[4] * r[6])
 }
 

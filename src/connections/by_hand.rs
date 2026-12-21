@@ -1,6 +1,7 @@
-//! Connection points placed by hand: the finger and ball points the Shadow Library lacks, committed to
-//! this repository, each part's with the SHA-256 of every LDraw file it is made from (PNT-2). The
-//! Shadow Library's own points come first: an entry gives way to them, by kind (PNT-4).
+//! Connection points placed by hand: the finger and ball points the Shadow Library lacks, and the tube
+//! points of tubes a part draws without a tube file, committed to this repository, each part's with the
+//! SHA-256 of every LDraw file it is made from (PNT-2, HND-1). The Shadow Library's own points come first:
+//! a finger or ball point gives way to them, by kind (PNT-4).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -11,6 +12,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::connections::convert::Written;
 use crate::connections::inherit::{Connection, Inheritance};
+use crate::connections::tubes;
 use crate::joints;
 use crate::ldraw::library::Library;
 use crate::references::files::{changed, checksums, reached};
@@ -111,8 +113,8 @@ pub struct Settled {
 ///
 /// # Errors
 ///
-/// Fails when the file cannot be read, names a part twice, or holds a point that is neither a finger
-/// nor a ball.
+/// Fails when the file cannot be read, names a part twice, or holds a point that is neither a finger,
+/// a ball nor a tube, or a tube point a reader could not use (HND-1).
 pub fn read_points(folder: &Path) -> Result<Points> {
     let path = folder.join(POINTS_FILE);
     let points: Points = read_json(&path)?;
@@ -122,9 +124,17 @@ pub fn read_points(folder: &Path) -> Result<Points> {
             bail!("{} names {} twice", path.display(), entry.part);
         }
         for (at, point) in entry.points.iter().enumerate() {
-            if JointKind::of(&point.kind, &point.values).is_none() {
+            if point.kind == tubes::KIND {
+                if let Some(wrong) = tubes::refused(point) {
+                    bail!(
+                        "{}: point {at} of {} is a tube point a reader could not use: {wrong}",
+                        path.display(),
+                        entry.part
+                    );
+                }
+            } else if JointKind::of(&point.kind, &point.values).is_none() {
                 bail!(
-                    "{}: point {at} of {} is neither a finger nor a ball",
+                    "{}: point {at} of {} is neither a finger, a ball nor a tube",
                     path.display(),
                     entry.part
                 );
