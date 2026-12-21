@@ -4,7 +4,7 @@
 //! documentation gives them. A tube file has a point of this project's own besides, which passes a
 //! reference by a rule of its own (GTH-1 to GTH-4).
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::{Arc, PoisonError, RwLock};
 
 use anyhow::{Context, Result, bail};
@@ -78,6 +78,8 @@ pub struct Gathered {
     /// How many tube points a reference took out of shape, and so dropped, in this file and in every file
     /// it references, once for each time a file is reached (GTH-3).
     pub dropped: usize,
+    /// The coarser or finer copies of tube files it reaches, by key: they give no tube point (TUB-5).
+    pub coarse: BTreeSet<String>,
 }
 
 /// Gathers the connection points of the parts of one LDraw library from one Shadow Library. Every
@@ -155,6 +157,10 @@ impl<'a> Inheritance<'a> {
         let file = self.library.read(key)?;
         let mut out = Vec::new();
         let mut dropped = 0;
+        let mut coarse = BTreeSet::new();
+        if tubes::is_coarse_copy(self.library, key) {
+            coarse.insert(key.to_owned());
+        }
         chain.push(key.to_owned());
         for line in &file.lines {
             if let Line::Reference {
@@ -166,6 +172,7 @@ impl<'a> Inheritance<'a> {
             {
                 let child = self.gathered_in(&Library::key(file), chain)?;
                 dropped += child.dropped;
+                coarse.extend(child.coarse);
                 for point in child.points.iter() {
                     match through(point, rotation, position) {
                         Some(placed) => out.push(placed),
@@ -188,12 +195,27 @@ impl<'a> Inheritance<'a> {
         let gathered = Gathered {
             points: Arc::new(out),
             dropped,
+            coarse,
         };
         self.cache
             .write()
             .unwrap_or_else(PoisonError::into_inner)
             .insert(key.to_owned(), gathered.clone());
         Ok(gathered)
+    }
+
+    /// How many points the Shadow Library's own file for the LDraw file under `key` gives by itself: none
+    /// when it has no such file.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the Shadow Library's file does not parse or includes a file the Shadow Library lacks.
+    pub fn shadow_gives(&self, key: &str) -> Result<usize> {
+        let mut out = Vec::new();
+        if self.shadow.contains(key) {
+            self.apply(&self.shadow_file(key)?, &mut out, &IDENTITY, &[0.0; 3], true)?;
+        }
+        Ok(out.len())
     }
 
     fn shadow_file(&self, key: &str) -> Result<Vec<Meta>> {

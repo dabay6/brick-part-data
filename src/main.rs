@@ -984,21 +984,10 @@ fn connections(
     )?;
     print_by_hand(&settled.report);
     let outs = stops_by_hand::read(by_hand)?.outs;
-    let parts = connections_convert::convert(&library, &shadow, settled.points, &outs, &keys, covers, out)?;
-    connections_convert::write_list(&parts, &settled.report, out)?;
+    let converted = connections_convert::convert(&library, &shadow, settled.points, &outs, &keys, covers, out)?;
+    connections_convert::write_list(&converted, &settled.report, out)?;
     let (mut with, mut without, mut off, mut updated) = (0, 0, 0, 0);
-    let (mut tube_points, mut tube_parts) = (0, 0);
-    for part in &parts {
-        let tubes = part.tubes.as_ref().map_or(0, |tubes| tubes.points);
-        for [x, y, z] in part.tubes.iter().flat_map(|tubes| &tubes.repeats_by_hand) {
-            eprintln!(
-                "{}: the tube point placed by hand at {x} {y} {z} is left out: it repeats a tube point the part \
-                 already has, so its entry can be removed",
-                part.name
-            );
-        }
-        tube_points += tubes;
-        tube_parts += usize::from(tubes > 0);
+    for part in &converted.parts {
         match (&part.connections, &part.missing) {
             (Some(connections), _) => {
                 with += 1;
@@ -1020,8 +1009,46 @@ fn connections(
         "{with} parts with connection points, {without} without; {off} with points off the part, \
          {updated} updated after the Shadow Library"
     );
-    println!("{tube_points} tube points on {tube_parts} parts");
+    print_tubes(&converted);
     Ok(())
+}
+
+/// Says how many tube points were written, which placed by hand were left out (HND-1), and what the rules
+/// for tubes do not cover (TUB-5).
+fn print_tubes(converted: &connections_convert::Converted) {
+    let (mut points, mut parts) = (0, 0);
+    for part in &converted.parts {
+        let Some(tubes) = &part.tubes else { continue };
+        for [x, y, z] in &tubes.repeats_by_hand {
+            eprintln!(
+                "{}: the tube point placed by hand at {x} {y} {z} is left out: it repeats a tube point the part \
+                 already has, so its entry can be removed",
+                part.name
+            );
+        }
+        points += tubes.points;
+        parts += usize::from(tubes.points > 0);
+    }
+    let finds = &converted.finds;
+    for name in &finds.new_files {
+        eprintln!(
+            "{name}: a file of p/ described as a stud tube that is on neither list of the converter's: no part \
+             gets a tube point from it"
+        );
+    }
+    for name in &finds.with_shadow_points {
+        eprintln!(
+            "{name}: the Shadow Library has come to give this tube file a point of its own: a part that uses it \
+             gets that point and the tube point"
+        );
+    }
+    for (part, copies) in &finds.coarse {
+        eprintln!(
+            "{part}: reaches {}, a tube file drawn coarser or finer, which gives no tube point",
+            copies.join(", ")
+        );
+    }
+    println!("{points} tube points on {parts} parts");
 }
 
 /// Says what became of the points placed by hand (PNT-4).

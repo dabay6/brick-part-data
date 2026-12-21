@@ -61,6 +61,15 @@ pub struct PartTubes {
     pub dropped: usize,
 }
 
+/// What a run of the converter made: every part's entry, and what it found in the libraries.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Converted {
+    /// Every part, with its connection points or why it has none.
+    pub parts: Vec<PartConnections>,
+    /// What the rules for tubes do not cover (TUB-5).
+    pub finds: tubes::Finds,
+}
+
 /// A part's connection-point file.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Connections {
@@ -208,11 +217,13 @@ pub fn content_checksum(points: &[Written]) -> String {
 /// Gathers the connection points of each part under `keys`, in parallel, writing each part's file to the
 /// connections folder in `out`. `added` holds the points placed by hand, by the key of the file each belongs
 /// to, and `outs` the ball points whose `out` is corrected by hand. `covers` is the last LDraw update the
-/// Shadow Library covers, as (year, number). A part with no points is kept with the reason (RUN-2).
+/// Shadow Library covers, as (year, number). A part with no points is kept with the reason (RUN-2). What
+/// the libraries hold that the rules for tubes do not cover is found on the way (TUB-5).
 ///
 /// # Errors
 ///
-/// Fails when a part's file cannot be read or a file cannot be written.
+/// Fails when a part's file cannot be read, a file cannot be written, or a tube file's Shadow Library file
+/// does not parse.
 pub fn convert(
     library: &Library,
     shadow: &Library,
@@ -221,25 +232,33 @@ pub fn convert(
     keys: &[String],
     covers: (u16, u16),
     out: &Path,
-) -> Result<Vec<PartConnections>> {
+) -> Result<Converted> {
     let folder = out.join(CONNECTIONS_FOLDER);
     fs::create_dir_all(&folder).with_context(|| format!("creating {}", folder.display()))?;
     let inheritance = Inheritance::new(library, shadow).with_added(added);
     let resolver = Resolver::new(library);
-    keys.par_iter()
+    let parts = keys
+        .par_iter()
         .map(|key| convert_part(library, &inheritance, &resolver, outs, key, covers, out))
-        .collect()
+        .collect::<Result<_>>()?;
+    let finds = tubes::finds(library, &inheritance, keys)?;
+    Ok(Converted { parts, finds })
 }
 
-/// Writes the list of parts and their connection points, and what became of the points placed by hand,
-/// `by_hand`, as JSON.
+/// Writes the list of parts and their connection points, what became of the points placed by hand,
+/// `by_hand`, and what the rules for tubes do not cover, as JSON.
 ///
 /// # Errors
 ///
 /// Fails when the file cannot be written.
-pub fn write_list(parts: &[PartConnections], by_hand: &Report, out: &Path) -> Result<()> {
+pub fn write_list(converted: &Converted, by_hand: &Report, out: &Path) -> Result<()> {
     let path = out.join(LIST_FILE);
-    let mut text = serde_json::to_string_pretty(&serde_json::json!({ "by_hand": by_hand, "parts": parts }))?;
+    let list = serde_json::json!({
+        "by_hand": by_hand,
+        "parts": converted.parts,
+        "tube_finds": converted.finds,
+    });
+    let mut text = serde_json::to_string_pretty(&list)?;
     text.push('\n');
     fs::write(&path, text).with_context(|| format!("writing {}", path.display()))
 }

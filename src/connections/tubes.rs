@@ -1,11 +1,17 @@
 //! Tube points: this project's own type of connection point, one at the mouth of every open tube a part
-//! draws with a tube file (TUB-1 to TUB-3), and the rule by which one passes a reference (GTH-3). The
-//! Shadow Library leaves tubes out on purpose, so these points are worked out from the LDraw files alone.
+//! draws with a tube file (TUB-1 to TUB-3), the rule by which one passes a reference (GTH-3), and what a
+//! build reports of a library the rules do not cover (TUB-5). The Shadow Library leaves tubes out on
+//! purpose, so these points are worked out from the LDraw files alone.
+
+use std::collections::BTreeMap;
+
+use anyhow::Result;
+use serde::{Deserialize, Serialize};
 
 use crate::connections::convert::Written;
-use crate::connections::inherit::{determinant, dot, lengths};
+use crate::connections::inherit::{Inheritance, determinant, dot, lengths};
 use crate::connections::meta::Matrix;
-use crate::ldraw::file::Point;
+use crate::ldraw::file::{Header, Point};
 use crate::ldraw::library::{Library, part_name};
 
 /// The type of a tube point (TUB-1).
@@ -66,6 +72,86 @@ pub fn refused(point: &Written) -> Option<&'static str> {
     }
     fault(&point.orientation)
         .or_else(|| (determinant(&point.orientation) < 0.0).then_some("its three directions are left-handed"))
+}
+
+/// The files of `p/` whose names are those of stud tubes and that are no tube files: solid posts, sloped
+/// collars, sliced tubes, bores alone, and snap, slot, split and square tubes (TUB-4).
+pub const NOT_TUBES: [&str; 17] = [
+    "stud3", "stud3a", "stud4s", "stud4s2", "stud2s", "stud2s2", "stud4o", "stud4od", "stud4oda", "stud16", "stud16a",
+    "stud16od", "stud18a", "stud21a", "stud22a", "stud23", "stud23d",
+];
+/// How the names of the other files of `p/` that are no tube files start: the files that group tubes or
+/// posts, and the joints of a tube to a fillet (TUB-4).
+pub const NOT_TUBE_STARTS: [&str; 3] = ["stug4-", "stug3-", "st4jfil"];
+/// How the description of a file that may be a tube file starts (TUB-5).
+const DESCRIBED_AS: &str = "Stud Tube";
+/// The folders of `p/` that hold its files drawn coarser and finer.
+const COPIES: [&str; 2] = ["8/", "48/"];
+
+/// Whether the file under `key` is a tube file's coarser or finer copy, in `p/8` or `p/48`. A part that
+/// reaches one gets no tube point from it (TUB-5).
+#[must_use]
+pub fn is_coarse_copy(library: &Library, key: &str) -> bool {
+    library.is_primitive(key)
+        && COPIES.iter().any(|folder| {
+            key.strip_prefix(folder)
+                .is_some_and(|name| FILES.contains(&part_name(name)))
+        })
+}
+
+/// Whether a file of `p/` with this name is on one of the two lists: a tube file, or a file that is none
+/// by its name or by how its name starts. A partial tube's name starts with a fraction, as `3-4stud4`
+/// does (TUB-4).
+fn covered(name: &str) -> bool {
+    let digits = |text: &str| !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit());
+    let fraction = name
+        .split_once('-')
+        .is_some_and(|(over, rest)| digits(over) && rest.starts_with(|next: char| next.is_ascii_digit()));
+    FILES.contains(&name)
+        || NOT_TUBES.contains(&name)
+        || NOT_TUBE_STARTS.iter().any(|start| name.starts_with(start))
+        || fraction
+}
+
+/// What a build found in its libraries that the rules for tubes do not cover, for the owner to decide
+/// on before publishing (TUB-5).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Finds {
+    /// The files directly in `p/` described as a stud tube that neither list covers, by name.
+    pub new_files: Vec<String>,
+    /// The tube files whose Shadow Library file gives a point of its own, by name.
+    pub with_shadow_points: Vec<String>,
+    /// The parts that reach a tube file's coarser or finer copy, with the copies each reaches, by name.
+    pub coarse: BTreeMap<String, Vec<String>>,
+}
+
+/// Looks through `library` and what `inheritance` gathered for the parts under `keys` for what TUB-5
+/// reports. A part whose points could not be gathered is passed over: its list entry says why.
+///
+/// # Errors
+///
+/// Fails when a file of `p/` cannot be read, or a tube file's Shadow Library file does not parse.
+pub fn finds(library: &Library, inheritance: &Inheritance, keys: &[String]) -> Result<Finds> {
+    let mut finds = Finds::default();
+    for key in library.primitives() {
+        let name = part_name(key);
+        if !covered(name) && Header::read(&library.text(key)?).description.starts_with(DESCRIBED_AS) {
+            finds.new_files.push(name.to_owned());
+        }
+        if is_tube_file(library, key) && inheritance.shadow_gives(key)? > 0 {
+            finds.with_shadow_points.push(name.to_owned());
+        }
+    }
+    for key in keys {
+        let Ok(gathered) = inheritance.gathered(key) else {
+            continue;
+        };
+        if !gathered.coarse.is_empty() {
+            let copies = gathered.coarse.iter().map(|copy| part_name(copy).to_owned()).collect();
+            finds.coarse.insert(part_name(key).to_owned(), copies);
+        }
+    }
+    Ok(finds)
 }
 
 /// Whether two tube points of one part are the same tube: within `REPEATS_WITHIN` of each other, and

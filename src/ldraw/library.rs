@@ -98,6 +98,19 @@ impl Library {
         &self.parts
     }
 
+    /// The keys of the files directly in `p/`, sorted.
+    #[must_use]
+    pub fn primitives(&self) -> Vec<&str> {
+        let mut keys: Vec<&str> = self
+            .files
+            .iter()
+            .filter(|(key, found)| found.primitive && !key.contains('/'))
+            .map(|(key, _)| key.as_str())
+            .collect();
+        keys.sort_unstable();
+        keys
+    }
+
     /// Whether the library holds a file under this key.
     #[must_use]
     pub fn contains(&self, key: &str) -> bool {
