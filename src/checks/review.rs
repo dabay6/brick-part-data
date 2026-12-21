@@ -258,7 +258,9 @@ const POLICY: &str = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsaf
 
 /// The page's layout: the list of parts on the left, the part on the right. The drawing area may get
 /// smaller than its picture and cuts off what overflows it, so it takes the room the text above it
-/// leaves, and the page does not grow past the window (PGE-4).
+/// leaves, and the page does not grow past the window (PGE-4). Each group of the list is a `details`
+/// whose `summary` holds its heading, and the two controls for the groups stand side by side above the
+/// first (PGE-6, PGE-8).
 const STYLE: &str = "body { margin: 0; display: flex; height: 100vh; font: 14px system-ui, sans-serif; }
 nav { width: 22rem; overflow-y: auto; border-right: 1px solid #ccc; }
 nav button { display: block; width: 100%; padding: 0.4rem 0.6rem; border: 0; border-bottom: 1px solid #eee;
@@ -267,7 +269,10 @@ nav button[aria-current] { background: #dde8f5; }
 nav small { display: block; color: #555; }
 nav section { padding: 0 0.6rem; border-bottom: 1px solid #ccc; }
 nav li { overflow-wrap: anywhere; }
-nav h3 { margin: 0; padding: 0.3rem 0.6rem; border-bottom: 1px solid #ccc; background: #eee; font-size: 0.85rem; }
+nav summary { padding: 0.3rem 0.6rem; border-bottom: 1px solid #ccc; background: #eee; cursor: pointer; }
+nav h3 { display: inline; margin: 0; font-size: 0.85rem; }
+nav .groups { display: flex; gap: 0.4rem; margin: 0; padding: 0.4rem 0.6rem; border-bottom: 1px solid #ccc; }
+nav .groups button { width: auto; padding: 0.2rem 0.5rem; border: 1px solid #999; border-radius: 3px; }
 main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 header { padding: 0.6rem 1rem; border-bottom: 1px solid #ccc; }
 header h1 { margin: 0 0 0.2rem; font-size: 1.1rem; }

@@ -1,12 +1,15 @@
 // PGE-3: the review page's list puts the sampled parts under a heading for each LDraw category, the
-// categories in alphabetical order and each category's parts by name, compared as text.
+// categories in alphabetical order and each category's parts by name, compared as text. PGE-6, PGE-7 and
+// PGE-9: the list is one run of groups, the categories and then the joints, each heading saying how many
+// buttons its group holds, and only the first group starts open.
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import type { Joint } from "./types/joint.type.ts";
 import type { Part } from "./types/part.type.ts";
 
-import { byCategory } from "./list.ts";
+import { byCategory, headingOf, listGroups } from "./list.ts";
 
 /** A sampled part with only what the list reads. */
 function sampled(name: string, category: string): Part {
@@ -56,4 +59,49 @@ test("leaves the parts it was given in the order they had", () => {
 
 test("gives no group for no parts", () => {
   assert.deepEqual(byCategory([]), []);
+});
+
+/** A sampled joint with only what the list reads. */
+function jointOf(first: string, second: string): Joint {
+  return { parts: [first, second], about: "", why: "", poses: [], shapes: ["", ""] };
+}
+
+/** Each group's heading, whether it starts open, and what its buttons name, in the order given. */
+function groups(parts: Part[], joints: Joint[]): [string, boolean, string[]][] {
+  return listGroups(parts, joints).map((group) => [
+    headingOf(group),
+    group.open,
+    [...group.parts.map((part) => part.name), ...group.joints.map((joint) => joint.parts.join(" with "))],
+  ]);
+}
+
+test("gives the categories in their order, then the joints, each saying how many buttons it holds", () => {
+  const parts = [sampled("3020", "Plate"), sampled("3001", "Brick"), sampled("3003", "Brick")];
+  const joints = [jointOf("3937", "3938"), jointOf("2429", "2430")];
+  assert.deepEqual(groups(parts, joints), [
+    ["Brick (2)", true, ["3001", "3003"]],
+    ["Plate (1)", false, ["3020"]],
+    ["Joints (2)", false, ["3937 with 3938", "2429 with 2430"]],
+  ]);
+});
+
+test("starts with only the first category open, which holds the first part", () => {
+  const parts = [sampled("3020", "Plate"), sampled("3040", "Slope"), sampled("73200", "Animal")];
+  const open = listGroups(parts, [jointOf("3937", "3938")]).filter((group) => group.open);
+  assert.deepEqual(
+    open.map((group) => group.parts.map((part) => part.name)),
+    [["73200"]],
+  );
+});
+
+test("starts with the joints open when the sample has no parts", () => {
+  assert.deepEqual(groups([], [jointOf("3937", "3938")]), [["Joints (1)", true, ["3937 with 3938"]]]);
+});
+
+test("gives no group for the joints of a sample that has none", () => {
+  assert.deepEqual(groups([sampled("3020", "Plate")], []), [["Plate (1)", true, ["3020"]]]);
+});
+
+test("gives no group for a sample with neither parts nor joints", () => {
+  assert.deepEqual(listGroups([], []), []);
 });
