@@ -1,9 +1,9 @@
 //! The run report: what a build made and what failed, what its checks found, set against the release
-//! before, how much the release grew, and how the run went (RUN-3, CHK-14). It is attached to the
-//! release beside the archive, not packed in it.
+//! before, what became of the tubes, how much the release grew, and how the run went (RUN-3, CHK-14,
+//! TCK-3, TCK-4, TRL-5). It is attached to the release beside the archive, not packed in it.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::fs;
+use std::fs::{self, File};
 use std::io::Write;
 use std::path::Path;
 use std::time::Instant;
@@ -12,6 +12,7 @@ use anyhow::{Context, Result};
 use flate2::Compression;
 use flate2::write::GzEncoder;
 use serde::{Deserialize, Serialize};
+use zip::ZipArchive;
 
 use crate::checks::joints::{self, JointsReport};
 use crate::checks::overlap::{self, NoShape, Overlap};
@@ -19,6 +20,7 @@ use crate::checks::prints;
 use crate::checks::results::{self, Coverage};
 use crate::connections::by_hand;
 use crate::connections::convert::{self as connections, NO_POINTS};
+use crate::connections::tubes;
 use crate::grids::convert as grids;
 use crate::package::archive::file_name;
 use crate::package::changes::CHANGES_FILE;
@@ -45,6 +47,8 @@ const BROTLI_QUALITY: u32 = 11;
 const BROTLI_WINDOW: u32 = 22;
 /// The buffer brotli compresses through, in bytes.
 const BROTLI_BUFFER: usize = 4096;
+/// How many of the parts whose other points changed the report names (TCK-4).
+const OTHER_POINTS_NAMED: usize = 50;
 
 /// The run report.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -74,6 +78,8 @@ pub struct RunReport {
     /// What became of the points placed by hand: the parts given them, and those stale, lost and no
     /// longer needed (PNT-4).
     pub by_hand: by_hand::Report,
+    /// What became of the tubes (TCK-3).
+    pub tubes: Tubes,
     /// How many joints have stops, what became of what is set by hand about them, and those whose stops
     /// moved (VER-3).
     pub joints: JointsReport,
@@ -98,6 +104,39 @@ pub struct RunReport {
     pub growth: Growth,
     /// How the run went.
     pub run: Run,
+}
+
+/// What became of the tubes: the tube points written, those left out and dropped, what the rules for
+/// tubes do not cover, and whether any other point changed with them (TCK-3, TCK-4).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+pub struct Tubes {
+    /// How many tube points were written.
+    pub points: usize,
+    /// On how many parts.
+    pub parts: usize,
+    /// The parts whose file holds only tube points (GTH-8).
+    pub only_tubes: Vec<String>,
+    /// How many tube points were left out for repeating one before them (GTH-6).
+    pub repeats: usize,
+    /// How many of those were placed by hand for the part they were left out of (HND-1).
+    pub repeats_by_hand: usize,
+    /// The tubes a reference took out of shape, and so dropped, by part (GTH-3).
+    pub dropped: BTreeMap<String, usize>,
+    /// What the rules for tubes do not cover (TUB-5).
+    pub finds: tubes::Finds,
+    /// The parts whose points other than tube points are not those of the release before; none when the
+    /// build was given no release before (TCK-4).
+    pub other_points: Option<OtherPoints>,
+}
+
+/// The parts whose points other than tube points are not those of the release before, in content or in
+/// order (TCK-4).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+pub struct OtherPoints {
+    /// How many parts.
+    pub parts: usize,
+    /// The first of them, by name.
+    pub first: Vec<String>,
 }
 
 /// How much the release grew: the lookup's size, the archive's size and the wall time against the
@@ -209,6 +248,10 @@ pub struct Counts {
     pub connections: usize,
     /// Those with a solid grid.
     pub grids: usize,
+    /// How many files the archive holds (TRL-5).
+    pub archive_files: usize,
+    /// How many names the lookup holds (TRL-5).
+    pub lookup_names: usize,
 }
 
 /// An output a part lacks, and why.
@@ -335,6 +378,12 @@ struct IndexView {
     parts: Vec<PartView>,
 }
 
+/// The parts of an index, this build's or an earlier release's.
+#[derive(Deserialize)]
+struct PartsView {
+    parts: Vec<PartView>,
+}
+
 #[derive(Deserialize)]
 struct PartView {
     name: String,
@@ -350,10 +399,12 @@ struct FileView {
     file: String,
 }
 
-/// What became of the points placed by hand, as the connections list gives it.
+/// What became of the points placed by hand, and what the rules for tubes do not cover, as the
+/// connections list gives them.
 #[derive(Deserialize)]
 struct ConnectionsView {
     by_hand: by_hand::Report,
+    tube_finds: tubes::Finds,
 }
 
 /// The run report of the build in `build`, from what each of its steps wrote there and the archive it
@@ -371,11 +422,19 @@ pub fn build(build: &Path, previous: Option<&Previous>, run: Run, archive: &Path
     let overlap = overlap::read(build)?;
     let tables: serde_json::Value = read(&build.join(renames::REPORT_FILE))?;
     let changes: serde_json::Value = read(&build.join(CHANGES_FILE))?;
-    let lookup = build.join(LOOKUP_FILE);
-    let lookup = sizes(&fs::read(&lookup).with_context(|| format!("reading {}", lookup.display()))?)?;
+    let list: ConnectionsView = read(&build.join(connections::LIST_FILE))?;
+    let lookup_file = build.join(LOOKUP_FILE);
+    let lookup = fs::read(&lookup_file).with_context(|| format!("reading {}", lookup_file.display()))?;
+    let names: serde_json::Value =
+        serde_json::from_slice(&lookup).with_context(|| format!("reading {}", lookup_file.display()))?;
+    let lookup = sizes(&lookup)?;
     let archive_bytes = fs::metadata(archive)
         .with_context(|| format!("reading {}", archive.display()))?
         .len();
+    let archive_files = File::open(archive)
+        .map_err(anyhow::Error::from)
+        .and_then(|file| Ok(ZipArchive::new(file)?.len()))
+        .with_context(|| format!("reading {}", archive.display()))?;
     let mut report = RunReport {
         version: index.version,
         previous: previous.map(|previous| previous.version.clone()),
@@ -389,14 +448,22 @@ pub fn build(build: &Path, previous: Option<&Previous>, run: Run, archive: &Path
             rebrickable: sources.rebrickable.version,
             models: sources.models.version,
         },
-        counts: Counts::default(),
+        counts: Counts {
+            archive_files,
+            lookup_names: names["names"].as_object().map_or(0, serde_json::Map::len),
+            ..Counts::default()
+        },
         failed: Vec::new(),
         suspect_grids: Vec::new(),
         coarser_steps: BTreeMap::new(),
         dropped_triangles: BTreeMap::new(),
         points_off_part: Vec::new(),
         updated_after_shadow: BTreeMap::new(),
-        by_hand: read::<ConnectionsView>(&build.join(connections::LIST_FILE))?.by_hand,
+        by_hand: list.by_hand,
+        tubes: Tubes {
+            finds: list.tube_finds,
+            ..Tubes::default()
+        },
         joints: joints::report(build, sizes)?,
         renames_left_out: tables["left_out"].as_array().cloned().unwrap_or_default(),
         changes: ["added", "removed", "renamed", "changed", "dropped_renames"]
@@ -477,9 +544,9 @@ fn count_parts(parts: Vec<PartView>, report: &mut RunReport) -> Vec<String> {
 }
 
 /// Reads into `report` what the shapes, grids and connections commands listed of each part: the
-/// coarser steps and dropped triangles, the suspect grids, the points off their parts and the parts
-/// updated after the Shadow Library, and the parts KND-1 converts, by item, with connection points or
-/// not.
+/// coarser steps and dropped triangles, the suspect grids, the points off their parts, the parts updated
+/// after the Shadow Library and what became of each part's tubes, and the parts KND-1 converts, by item,
+/// with connection points or not.
 fn read_lists(build: &Path, report: &mut RunReport) -> Result<()> {
     let mut converted_by: BTreeMap<String, Item> = BTreeMap::new();
     for part in listed(build, shapes::LIST_FILE)? {
@@ -514,6 +581,7 @@ fn read_lists(build: &Path, report: &mut RunReport) -> Result<()> {
         if let Some(update) = points["updated_after_shadow"].as_str() {
             report.updated_after_shadow.insert(name(&part), update.to_owned());
         }
+        count_tubes(&part, &mut report.tubes);
     }
     for (name, item) in converted_by {
         report.growth.new_parts.entry(item).or_default().parts += 1;
@@ -522,6 +590,77 @@ fn read_lists(build: &Path, report: &mut RunReport) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// Adds to `tubes` what the connections command listed of one part's tubes (TCK-3).
+fn count_tubes(part: &serde_json::Value, tubes: &mut Tubes) {
+    let listed = &part["tubes"];
+    let count = |field: &str| {
+        listed[field]
+            .as_u64()
+            .and_then(|count| usize::try_from(count).ok())
+            .unwrap_or(0)
+    };
+    let points = count("points");
+    tubes.points += points;
+    tubes.parts += usize::from(points > 0);
+    if points > 0 && part["connections"]["points"].as_u64() == listed["points"].as_u64() {
+        tubes.only_tubes.push(name(part));
+    }
+    tubes.repeats += count("repeats");
+    tubes.repeats_by_hand += listed["repeats_by_hand"].as_array().map_or(0, Vec::len);
+    if count("dropped") > 0 {
+        tubes.dropped.insert(name(part), count("dropped"));
+    }
+}
+
+/// The parts whose points other than tube points are not those of the release before, whose unpacked
+/// archive is in `before`: a part with a connection file in both whose other points differ in content or
+/// in order, a part that lost its file, and a part that gained one holding a point that is no tube point.
+/// It is reported and fails no build: a later release may change other points on purpose (TCK-4).
+///
+/// # Errors
+///
+/// Fails when an index, or a connection file one of them names, cannot be read.
+pub fn other_points(build: &Path, before: &Path) -> Result<OtherPoints> {
+    let (now, was) = (connection_files(build)?, connection_files(before)?);
+    let names: BTreeSet<&String> = now.keys().chain(was.keys()).collect();
+    let mut other = OtherPoints::default();
+    for name in names {
+        let differs = match (was.get(name), now.get(name)) {
+            (Some(was), Some(now)) => not_tubes(&before.join(was))? != not_tubes(&build.join(now))?,
+            (Some(_), None) => true,
+            (None, Some(now)) => !not_tubes(&build.join(now))?.is_empty(),
+            (None, None) => false,
+        };
+        if differs {
+            other.parts += 1;
+            if other.first.len() < OTHER_POINTS_NAMED {
+                other.first.push(name.clone());
+            }
+        }
+    }
+    Ok(other)
+}
+
+/// The connection file of each part that has one, by the part's name, from the index in `folder`.
+fn connection_files(folder: &Path) -> Result<BTreeMap<String, String>> {
+    let index: PartsView = read(&folder.join(INDEX_FILE))?;
+    Ok(index
+        .parts
+        .into_iter()
+        .filter_map(|part| Some((part.name, part.connections?.file)))
+        .collect())
+}
+
+/// The points of the connection file at `path` that are not tube points, in the order it holds them.
+fn not_tubes(path: &Path) -> Result<Vec<serde_json::Value>> {
+    let file: serde_json::Value = read(path)?;
+    let points = file["points"].as_array().cloned().unwrap_or_default();
+    Ok(points
+        .into_iter()
+        .filter(|point| point["type"] != tubes::KIND)
+        .collect())
 }
 
 /// Writes the report into `out`, the folder the archive is written into, as JSON.

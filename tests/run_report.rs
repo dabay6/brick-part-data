@@ -1,21 +1,21 @@
-//! RUN-3, PTP-4, CHK-12 to CHK-14: the run report gives the sources, the counts, every failed part,
-//! what each check found against the release before, the largest files, how much the release grew,
-//! and how the run went.
+//! RUN-3, PTP-4, CHK-12 to CHK-14, TCK-3, TRL-5: the run report gives the sources, the counts, every
+//! failed part, what each check found against the release before, what became of the tubes, the largest
+//! files, how much the release grew, and how the run went.
 
 use std::path::{Path, PathBuf};
 
 use brick_part_data::checks::overlap::{self, NoShape, Report};
 use brick_part_data::checks::report::{
-    self, Before, Failed, Largest, NewParts, OffPoint, Run, Sizes, peak_memory, processor,
+    self, Before, Failed, Largest, NewParts, OffPoint, Run, Sizes, Tubes, peak_memory, processor,
 };
 use brick_part_data::checks::sample::Candidates;
 use brick_part_data::package::index::Previous;
 use brick_part_data::tables::names::Item;
 use serde_json::{Value, json};
 
-#[expect(dead_code, reason = "these tests write folders of files, never a zip archive")]
+#[expect(dead_code, reason = "these tests run no command and unpack no archive")]
 mod common;
-use common::{json, overlap, write_files};
+use common::{Entry, json, overlap, write_files, write_zip};
 
 fn pins() -> Value {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/pins.json");
@@ -38,7 +38,7 @@ fn archive(dir: &Path) -> PathBuf {
 
 /// A build of three parts: 3001, printed and converted as its own shape, with every output; 3002 too
 /// big for a grid and given no connection points; 3003, obsolete, whose shape failed; with what every
-/// step and check wrote, its lookup and its archive.
+/// step and check wrote, its lookup of 20 names and its archive of three files.
 fn build(dir: &Path) {
     let index = json!({ "format_version": 1, "version": "1.1.0", "sources": pins(), "parts": [
         { "name": "3001", "shape": { "file": "shapes/3001.glb" }, "connections": { "file": "connections/3001.json" },
@@ -64,7 +64,7 @@ fn build(dir: &Path) {
         { "name": "3001", "connections": { "updated_after_shadow": "2026-11",
           "off_part": [ { "point": 3, "reason": "more than 8 LDU from the part's surface" } ] } },
         { "name": "3002" }, { "name": "3003" },
-    ] });
+    ], "tube_finds": { "new_files": [], "with_shadow_points": [], "coarse": {} } });
     let ball = |tilt: i32, uneven: i32, by_hand: bool| {
         json!({ "parts": ["3001", "3002"], "points": [tilt, uneven], "positions": [[0, 0, 0], [0, 0, 0]],
                 "tilts": vec![tilt; 16], "uneven": uneven, "by_hand": by_hand })
@@ -82,6 +82,7 @@ fn build(dir: &Path) {
         { "part": "3002", "made_by": "the converter at abc", "stale": ["stud.dat"], "problem": "CHK-2: moved" },
     ], "points": [], "placements": [] });
     let catalog = json!({ "parts": [ { "number": "3001", "file": "3001" }, { "number": "x" } ] });
+    let names: serde_json::Map<String, Value> = (0..20).map(|n| (format!("30{n:02}"), "scg".into())).collect();
     write_files(
         dir,
         &[
@@ -109,8 +110,16 @@ fn build(dir: &Path) {
                 "redrawn.json",
                 r#"[ { "number": "925pr0001", "previous": "3008", "now": "925" } ]"#,
             ),
-            ("lookup.json", &"{\"names\":{\"3001\":\"scg\"}}".repeat(10)),
-            ("release/part-data-1.1.0.zip", "1234567"),
+            ("lookup.json", &json!({ "names": names }).to_string()),
+            ("release/.keep", ""),
+        ],
+    );
+    write_zip(
+        &archive(dir),
+        &[
+            Entry::File("part-data-1.1.0/index.json", b"{}"),
+            Entry::File("part-data-1.1.0/shapes/3001.glb", b"1234567890"),
+            Entry::File("part-data-1.1.0/connections/3001.json", b"{}"),
         ],
     );
     let report = Report {
@@ -360,10 +369,13 @@ fn sets_the_lookup_the_archive_and_the_new_parts_against_the_release_before() {
     let report = report::build(dir.path(), Some(&previous()), run(), &archive(dir.path()), before).unwrap();
     let growth = &report.growth;
     let Sizes { raw, gzip, brotli } = growth.lookup;
-    assert_eq!(raw, 240);
+    assert_eq!(raw, 271);
     assert!(gzip > 0 && gzip < raw, "{gzip} of {raw}");
     assert!(brotli > 0 && brotli < raw, "{brotli} of {raw}");
-    assert_eq!(growth.archive_bytes, 7);
+    assert_eq!(
+        growth.archive_bytes,
+        std::fs::metadata(archive(dir.path())).unwrap().len()
+    );
     assert_eq!(growth.previous_archive_bytes, Some(5));
     assert_eq!(growth.previous_seconds, Some(30.5));
     assert_eq!(
@@ -399,6 +411,55 @@ fn sets_the_lookup_the_archive_and_the_new_parts_against_the_release_before() {
     assert_eq!(first.growth.previous_seconds, None);
     let error = format!("{:#}", report::before(&dir.path().join("before"), "1.0.1").unwrap_err());
     assert!(error.contains("part-data-1.0.1.zip"), "{error}");
+}
+
+#[test]
+fn counts_the_files_of_the_archive_and_the_names_of_the_lookup() {
+    let dir = tempfile::tempdir().unwrap();
+    build(dir.path());
+    let report = report::build(dir.path(), None, run(), &archive(dir.path()), Before::default()).unwrap();
+    assert_eq!((report.counts.archive_files, report.counts.lookup_names), (3, 20));
+    report::write(&report, dir.path()).unwrap();
+    let written = json(&dir.path().join("run-report.json"));
+    assert_eq!(
+        written["counts"],
+        json!({ "parts": 3, "shapes": 2, "connections": 1, "grids": 1, "archive_files": 3, "lookup_names": 20 })
+    );
+}
+
+#[test]
+fn reports_what_became_of_the_tubes() {
+    let dir = tempfile::tempdir().unwrap();
+    build(dir.path());
+    let finds = json!({ "new_files": ["stud4f6n"], "with_shadow_points": ["stud4"],
+                        "coarse": { "3003": ["8/stud4"] } });
+    let connections = json!({ "by_hand": { "given": [], "stale": {}, "lost": {}, "unneeded": {} }, "parts": [
+        { "name": "3001", "connections": { "points": 3 },
+          "tubes": { "points": 2, "repeats": 1, "repeats_by_hand": [[0, 8, 0]], "dropped": 0 } },
+        { "name": "3002", "connections": { "points": 4 }, "tubes": { "points": 4, "repeats": 2, "dropped": 1 } },
+        { "name": "3003", "tubes": { "points": 0, "repeats": 0, "dropped": 2 } },
+    ], "tube_finds": finds });
+    write_files(dir.path(), &[("connections.json", &connections.to_string())]);
+    let report = report::build(dir.path(), None, run(), &archive(dir.path()), Before::default()).unwrap();
+    report::write(&report, dir.path()).unwrap();
+    let written = json(&dir.path().join("run-report.json"));
+    assert_eq!(
+        written["tubes"],
+        json!({ "points": 6, "parts": 2, "only_tubes": ["3002"], "repeats": 3, "repeats_by_hand": 1,
+                "dropped": { "3002": 1, "3003": 2 }, "finds": finds, "other_points": null })
+    );
+}
+
+#[test]
+fn reports_no_tubes_of_a_build_that_has_none() {
+    let dir = tempfile::tempdir().unwrap();
+    build(dir.path());
+    let report = report::build(dir.path(), None, run(), &archive(dir.path()), Before::default()).unwrap();
+    assert_eq!(report.tubes, Tubes::default());
+    assert!(
+        report.tubes.only_tubes.is_empty(),
+        "a part with no tube point has not only tube points"
+    );
 }
 
 #[test]

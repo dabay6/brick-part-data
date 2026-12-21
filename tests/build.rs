@@ -195,7 +195,14 @@ fn builds_a_release_and_its_run_report_from_the_kept_sources() {
     assert_eq!(report["version"], "2.0.0");
     assert_eq!(
         report["counts"],
-        json!({ "parts": 2, "shapes": 2, "connections": 2, "grids": 2 })
+        json!({ "parts": 2, "shapes": 2, "connections": 2, "grids": 2, "archive_files": 18, "lookup_names": 4 })
+    );
+    assert!(stdout.contains("part-data-2.0.0.zip: 18 files, SHA-256 "), "{stdout}");
+    assert!(stdout.contains("4 names in lookup.json\n"), "{stdout}");
+    assert_eq!(
+        report["tubes"]["other_points"],
+        Value::Null,
+        "no release before to set them against"
     );
     assert_eq!(report["failed"], json!([]));
     assert_eq!(
@@ -212,6 +219,27 @@ fn builds_a_release_and_its_run_report_from_the_kept_sources() {
     assert_eq!(report["growth"]["previous_archive_bytes"], Value::Null);
     assert!(stdout.contains(&format!("lookup.json: {lookup} bytes, ")), "{stdout}");
     assert!(report["run"]["seconds"].as_f64().unwrap() > 0.0);
+}
+
+#[test]
+fn counts_no_other_point_changed_in_a_release_built_again_from_the_same_sources() {
+    let dir = tempfile::tempdir().unwrap();
+    sources(dir.path());
+    let first = build(dir.path(), "2.0.0");
+    assert!(first.status.success(), "{}", String::from_utf8_lossy(&first.stderr));
+    // The build's folder holds every file its archive does, so it stands for the release unpacked.
+    let output = Command::new(env!("CARGO_BIN_EXE_brick-part-data"))
+        .args(["build", "--sources", "sources", "--pins", "pins.json"])
+        .args(["--version", "2.0.1", "--previous", "work/build"])
+        .args(["--viewer", "viewer.js", "--work", "again", "--out", "next"])
+        .current_dir(dir.path())
+        .env("RAYON_NUM_THREADS", "2")
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    let report = json(&dir.path().join("next/run-report.json"));
+    assert_eq!(report["previous"], "2.0.0");
+    assert_eq!(report["tubes"]["other_points"], json!({ "parts": 0, "first": [] }));
 }
 
 #[test]

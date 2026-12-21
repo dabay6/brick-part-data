@@ -506,8 +506,7 @@ fn build_release(args: &BuildArgs) -> Result<()> {
         &args.out,
     )?;
     let archive = args.out.join(release::file_name(version));
-    let report = run_report::build(&build, previous.as_ref(), Run::measure(started), &archive, before)?;
-    run_report::write(&report, &args.out)?;
+    let report = write_report(args, &build, previous.as_ref(), Run::measure(started), &archive, before)?;
     let sampled = sample::pick(&report.version, &Candidates::gather(&build, &report)?);
     let drawn = joints_check::sample(&build, &report.version)?;
     let page = review::write(&build, &report.version, &sampled, &drawn, &viewer, &args.out)?;
@@ -553,6 +552,25 @@ fn build_release(args: &BuildArgs) -> Result<()> {
         bail!("the build fails: {}", failures.join("; "));
     }
     Ok(())
+}
+
+/// Writes the run report of the build in `build`, whose archive is at `archive`, beside the archive, with
+/// the parts whose other points changed since the release before when the build was given one (RUN-3,
+/// TCK-4).
+fn write_report(
+    args: &BuildArgs,
+    build: &Path,
+    previous: Option<&index::Previous>,
+    run: Run,
+    archive: &Path,
+    before: Before,
+) -> Result<run_report::RunReport> {
+    let mut report = run_report::build(build, previous, run, archive, before)?;
+    if let Some(folder) = &args.previous {
+        report.tubes.other_points = Some(run_report::other_points(build, folder)?);
+    }
+    run_report::write(&report, &args.out)?;
+    Ok(report)
 }
 
 fn overlap_check(build: &Path, models: &Path, pins_file: &Path, limits: &Path) -> Result<overlap::Report> {

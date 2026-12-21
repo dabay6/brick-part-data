@@ -109,7 +109,13 @@ To publish a draft:
    stops: the two halves touch at each, and do not go into each other. A ball can show slightly inside its
    socket where its tilt is that of the ball turned a quarter about its stem.
 2. Read `run-report.json`: the parts that failed an output, the checks set against the release before, the
-   joints whose stops moved, the ball joints under `uneven` and `small`, and the run's peak memory.
+   joints whose stops moved, the ball joints under `uneven` and `small`, and the run's peak memory. Under
+   `tubes`, read `finds`, what the build found that its rules for tubes do not cover, which the review page
+   shows too; `dropped`, the tubes a part draws out of shape; and `other_points`, the parts whose points
+   other than tube points are not those of the release before, in content or in order. In a release built
+   from the same sources as the one before, `other_points.parts` is 0, and `changes.json` counts no joint
+   added, removed or changed. `counts` gives the number of files in the archive and of names in
+   `lookup.json`, for anyone who checks a release by them.
 3. Publish the draft, or delete it. A published release is never edited: no file is replaced and no tag moved.
    Only its notes may be corrected, when they or its files say something wrong.
 
