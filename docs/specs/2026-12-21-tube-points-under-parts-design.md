@@ -636,24 +636,25 @@ Alternatives weighed:
   first step of "To publish a draft", where it says to look over the parts and the joints, comes to
   say that the groups start closed and that this control opens them all. To close them all again,
   the page is opened again.
-- **PGE-9** How PGE-6 to PGE-8 are shown done. The viewer's tests (PGE-5) hold the run of groups:
-  the categories and then "Joints", the number each heading gives, and that the first group is the
-  one that starts open, for a sample with parts and for one with joints only. The page makes its
-  headings, its buttons and how the groups start from that one run, which is written where a test
-  can load it without drawing, as the grouping is. What only the page can show, the builder shows
-  once, on the page of the second plan's full build, with a headless browser as PGE-5 used: when the
-  page opens, one group is open, it holds the button marked as shown, and every other group is
-  closed; the control of PGE-8 then shows every button; and a button of a group that started closed
-  shows its part when pressed. That one heading opens and closes its group is the browser's doing
-  and is not shown. The owner sees the same on the `review.html` the builder hands over. No kept
-  test holds what the control does. Session's call, as in PGE-5.
+- **PGE-9** How PGE-6 to PGE-8 are shown done. The viewer's tests (PGE-5) hold the order of the
+  groups, the categories and then "Joints"; how many buttons each has; and which group is first, for
+  a sample with parts and for one with joints only. The page makes its headings, its buttons and how
+  the groups start from that same order, which is written where a test can load it without drawing,
+  and builds on the grouping of PGE-3 and not on a second one beside it. Whether a group's number
+  and its starting open are kept with the groups or read from them is the builder's. What only the
+  page can show, the builder shows once, on the page of the second plan's full build, with a
+  headless browser as PGE-5 used: when the page opens, one group is open, it holds the button marked
+  as shown, and every other group is closed; the control of PGE-8 then shows every button; and a
+  button of a group that started closed shows its part when pressed. That one heading opens and
+  closes its group is the browser's doing and is not shown. The owner sees the same on the
+  `review.html` the builder hands over. No kept test holds what the control does. Session's call, as
+  in PGE-5.
 
 Risks:
 
 - **A part is harder to come upon.** Its button is out of sight until its group is open, and a new
-  tube part nobody thought to look for is one of those. PGE-7 says how many parts each closed group
-  holds, PGE-8 opens them all, which leaves the list as it was after the first plan, and the
-  publishing steps say so.
+  tube part nobody thought to look for is one of those. PGE-8 opens them all, which leaves the list
+  as it was after the first plan, and the publishing steps say so.
 - **What TUB-5 found goes unseen.** It is what the owner must read before publishing. PGE-6 keeps it
   above the groups, where nothing closes it.
 
