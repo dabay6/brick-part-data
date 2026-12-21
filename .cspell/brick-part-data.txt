@@ -42,6 +42,7 @@ rustc
 rustup
 serde
 signum
+stug
 subarray
 submodel
 submodels

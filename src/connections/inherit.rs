@@ -1,7 +1,8 @@
 //! Inheritance: a file's connection points are those of every file it references, each placed by its
 //! reference, followed by its own Shadow Library file's lines in order (OUT-4). A snap's `mirror` and
 //! `scale` values say whether it passes through a mirrored or scaled reference, as LDCad's meta
-//! documentation gives them.
+//! documentation gives them. A tube file has a point of this project's own besides, which passes a
+//! reference by a rule of its own (GTH-1 to GTH-4).
 
 use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, PoisonError, RwLock};
@@ -10,6 +11,7 @@ use anyhow::{Context, Result, bail};
 
 use crate::connections::convert::Written;
 use crate::connections::meta::{self, IDENTITY, Matrix, Meta, multiply, turn};
+use crate::connections::tubes;
 use crate::ldraw::file::{Line, Point};
 use crate::ldraw::library::Library;
 
@@ -52,16 +54,41 @@ impl Connection {
             mirrored_finger: false,
         }
     }
+
+    /// The tube point a tube file has of its own, at its mouth, in the file's coordinates (GTH-1).
+    #[must_use]
+    pub fn tube() -> Self {
+        Self {
+            kind: tubes::KIND.to_owned(),
+            position: tubes::MOUTH,
+            orientation: tubes::INTO,
+            values: BTreeMap::new(),
+            added: false,
+            mirrored_finger: false,
+        }
+    }
+}
+
+/// What a file gives every file that references it: its points, and what became of the tubes on the way
+/// to it.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Gathered {
+    /// Its points, in its own coordinates, in the order they were gathered.
+    pub points: Arc<Vec<Connection>>,
+    /// How many tube points a reference took out of shape, and so dropped, in this file and in every file
+    /// it references, once for each time a file is reached (GTH-3).
+    pub dropped: usize,
 }
 
 /// Gathers the connection points of the parts of one LDraw library from one Shadow Library. Every
-/// file's points are kept once gathered, in one cache all threads share.
+/// file's points are kept once gathered, with what was dropped on the way to it, in one cache all threads
+/// share.
 #[derive(Debug)]
 pub struct Inheritance<'a> {
     library: &'a Library,
     shadow: &'a Library,
     added: BTreeMap<String, Vec<Connection>>,
-    cache: RwLock<HashMap<String, Arc<Vec<Connection>>>>,
+    cache: RwLock<HashMap<String, Gathered>>,
 }
 
 impl<'a> Inheritance<'a> {
@@ -93,12 +120,22 @@ impl<'a> Inheritance<'a> {
     /// themselves (CNV-4), or a Shadow Library file it reads does not parse or includes a file the
     /// Shadow Library lacks.
     pub fn points(&self, key: &str) -> Result<Arc<Vec<Connection>>> {
-        self.points_in(key, &mut Vec::new())
+        Ok(self.gathered(key)?.points)
     }
 
-    fn points_in(&self, key: &str, chain: &mut Vec<String>) -> Result<Arc<Vec<Connection>>> {
+    /// The points of the LDraw file under `key`, as [`points`](Self::points) gives them, with how many
+    /// tube points were dropped on the way to it.
+    ///
+    /// # Errors
+    ///
+    /// Fails as [`points`](Self::points) does.
+    pub fn gathered(&self, key: &str) -> Result<Gathered> {
+        self.gathered_in(key, &mut Vec::new())
+    }
+
+    fn gathered_in(&self, key: &str, chain: &mut Vec<String>) -> Result<Gathered> {
         if let Some(hit) = self.cache.read().unwrap_or_else(PoisonError::into_inner).get(key) {
-            return Ok(Arc::clone(hit));
+            return Ok(hit.clone());
         }
         if let Some(start) = chain.iter().position(|seen| seen == key) {
             bail!("a reference loop: {} -> {key}", chain[start..].join(" -> "));
@@ -111,6 +148,7 @@ impl<'a> Inheritance<'a> {
         }
         let file = self.library.read(key)?;
         let mut out = Vec::new();
+        let mut dropped = 0;
         chain.push(key.to_owned());
         for line in &file.lines {
             if let Line::Reference {
@@ -120,8 +158,15 @@ impl<'a> Inheritance<'a> {
                 ..
             } = line
             {
-                let child = self.points_in(&Library::key(file), chain)?;
-                out.extend(child.iter().filter_map(|point| through(point, rotation, position)));
+                let child = self.gathered_in(&Library::key(file), chain)?;
+                dropped += child.dropped;
+                for point in child.points.iter() {
+                    match through(point, rotation, position) {
+                        Some(placed) => out.push(placed),
+                        None if point.kind == tubes::KIND => dropped += 1,
+                        None => {}
+                    }
+                }
             }
         }
         chain.pop();
@@ -129,14 +174,20 @@ impl<'a> Inheritance<'a> {
             let lines = self.shadow_file(key)?;
             self.apply(&lines, &mut out, &IDENTITY, &[0.0; 3], true)?;
         }
+        if tubes::is_tube_file(self.library, key) {
+            out.push(Connection::tube());
+        }
         out.extend(self.added.get(key).into_iter().flatten().cloned());
         drop_repeats(&mut out);
-        let out = Arc::new(out);
+        let gathered = Gathered {
+            points: Arc::new(out),
+            dropped,
+        };
         self.cache
             .write()
             .unwrap_or_else(PoisonError::into_inner)
-            .insert(key.to_owned(), Arc::clone(&out));
-        Ok(out)
+            .insert(key.to_owned(), gathered.clone());
+        Ok(gathered)
     }
 
     fn shadow_file(&self, key: &str) -> Result<Vec<Meta>> {
@@ -167,8 +218,9 @@ impl<'a> Inheritance<'a> {
                     added: false,
                     mirrored_finger: false,
                 })),
+                // A tube point is not the Shadow Library's to clear, and the tube is still drawn (GTH-4).
                 Meta::Clear { id } => out.retain(|point| match id {
-                    None => false,
+                    None => point.kind == tubes::KIND,
                     Some(id) => !point.values.get("id").is_some_and(|own| own.eq_ignore_ascii_case(id)),
                 }),
                 Meta::Include { key, scale, placements } if follow => {
@@ -198,13 +250,19 @@ impl<'a> Inheritance<'a> {
 /// reference that scales the point's
 /// axes, it is kept only as its `scale` allows: `YOnly` when only its y axis is scaled, `ROnly` when
 /// its x and z axes are scaled alike and y is not, `YandR` when x and z are scaled alike, and never
-/// for `none`, the default, or any other value.
+/// for `none`, the default, or any other value. A tube point has no values: it passes a mirrored
+/// reference with its x axis flipped back (GTH-2), and a reference that scales it as long as it stays a
+/// tube a reader can use, however long the reference makes it (GTH-3).
 fn through(point: &Connection, rotation: &Matrix, position: &Point) -> Option<Connection> {
     let mut orientation = multiply(rotation, &point.orientation);
     let before = lengths(&point.orientation);
     let after = lengths(&orientation);
+    let tube = point.kind == tubes::KIND;
+    if tube && tubes::fault(&orientation).is_some() {
+        return None;
+    }
     let scaled = [0, 1, 2].map(|axis| (after[axis] - before[axis]).abs() > SAME_LENGTH * before[axis].max(1.0));
-    if scaled.contains(&true) {
+    if !tube && scaled.contains(&true) {
         let alike = (after[0] - after[2]).abs() <= SAME_LENGTH * after[0].max(1.0);
         let allowed = match point
             .values
@@ -223,7 +281,7 @@ fn through(point: &Connection, rotation: &Matrix, position: &Point) -> Option<Co
     }
     let mirrored = determinant(rotation) < 0.0;
     if mirrored {
-        let default = if matches!(point.kind.as_str(), "cyl" | "fgr") {
+        let default = if matches!(point.kind.as_str(), "cyl" | "fgr" | tubes::KIND) {
             "cor"
         } else {
             "none"
@@ -278,12 +336,12 @@ fn y_axis(matrix: &Matrix) -> Point {
     [matrix[1], matrix[4], matrix[7]].map(|value| value / length)
 }
 
-fn dot(a: &Point, b: &Point) -> f64 {
+pub(super) fn dot(a: &Point, b: &Point) -> f64 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
 
 /// The lengths of a matrix's columns: how long it makes each axis.
-fn lengths(matrix: &Matrix) -> [f64; 3] {
+pub(super) fn lengths(matrix: &Matrix) -> [f64; 3] {
     [0, 1, 2].map(|c| {
         (0..3)
             .map(|r| matrix[3 * r + c] * matrix[3 * r + c])
