@@ -57,6 +57,9 @@ first lists tubes (**the tube release**):
 5. No tube point stands where an ordinary socket of the same part already has its mouth, facing the
    same way.
 
+The tube release does the first four. It does not do the fifth, by the owner's decision (GTH-5), and
+that spec is amended to match before the designer's tube work is planned.
+
 **The bar** is the owner's: a set can be built step by step as its instructions print it. A real
 tube left out is the failure that bites, since a step cannot be done. A tube listed where no real
 stud fits costs less, since the designer takes a tube only while its key is used. So the converter
@@ -100,8 +103,8 @@ someone build what cannot be built in real life.
 **Goals:**
 
 - The next release lists a tube point at the mouth of every tube a part draws with a tube file, but
-  for three kinds the requirements name: a tube the part already gives as an ordinary socket
-  (GTH-5), one that repeats another (GTH-6), and one stretched out of shape (GTH-3).
+  for two kinds the requirements name: one that repeats another (GTH-6), and one stretched out of
+  shape (GTH-3).
 - `30565` has its six, so a designer that takes tubes can do step 8 of set 30708-1.
 - A reader that does not know tubes reads from the tube release, for every part, the points it read
   from 2.0.1: none is changed, moved or given another place in its file. The one thing new to it is
@@ -122,7 +125,8 @@ someone build what cannot be built in real life.
   drawn by other means (6 x 6 round plates with a hole, bricks with a reinforced underside), and
   2,582 places on 269 parts have nothing the scripts could find, mostly large bricks and plates
   whose undersides are open. Nobody looked at either group. HND-1 lets one that matters be added;
-  this work places none. Session's call.
+  this work places none. Owner's decision: they are the queued item
+  `2026-12-21-tubes-drawn-without-a-tube-file`, with the partial tubes of TUB-4.
 - The other tube-like files (TUB-4).
 - The 430 sockets the Shadow Library gives from their closed end, inside minifig hair and hats. They
   are the queued item `2026-12-21-sockets-closed-at-the-near-end`.
@@ -134,8 +138,8 @@ someone build what cannot be built in real life.
 
 **Anti-goals,** failures even if it technically works:
 
-- A tube that a part draws with a tube file, round and a stud wide, that a reader cannot find: it
-  has neither a tube point nor an ordinary socket at its mouth.
+- A tube that a part draws with a tube file, round and a stud wide, that a reader cannot find: no
+  tube point stands at its mouth.
 - A release that changes a point that a reader that does not know tubes reads, or its place in its
   file.
 - A tube point a reader could take for an ordinary socket.
@@ -239,23 +243,23 @@ someone build what cannot be built in real life.
   however often and on however many threads a file is gathered. Session's call on the numbers.
 - **GTH-4** A Shadow Library line that clears a part's inherited points (`SNAP_CLEAR`) clears no
   tube point. The line was written for the Shadow Library's own points, and the tube is still drawn.
-- **GTH-5** Once a part's points are gathered, a tube point is left out when the part has an
-  ordinary socket within 0.5 LDU of its mouth whose minus Y direction is within 8 degrees of the
-  tube point's. The Shadow Library's own file for such a part already gives the tube as a socket,
-  which a reader takes without being asked: 575 tubes on 404 parts in the recon. A `cyl` point of
-  another kind does not count: `3022` has one with `secs` `S 16 4`, the square recess between its
-  walls, at `[0, 8, 0]`, and keeps its tube point there. This is the fifth thing the designer's spec
-  asks (Intent). Session's call on the two numbers, which are those the recon counted with; 0.5 LDU
-  is also how near the designer wants a stud to a socket. Only a socket at the mouth counts. Two
-  tubes in the recon, in `15535` and `4151b`, have an ordinary socket at their closed end instead,
-  facing the same way; they keep their tube points, and those sockets are of the kind the queued
-  item in the non-goals is about.
+- **GTH-5** A tube point is written also where the part already has an ordinary socket at the tube's
+  mouth, facing the same way. The Shadow Library's own file for such a part gives the tube as a
+  socket, which a reader takes without being asked: 575 tubes on 404 parts in the recon, counted as
+  a socket within 0.5 LDU of the mouth whose minus Y direction is within 8 degrees of the tube
+  point's. So every tube of a tube file has a tube point, the tubes of a part are its tube points,
+  and the converter sets a tube point against no point of another type. Owner's decision, on
+  2026-12-21. The designer's spec asks the opposite as its fifth condition (Intent) and is amended.
+  Its own rule for reading tubes already takes a tube point at the mouth of a socket it knows as no
+  tube, so those places behave there as they do today; the readme tells other readers to do the same
+  (TRL-2).
 - **GTH-6** Of two tube points of one part within 0.5 LDU of each other and facing within 8 degrees
   of the same way, only the first gathered is kept. Seven tubes in the recon repeat another. Six are
   drawn twice exactly alike (four in `45341`, two in `7808`), and the converter already writes two
   identical points once. The seventh, in `2677`, is drawn twice turned about its own line, so its
   two points differ in their x and z directions, which mean nothing for a round tube; only this rule
-  makes them one. Session's call to use the two numbers of GTH-5.
+  makes them one. Session's call on the two numbers, which are those the recon counted with; 0.5 LDU
+  is also how near the designer wants a stud to a socket.
 - **GTH-7** In a part's file, every point the part has without tubes keeps the place it has without
   them, and the tube points follow, in the order they were gathered. `joints/joints.json` names a
   point by its place in its part's file (FIL-1), and readers number points the same way, so this is
@@ -267,12 +271,11 @@ someone build what cannot be built in real life.
   sorts the points, so the test of REP-2 comes to compare the order of each part's points too.
 - **GTH-8** A part whose only points are tube points gets a connection file like any other, and its
   entries in the index and the lookup say it has one. In the recon 118 parts with no file today,
-  with 357 tubes between them, get one. All told the recon expects 15,573 tube points on 1,440
-  parts: the 16,156 uses less the 575 of GTH-5, the 7 of GTH-6 and the 1 of GTH-3. The 1,440 are
-  fewer than the 1,787 parts that use a tube file because 347 of GTH-5's 404 parts have every tube
-  of theirs given as a socket already. CHK-4a, which lists a part LDraw changed after the Shadow
-  Library was made, counts a part only when it has a point that is not a tube point: a tube point
-  comes from the LDraw files themselves, and cannot be out of step with them.
+  with 357 tubes between them, get one. All told the recon expects 16,148 tube points on 1,786
+  parts: the 16,156 uses less the 7 of GTH-6 and the 1 of GTH-3, which is the only tube of `98220`.
+  CHK-4a, which lists a part LDraw changed after the Shadow Library was made, counts a part only
+  when it has a point that is not a tube point: a tube point comes from the LDraw files themselves,
+  and cannot be out of step with them.
 - **GTH-9** A tube point is checked against its part's shape as every point is (CHK-4). A mouth is 6
   LDU from its own rim, inside the 8 LDU the check allows.
 
@@ -289,15 +292,14 @@ someone build what cannot be built in real life.
   allows, or whose three directions are left-handed. It is marked `added` in the part's file,
   belongs to the part as PNT-3 says, comes among the tube points (GTH-7), and passes references as
   GTH-2 and GTH-3 say. Unlike the finger and ball points of that file, it carries no `mirror` value,
-  and passes a mirrored reference anyway. It is a tube point like any other to GTH-5 and GTH-6: one
-  that stands at an ordinary socket, or repeats a tube point gathered before it, is left out. When
-  that happens in the part its entry names, the build says so on its output, naming the part and the
-  position as the entry gives them, and counts it (TCK-3), so its entry can be removed. Where it is
-  left out only in an assembly that uses the part, nothing is said: the entry is still needed.
-  PNT-4's list of entries no longer needed is not changed for it, and stays one of finger and ball
-  points. Stale and lost entries follow PNT-4 unchanged. This work places none. Session's call:
-  without it the first set that needs a tube drawn without a tube file would need a converter
-  change.
+  and passes a mirrored reference anyway. It is a tube point like any other to GTH-6: one that
+  repeats a tube point gathered before it is left out. When that happens in the part its entry
+  names, the build says so on its output, naming the part and the position as the entry gives them,
+  and counts it (TCK-3), so its entry can be removed. Where it is left out only in an assembly that
+  uses the part, nothing is said: the entry is still needed. PNT-4's list of entries no longer
+  needed is not changed for it, and stays one of finger and ball points. Stale and lost entries
+  follow PNT-4 unchanged. This work places none. Session's call: without it the first set that needs
+  a tube drawn without a tube file would need a converter change.
 - **HND-2** `by-hand/README.md` says how to write a tube point, with an example, and what the build
   prints when one is left out. Its sentence that the points there give `mirror` as `cor` comes to
   say that of finger and ball points only.
@@ -321,8 +323,9 @@ someone build what cannot be built in real life.
   - that a stud seated in a tube is a join like any other;
   - that a tube point does not promise the tube is empty or that a real stud fits: another piece of
     an assembly may sit in it, and the part's solid grid shows that;
-  - that a tube where the part already has an ordinary socket has no tube point, with the rule of
-    GTH-5, so the tubes of a part are its tube points and those sockets;
+  - that the tubes of a part are its tube points, and that some 575 of them stand where the part
+    also has an ordinary socket at the same mouth, facing the same way (GTH-5), with what an
+    ordinary socket is; a reader should take such a pair as one place, the socket's;
   - that a tube a part draws without one of the tube files may be missing;
   - that tube points follow the Shadow Library's points and those placed by hand in a file, so
     adding them moved no point (GTH-7).
@@ -352,21 +355,21 @@ someone build what cannot be built in real life.
 
 - **TCK-1** Tests hold: a tube point through a mirrored reference, a lengthening one, a widening one
   and a file that groups tubes (GTH-1 to GTH-3); a `SNAP_CLEAR` that keeps it and still clears a
-  `cyl` point inherited with it (GTH-4); one left out for an ordinary socket, and one kept beside a
-  `cyl` point that is not one (GTH-5); a repeat (GTH-6); the order, with Shadow Library points and
-  points by hand in the same part (GTH-7); a part with only tube points (GTH-8); a tube point by
-  hand read, marked `added`, and left out where it repeats one (HND-1); the joints of a part the
-  same with its tube points as without; the tube points of the four parts of TCK-2; a part with only
-  tube points left out of CHK-4a's list (GTH-8); the same points in the same order at two thread
-  counts (GTH-7); a tube point kept through a reference that turns it 45 degrees with its numbers
-  written to four decimals, one dropped for a y direction of no length and one for a skewed
-  reference, and each drop counted for every part that uses the file (GTH-3); a point by hand
-  refused for each reason of HND-1; a part counted by TCK-4 for a point that only moved, one for a
-  file lost, one for a file gained with a point that is not a tube point, and one not counted for a
-  file gained with tube points only; the two sample groups of PGE-2, with their sizes, a part whose
-  points did not change left out, and the same picks for the same version; the two counts of TRL-5;
-  and each report of TUB-5: a new tube file, a tube file whose Shadow Library file gives a point,
-  and a part that reaches a tube file's coarser copy.
+  `cyl` point inherited with it (GTH-4); one kept where an ordinary socket stands at its mouth
+  (GTH-5); a repeat (GTH-6); the order, with Shadow Library points and points by hand in the same
+  part (GTH-7); a part with only tube points (GTH-8); a tube point by hand read, marked `added`, and
+  left out where it repeats one (HND-1); the joints of a part the same with its tube points as
+  without; the tube points of the four parts of TCK-2; a part with only tube points left out of
+  CHK-4a's list (GTH-8); the same points in the same order at two thread counts (GTH-7); a tube
+  point kept through a reference that turns it 45 degrees with its numbers written to four decimals,
+  one dropped for a y direction of no length and one for a skewed reference, and each drop counted
+  for every part that uses the file (GTH-3); a point by hand refused for each reason of HND-1; a
+  part counted by TCK-4 for a point that only moved, one for a file lost, one for a file gained with
+  a point that is not a tube point, and one not counted for a file gained with tube points only; the
+  two sample groups of PGE-2, with their sizes, a part whose points did not change left out, and the
+  same picks for the same version; the two counts of TRL-5; and each report of TUB-5: a new tube
+  file, a tube file whose Shadow Library file gives a point, and a part that reaches a tube file's
+  coarser copy.
 - **TCK-2** Four parts join the list of reference connection points (CHK-5), each with a file in
   `references/points/` that holds all its points, tube points among them, so the build fails when
   one is changed, lost or added. Their tube points are:
@@ -380,7 +383,7 @@ someone build what cannot be built in real life.
   The positions were read from the parts' LDraw files for this spec, and tests hold them (TCK-1).
   The files are made as `references/README.md` says a part is added, with the `references remake`
   command. That command takes a part's points straight from inheritance today, without tubes. It
-  comes to write them as a build writes the part's file, tube points included and GTH-5 to GTH-7
+  comes to write them as a build writes the part's file, tube points included and GTH-6 and GTH-7
   applied, or a remade reference would fail a build that is right. A reference does not hold a
   point's place in its file, since the comparison takes the points in any order; the order is held
   by TCK-1 and seen by TCK-4. None of the four parts has a point
@@ -390,15 +393,15 @@ someone build what cannot be built in real life.
   The three files there already name `cyl` alone, so a tube point on one of their parts is not
   compared, and they stay as they are. The four new files name none, and cover every point.
 - **TCK-3** The run report gains a part on tubes: how many tube points were written, on how many
-  parts; the parts whose file holds only tube points; how many tubes GTH-5 and GTH-6 left out; the
-  number of those left out that were placed by hand (HND-1); the tubes GTH-3 dropped, by part; and
-  what TUB-5 found. The `connections` command prints the first two numbers. All of it reaches the
-  run report through the list that command writes of every part, `connections.json` in the build's
-  folder, which the run report already reads for what it says of connection points. GTH-5 and GTH-6
-  are applied part by part, as each part's file is written, so the list says for each part how many
-  tube points its file holds, how many each rule left out, and how many GTH-3 dropped on the way to
-  it. What TUB-5 found is of the library and not of a part, and stands in the list once. The sample
-  of PGE-2 is made from the same list.
+  parts; the parts whose file holds only tube points; how many tubes GTH-6 left out; the number of
+  those left out that were placed by hand (HND-1); the tubes GTH-3 dropped, by part; and what TUB-5
+  found. The `connections` command prints the first two numbers. All of it reaches the run report
+  through the list that command writes of every part, `connections.json` in the build's folder,
+  which the run report already reads for what it says of connection points. GTH-6 is applied part by
+  part, as each part's file is written, so the list says for each part how many tube points its file
+  holds, how many GTH-6 left out, and how many GTH-3 dropped on the way to it. What TUB-5 found is
+  of the library and not of a part, and stands in the list once. The sample of PGE-2 is made from
+  the same list.
 - **TCK-4** When a build has the release before, its run report says how many parts have points
   other than tube points that are not that release's: for each part both releases have a connection
   file for, the points of each file that are not tube points are set side by side, in the order the
@@ -411,7 +414,7 @@ someone build what cannot be built in real life.
   of 2.0.1, the number is 0, and `changes.json` counts no joint added, removed or changed. The owner
   sees both on the draft the build workflow made, before publishing it, and `CONTRIBUTING.md`, where
   it says what to read in the run report, names them. Session's call.
-- **TCK-5** The builder sets the first full build's numbers beside the recon's (GTH-3, GTH-5, GTH-6,
+- **TCK-5** The builder sets the first full build's numbers beside the recon's (GTH-3, GTH-6,
   GTH-8) and says, where one is off by more than 5 in 100, why. The tubes GTH-3 dropped are named
   part by part, whatever their number: the recon expects one, in `98220`.
 
@@ -490,11 +493,11 @@ someone build what cannot be built in real life.
 - **A build that fails when a point of another type follows a tube point.** The session's first
   call. Rejected: the converter makes the order itself, a test holds it, and TCK-4 checks the rule
   that matters, that no other point moved, on the whole release.
-- **A tube point at every tube, also where the part has an ordinary socket there** (no GTH-5). The
-  converter would then match nothing, as OUT-4 has it, and "the tubes of a part" would be its tube
-  points alone. Nothing is known to break in the designer: its spec already reads a tube point at a
-  socket it knows as no tube. GTH-5 is kept because that spec, which is approved, asks for it; the
-  owner can have that spec amended and GTH-5 dropped.
+- **No tube point where the part already has an ordinary socket at the mouth,** as the designer's
+  spec asks, which is how this spec was first written. Rejected by the owner: the converter would
+  need a rule that sets tube points against sockets, with its tests and its counts, and "the tubes
+  of a part" would be its tube points and some of its sockets. The designer's own rule already takes
+  such a tube point as no tube, so nothing is lost there, and its spec is amended.
 
 ## Risks
 
@@ -513,16 +516,17 @@ someone build what cannot be built in real life.
   report of the release itself says how many parts have another point changed or moved (TCK-4), and
   the references there already are still compared.
 - **The Shadow Library switches its own tube socket on.** Its position would be the tube's closed
-  end, where GTH-5 does not look, so parts would have both. A sources update runs no build, so
-  TUB-5 reports it at the first build after: on the draft's review page, above the list the owner
+  end, so a part would have a socket and a tube point for one tube. A sources update runs no build,
+  so TUB-5 reports it at the first build after: on the draft's review page, above the list the owner
   looks over before publishing.
 - **A later LDraw update adds a tube file.** TUB-5 reports it.
-- **"Ordinary socket" is one reader's rule.** Another reader may take more kinds of `cyl` point as a
-  socket for a stud, and then find a tube point on one. The readme states the rule used (TRL-2), and
-  the designer's spec reads a tube point at a socket it knows as no tube.
+- **A reader takes both the socket and the tube point at one mouth** (GTH-5), and joins a stud there
+  twice or counts two places. The designer's spec reads a tube point at a socket it knows as no
+  tube, and the readme tells every reader to (TRL-2). A reader that does not know tubes sees no
+  tube point at all.
 - **Tube points under CC BY-SA though made from CC BY files.** TRL-3 gives the reasoning; the owner
   can choose otherwise before approving.
-- **The archive grows.** About 15,580 points of some 150 bytes each, as written, is 2 to 3 MB before
+- **The archive grows.** About 16,150 points of some 150 bytes each, as written, is 2 to 3 MB before
   compression, in an archive of over 100 MB.
 
 ## Left to the builder
@@ -533,7 +537,7 @@ someone build what cannot be built in real life.
   and the page the owner looks the tubes over on already draws each part at one size.
 - How the tube files' points are handed to inheritance, and how its rules come to pass them (GTH-2
   to GTH-4), as long as a published tube point has empty `values`.
-- Where GTH-5 to GTH-7 are applied, as long as they hold for every converted part, assemblies
+- Where GTH-6 and GTH-7 are applied, as long as they hold for every converted part, assemblies
   included.
 - The names of the run report's new fields, the sample's reasons as the page words them, the tube
   color, and what the build prints for TUB-5 and HND-1.
