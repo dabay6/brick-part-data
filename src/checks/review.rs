@@ -250,6 +250,7 @@ nav button[aria-current] { background: #dde8f5; }
 nav small { display: block; color: #555; }
 nav section { padding: 0 0.6rem; border-bottom: 1px solid #ccc; }
 nav li { overflow-wrap: anywhere; }
+nav h3 { margin: 0; padding: 0.3rem 0.6rem; border-bottom: 1px solid #ccc; background: #eee; font-size: 0.85rem; }
 main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 header { padding: 0.6rem 1rem; border-bottom: 1px solid #ccc; }
 header h1 { margin: 0 0 0.2rem; font-size: 1.1rem; }
