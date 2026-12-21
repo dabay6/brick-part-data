@@ -135,6 +135,10 @@ fn build(dir: &Path) {
     overlap::write(&report, dir).unwrap();
 }
 
+fn names(names: &[&str]) -> Vec<String> {
+    names.iter().map(|&name| name.to_owned()).collect()
+}
+
 fn previous() -> Previous {
     serde_json::from_value(json!({
         "format_version": 1, "version": "1.0.0", "sources": pins(), "parts": [],
@@ -282,6 +286,57 @@ fn samples_points_placed_by_hand_when_new_or_changed_and_when_stale() {
     ] {
         write_files(dir.path(), &[("changes.json", &changes.to_string())]);
         assert_eq!(gather().by_hand, ["3001"], "{changes}");
+    }
+}
+
+#[test]
+fn samples_parts_with_tube_points_when_their_points_are_new_or_changed() {
+    let dir = tempfile::tempdir().unwrap();
+    build(dir.path());
+    let connections = json!({ "by_hand": { "given": [], "stale": {}, "lost": {}, "unneeded": {} }, "parts": [
+        { "name": "3001", "connections": { "points": 3 }, "tubes": { "points": 2, "repeats": 0, "dropped": 0 } },
+        { "name": "3002", "connections": { "points": 4 }, "tubes": { "points": 4, "repeats": 0, "dropped": 0 } },
+        { "name": "3003", "tubes": { "points": 0, "repeats": 0, "dropped": 1 } },
+        { "name": "3004", "connections": { "points": 1 } },
+    ], "tube_finds": { "new_files": [], "with_shadow_points": [], "coarse": {} } });
+    write_files(dir.path(), &[("connections.json", &connections.to_string())]);
+    let report = report::build(
+        dir.path(),
+        Some(&previous()),
+        run(),
+        &archive(dir.path()),
+        Before::default(),
+    )
+    .unwrap();
+    let gather = || {
+        let candidates = Candidates::gather(dir.path(), &report).unwrap();
+        (candidates.tubes, candidates.only_tubes)
+    };
+    // Only 3001's grid changed, and 3003, which was added, has no tube point.
+    assert_eq!(gather(), (vec![], vec![]));
+    let points = json!({ "name": "3001", "outputs": ["connections"] });
+    for (changes, tubes, only_tubes) in [
+        // 3002's points did not change.
+        (
+            json!({ "previous": "1.0.0", "added": ["3003", "3004"], "changed": [points] }),
+            vec!["3001"],
+            vec![],
+        ),
+        (
+            json!({ "previous": "1.0.0", "added": ["3002"], "changed": [points] }),
+            vec!["3001", "3002"],
+            vec!["3002"],
+        ),
+        // With no release before, every part's points are new.
+        (
+            json!({ "previous": null, "added": [], "changed": [] }),
+            vec!["3001", "3002"],
+            vec!["3002"],
+        ),
+    ] {
+        write_files(dir.path(), &[("changes.json", &changes.to_string())]);
+        let (with, only) = gather();
+        assert_eq!((with, only), (names(&tubes), names(&only_tubes)), "{changes}");
     }
 }
 
