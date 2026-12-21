@@ -627,13 +627,56 @@ Expected: the format, check and spelling report nothing to fix; the commit is ma
 
 **Files:**
 - Modify: `src/connections/convert.rs`, `src/connections/tubes.rs`, `src/main.rs`
-- Test: `tests/tube_points.rs`, `tests/connections.rs`
+- Test: `tests/tube_points.rs`, `tests/connections.rs`, `tests/common/mod.rs`
 
 **Interfaces:**
 - Consumes: `Inheritance::gathered` and `tubes::KIND` (Task 1); `convert::unique`, `Written` and `PartConnections`; the `connections` command and the check of a point against its part's shape (CHK-4).
-- Produces: `tubes::repeats(first, second) -> bool`; `convert::arrange(points) -> Arranged`, with `Arranged { points, repeats }`; `PartConnections.tubes: Option<PartTubes>`, with `PartTubes { points, repeats, dropped }`, written for each part into `connections.json`; a connection file for a part whose only points are tube points; the `connections` command's line `<n> tube points on <m> parts`.
+- Produces: `tubes::repeats(first, second) -> bool`; `convert::arrange(points) -> Arranged`, with `Arranged { points, repeats }`; `PartConnections.tubes: Option<PartTubes>`, with `PartTubes { points, repeats, dropped }`, written for each part into `connections.json`; a connection file for a part whose only points are tube points; the `connections` command's line `<n> tube points on <m> parts`; `CONNECTIONS`, `PLATE`, `ldraw_file` and `points` in `tests/common/mod.rs`, which Tasks 3 and 4 use too.
 
 - [ ] **Step 1: Write the failing tests: a tube point as written, the order of a part's points, a repeat, a part with only tube points, the check against the shape, the drops by part, the thread counts, and the joints**
+
+```rust edit path=tests/common/mod.rs
+<<<<<<< find
+}
+
+/// Checks that the program succeeded, and shows what it printed to stderr when it did not.
+=======
+}
+
+/// The arguments of the connections command, run in a folder that holds the libraries in `ldraw` and
+/// `shadow` and the pins in `pins.json`: it writes into `out`, the last argument.
+pub const CONNECTIONS: [&str; 9] = [
+    "connections",
+    "--ldraw",
+    "ldraw",
+    "--shadow",
+    "shadow",
+    "--pins",
+    "pins.json",
+    "--out",
+    "out",
+];
+
+/// The top and the bottom of a 2 x 2 plate, as the lines of an LDraw file.
+pub const PLATE: &str = "4 16 -20 0 -20 20 0 -20 20 0 20 -20 0 20\n4 16 -20 8 -20 20 8 -20 20 8 20 -20 8 20\n";
+
+/// An LDraw file of the update `update`, with `description` as its first line and `body` after its header.
+pub fn ldraw_file(description: &str, update: &str, body: &str) -> String {
+    format!(
+        "0 {description}\n0 Author: Alice\n0 !LDRAW_ORG Part UPDATE {update}\n\
+         0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt\n0 BFC CERTIFY CCW\n{body}"
+    )
+}
+
+/// The points of `name`'s connection file in `out`, where the connections command wrote in `dir`.
+pub fn points(dir: &Path, name: &str) -> Vec<Value> {
+    let file = json(&dir.join(format!("out/connections/{name}.json")));
+    file["points"].as_array().unwrap().clone()
+}
+
+/// Checks that the program succeeded, and shows what it printed to stderr when it did not.
+>>>>>>> replace
+```
 
 ```rust edit path=tests/connections.rs
 <<<<<<< find
@@ -670,20 +713,13 @@ use serde_json::{Value, json};
 
 #[expect(dead_code, reason = "these tests write folders of files, never a zip archive")]
 mod common;
-use common::{command, cuboid, joints, json, list, part, succeeds, write_files};
+use common::{
+    CONNECTIONS, PLATE, command, cuboid, joints, json, ldraw_file, list, part, points, succeeds, write_files,
+};
 
 const IDENTITY: &str = "1 0 0 0 1 0 0 0 1";
 /// A plate's reference to a tube file: turned over, so mirrored, with the tube's foot 4 LDU down.
 const TURNED_OVER: &str = "1 0 0 0 -1 0 0 0 1";
-/// The top and the bottom of a 2 x 2 plate.
-const PLATE: &str = "4 16 -20 0 -20 20 0 -20 20 0 20 -20 0 20\n4 16 -20 8 -20 20 8 -20 20 8 20 -20 8 20\n";
-
-fn file(description: &str, update: &str, body: &str) -> String {
-    format!(
-        "0 {description}\n0 Author: Alice\n0 !LDRAW_ORG Part UPDATE {update}\n\
-         0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt\n0 BFC CERTIFY CCW\n{body}"
-    )
-}
 
 /// The lines of a file's body, one after another.
 fn lines(lines: &[&str]) -> String {
@@ -724,33 +760,36 @@ fn sources(dir: &Path) {
     write_files(
         dir,
         &[
-            ("ldraw/p/stud4.dat", &file("Stud Tube Open", "2026-08", "")),
-            ("ldraw/p/stud.dat", &file("Stud", "2026-08", "")),
-            ("ldraw/p/plate.dat", &file("Plate", "2026-08", PLATE)),
+            ("ldraw/p/stud4.dat", &ldraw_file("Stud Tube Open", "2026-08", "")),
+            ("ldraw/p/stud.dat", &ldraw_file("Stud", "2026-08", "")),
+            ("ldraw/p/plate.dat", &ldraw_file("Plate", "2026-08", PLATE)),
             (
                 "ldraw/parts/3022.dat",
-                &file("Plate  2 x  2", "2026-08", &lines(&[&tube(0.0), &plate, &stud])),
+                &ldraw_file("Plate  2 x  2", "2026-08", &lines(&[&tube(0.0), &plate, &stud])),
             ),
             (
                 "ldraw/parts/far.dat",
-                &file("Far", "2026-08", &lines(&[&tube(100.0), &plate, &stud])),
+                &ldraw_file("Far", "2026-08", &lines(&[&tube(100.0), &plate, &stud])),
             ),
             (
                 "ldraw/parts/later.dat",
-                &file("Later", "2026-10", &lines(&[&tube(0.0), &plate, &stud])),
+                &ldraw_file("Later", "2026-10", &lines(&[&tube(0.0), &plate, &stud])),
             ),
             (
                 "ldraw/parts/mixed.dat",
-                &file("Mixed", "2026-08", &lines(&[&tube(0.0), &plate, &stud])),
+                &ldraw_file("Mixed", "2026-08", &lines(&[&tube(0.0), &plate, &stud])),
             ),
-            ("ldraw/parts/none.dat", &file("None", "2026-08", &plate)),
-            ("ldraw/parts/pair.dat", &file("Pair", "2026-08", &pair)),
-            ("ldraw/parts/repeated.dat", &file("Repeated", "2026-08", &repeated)),
+            ("ldraw/parts/none.dat", &ldraw_file("None", "2026-08", &plate)),
+            ("ldraw/parts/pair.dat", &ldraw_file("Pair", "2026-08", &pair)),
+            (
+                "ldraw/parts/repeated.dat",
+                &ldraw_file("Repeated", "2026-08", &repeated),
+            ),
             (
                 "ldraw/parts/tubes.dat",
-                &file("Tubes", "2026-10", &lines(&[&tube(-10.0), &tube(10.0), &plate])),
+                &ldraw_file("Tubes", "2026-10", &lines(&[&tube(-10.0), &tube(10.0), &plate])),
             ),
-            ("ldraw/parts/wide.dat", &file("Wide", "2026-08", &wide)),
+            ("ldraw/parts/wide.dat", &ldraw_file("Wide", "2026-08", &wide)),
             ("shadow/p/stud.dat", "0 !LDCAD SNAP_CYL [gender=M] [secs=R 6 4]\n"),
             (
                 "shadow/parts/3022.dat",
@@ -765,24 +804,6 @@ fn sources(dir: &Path) {
     let mut pins = json(&Path::new(env!("CARGO_MANIFEST_DIR")).join("sources/pins.json"));
     pins["shadow"]["covers"] = "2026-08".into();
     fs::write(dir.join("pins.json"), pins.to_string()).unwrap();
-}
-
-const CONNECTIONS: [&str; 9] = [
-    "connections",
-    "--ldraw",
-    "ldraw",
-    "--shadow",
-    "shadow",
-    "--pins",
-    "pins.json",
-    "--out",
-    "out",
-];
-
-/// The points of `name`'s file in the build in `dir`.
-fn points(dir: &Path, name: &str) -> Vec<Value> {
-    let file = json(&dir.join(format!("out/connections/{name}.json")));
-    file["points"].as_array().unwrap().clone()
 }
 
 fn kinds(points: &[Value]) -> Vec<&str> {
@@ -967,14 +988,14 @@ fn leaves_the_joints_of_a_part_as_they_are_without_its_tube_points() {
         write_files(
             dir.path(),
             &[
-                ("ldraw/p/stud4.dat", &file("Stud Tube Open", "2026-08", "")),
+                ("ldraw/p/stud4.dat", &ldraw_file("Stud Tube Open", "2026-08", "")),
                 (
                     "ldraw/parts/finger.dat",
-                    &file("Finger", "2026-08", &lines(&[&under, &finger])),
+                    &ldraw_file("Finger", "2026-08", &lines(&[&under, &finger])),
                 ),
                 (
                     "ldraw/parts/fork.dat",
-                    &file("Fork", "2026-08", &lines(&[&under, &fork])),
+                    &ldraw_file("Fork", "2026-08", &lines(&[&under, &fork])),
                 ),
                 ("shadow/parts/finger.dat", "0 !LDCAD SNAP_FGR [genderOfs=M] [seq=4]\n"),
                 ("shadow/parts/fork.dat", "0 !LDCAD SNAP_FGR [genderOfs=M] [seq=2 4 2]\n"),
@@ -1245,7 +1266,7 @@ Expected: PASS.
 ```sh
 yak stack format && yak stack check
 npm run spell
-git add tests/tube_points.rs tests/connections.rs src/connections/convert.rs src/connections/tubes.rs src/main.rs
+git add tests/tube_points.rs tests/connections.rs tests/common/mod.rs src/connections/convert.rs src/connections/tubes.rs src/main.rs
 git commit -m "feat(connections): write a part's tube points after its other points"
 ```
 Expected: the format, check and spelling report nothing to fix; the commit is made.
@@ -1383,20 +1404,11 @@ use serde_json::{Value, json};
 
 #[expect(dead_code, reason = "these tests write folders of files, never a zip archive")]
 mod common;
-use common::{command, json, list, part, succeeds, write_files};
+use common::{CONNECTIONS, PLATE, command, json, ldraw_file, list, part, points, succeeds, write_files};
 
 const IDENTITY: &str = "1 0 0 0 1 0 0 0 1";
-/// The top and the bottom of a 2 x 2 plate.
-const PLATE: &str = "4 16 -20 0 -20 20 0 -20 20 0 20 -20 0 20\n4 16 -20 8 -20 20 8 -20 20 8 20 -20 8 20\n";
 /// A reference to the tube file, turned over under a plate, with its mouth at 0, 8, 0.
 const TUBE: &str = "1 16 0 4 0 1 0 0 0 -1 0 0 0 1 stud4.dat\n";
-
-fn file(description: &str, body: &str) -> String {
-    format!(
-        "0 {description}\n0 Author: Alice\n0 !LDRAW_ORG Part UPDATE 2026-08\n\
-         0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt\n0 BFC CERTIFY CCW\n{body}"
-    )
-}
 
 /// A tube point as `by-hand/points.json` holds one, with its mouth at `x`, 8, 0.
 fn by_hand(x: f64) -> Value {
@@ -1415,18 +1427,21 @@ fn sources(dir: &Path) {
     write_files(
         dir,
         &[
-            ("ldraw/p/stud4.dat", &file("Stud Tube Open", "")),
-            ("ldraw/p/stud.dat", &file("Stud", "")),
-            ("ldraw/p/plate.dat", &file("Plate", PLATE)),
-            ("ldraw/parts/hand.dat", &file("Hand", &plate)),
-            ("ldraw/parts/drawn.dat", &file("Drawn", &format!("{TUBE}{plate}"))),
+            ("ldraw/p/stud4.dat", &ldraw_file("Stud Tube Open", "2026-08", "")),
+            ("ldraw/p/stud.dat", &ldraw_file("Stud", "2026-08", "")),
+            ("ldraw/p/plate.dat", &ldraw_file("Plate", "2026-08", PLATE)),
+            ("ldraw/parts/hand.dat", &ldraw_file("Hand", "2026-08", &plate)),
+            (
+                "ldraw/parts/drawn.dat",
+                &ldraw_file("Drawn", "2026-08", &format!("{TUBE}{plate}")),
+            ),
             (
                 "ldraw/parts/mirrored.dat",
-                &file("Mirrored", "1 16 50 0 0 -1 0 0 0 5 0 0 0 1 hand.dat\n"),
+                &ldraw_file("Mirrored", "2026-08", "1 16 50 0 0 -1 0 0 0 5 0 0 0 1 hand.dat\n"),
             ),
             (
                 "ldraw/parts/both.dat",
-                &file("Both", &format!("{TUBE}1 16 0 0 0 {IDENTITY} hand.dat\n")),
+                &ldraw_file("Both", "2026-08", &format!("{TUBE}1 16 0 0 0 {IDENTITY} hand.dat\n")),
             ),
             ("shadow/p/stud.dat", "0 !LDCAD SNAP_CYL [gender=M] [secs=R 6 4]\n"),
             ("shadow/parts/.keep", ""),
@@ -1440,23 +1455,6 @@ fn sources(dir: &Path) {
         dir.join("pins.json"),
     )
     .unwrap();
-}
-
-const CONNECTIONS: [&str; 9] = [
-    "connections",
-    "--ldraw",
-    "ldraw",
-    "--shadow",
-    "shadow",
-    "--pins",
-    "pins.json",
-    "--out",
-    "out",
-];
-
-fn points(dir: &Path, name: &str) -> Vec<Value> {
-    let file = json(&dir.join(format!("out/connections/{name}.json")));
-    file["points"].as_array().unwrap().clone()
 }
 
 #[test]
@@ -1787,7 +1785,7 @@ use serde_json::{Value, json};
 
 #[expect(dead_code, reason = "these tests write folders of files, never a zip archive")]
 mod common;
-use common::{command, json, succeeds, write_files};
+use common::{CONNECTIONS, command, json, ldraw_file, succeeds, write_files};
 
 /// The files of `p/` that are no tube files, by name (TUB-4).
 const NOT_TUBES: [&str; 17] = [
@@ -1810,18 +1808,11 @@ const TUBE_FILES: [&str; 14] = [
     "stud4f3s", "stud4f4n", "stud4f4s", "stud4f5n",
 ];
 
-fn file(description: &str, body: &str) -> String {
-    format!(
-        "0 {description}\n0 Author: Alice\n0 !LDRAW_ORG Part UPDATE 2026-08\n\
-         0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt\n0 BFC CERTIFY CCW\n{body}"
-    )
-}
-
 /// A library whose `p/` holds every file the two lists cover, each described as a stud tube, with the
 /// tube files' coarser copies in `p/8`; one part with a tube; and a Shadow Library whose file for the tube
 /// file gives no point, as today's does.
 fn sources(dir: &Path) {
-    let tube = file("Stud Tube Open", "");
+    let tube = ldraw_file("Stud Tube Open", "2026-08", "");
     for name in TUBE_FILES.iter().chain(&NOT_TUBES).chain(&NOT_TUBES_BY_START) {
         write_files(dir, &[(&format!("ldraw/p/{name}.dat"), &tube)]);
     }
@@ -1833,15 +1824,22 @@ fn sources(dir: &Path) {
             ("ldraw/p/48/stud4.dat", &tube),
             (
                 "ldraw/p/stu24.dat",
-                &file("~Moved to 8\\stud4", "1 16 0 0 0 1 0 0 0 1 0 0 0 1 8\\stud4.dat\n"),
+                &ldraw_file(
+                    "~Moved to 8\\stud4",
+                    "2026-08",
+                    "1 16 0 0 0 1 0 0 0 1 0 0 0 1 8\\stud4.dat\n",
+                ),
             ),
-            ("ldraw/p/stud.dat", &file("Stud", "")),
+            ("ldraw/p/stud.dat", &ldraw_file("Stud", "2026-08", "")),
             (
                 "ldraw/parts/plate.dat",
-                &file("Plate", "1 16 0 4 0 1 0 0 0 -1 0 0 0 1 stud4.dat\n"),
+                &ldraw_file("Plate", "2026-08", "1 16 0 4 0 1 0 0 0 -1 0 0 0 1 stud4.dat\n"),
             ),
             // A part may be described as it likes: only files of `p/` are looked at.
-            ("ldraw/parts/named.dat", &file("Stud Tube Of A Part's Own", "")),
+            (
+                "ldraw/parts/named.dat",
+                &ldraw_file("Stud Tube Of A Part's Own", "2026-08", ""),
+            ),
             (
                 "shadow/p/stud4.dat",
                 "0 LDCad shadow info\n0 //!LDCAD SNAP_CYL [gender=F] [caps=one] [secs=R 6 4]\n",
@@ -1861,21 +1859,7 @@ fn sources(dir: &Path) {
 
 /// Runs the connections command in `dir`, which must succeed, and gives what it found and what it said.
 fn finds(dir: &Path) -> (Value, Vec<String>) {
-    let output: Output = command(
-        dir,
-        "4",
-        &[
-            "connections",
-            "--ldraw",
-            "ldraw",
-            "--shadow",
-            "shadow",
-            "--pins",
-            "pins.json",
-            "--out",
-            "out",
-        ],
-    );
+    let output: Output = command(dir, "4", &CONNECTIONS);
     succeeds(&output);
     let said = String::from_utf8_lossy(&output.stderr)
         .lines()
@@ -1903,11 +1887,20 @@ fn reports_a_file_of_p_described_as_a_stud_tube_that_neither_list_covers() {
     write_files(
         dir.path(),
         &[
-            ("ldraw/p/stud4f6n.dat", &file("Stud Tube Open With Fillet 6 Narrow", "")),
-            ("ldraw/p/stud30.dat", &file("Stud Tube Of A New Kind", "")),
+            (
+                "ldraw/p/stud4f6n.dat",
+                &ldraw_file("Stud Tube Open With Fillet 6 Narrow", "2026-08", ""),
+            ),
+            (
+                "ldraw/p/stud30.dat",
+                &ldraw_file("Stud Tube Of A New Kind", "2026-08", ""),
+            ),
             // Not described as one, and not directly in `p/`: neither is reported.
-            ("ldraw/p/stud31.dat", &file("Half Stud Tube", "")),
-            ("ldraw/p/8/stud32.dat", &file("Stud Tube Drawn Coarser", "")),
+            ("ldraw/p/stud31.dat", &ldraw_file("Half Stud Tube", "2026-08", "")),
+            (
+                "ldraw/p/8/stud32.dat",
+                &ldraw_file("Stud Tube Drawn Coarser", "2026-08", ""),
+            ),
         ],
     );
     let (found, said) = finds(dir.path());
@@ -1970,19 +1963,20 @@ fn reports_a_part_that_reaches_a_tube_files_coarser_copy() {
         &[
             (
                 "ldraw/parts/coarse.dat",
-                &file(
+                &ldraw_file(
                     "Coarse",
+                    "2026-08",
                     "1 16 0 4 0 1 0 0 0 -1 0 0 0 1 8\\stud4a.dat\n1 16 0 4 0 1 0 0 0 -1 0 0 0 1 48\\stud4.dat\n",
                 ),
             ),
             // By the old name that stands for the coarser copy, and through a part that does.
             (
                 "ldraw/parts/moved.dat",
-                &file("Moved", "1 16 0 4 0 1 0 0 0 -1 0 0 0 1 stu24.dat\n"),
+                &ldraw_file("Moved", "2026-08", "1 16 0 4 0 1 0 0 0 -1 0 0 0 1 stu24.dat\n"),
             ),
             (
                 "ldraw/parts/holds.dat",
-                &file("Holds", "1 16 0 0 0 1 0 0 0 1 0 0 0 1 moved.dat\n"),
+                &ldraw_file("Holds", "2026-08", "1 16 0 0 0 1 0 0 0 1 0 0 0 1 moved.dat\n"),
             ),
         ],
     );
@@ -4241,7 +4235,6 @@ const TUBE_COLOR_NAME = "purple";
 /**
  * The color a connection point's marker is drawn in: a tube point's own, or that of the point's gender.
  *
- * @param point - The point.
  * @returns The color, as three.js takes it.
  */
 export function pointColor(point: Point): number {
@@ -4310,9 +4303,21 @@ export type TubeFinds = {
  * text, never as HTML.
 >>>>>>> replace
 <<<<<<< find
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+
 import { outerCubes, readGrid, unpack } from "./files.ts";
 import { byCategory } from "./list.ts";
+import type { Data } from "./types/data.type.ts";
 =======
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+
+import type { Data } from "./types/data.type.ts";
+>>>>>>> replace
+<<<<<<< find
+import type { Pose } from "./types/pose.type.ts";
+=======
+import type { Pose } from "./types/pose.type.ts";
+
 import { outerCubes, readGrid, unpack } from "./files.ts";
 import { findLines } from "./finds.ts";
 import { byCategory } from "./list.ts";
@@ -4640,7 +4645,6 @@ export function listGroups(parts: Part[], joints: Joint[]): ListGroup[] {
  * A group's heading: its name, then how many buttons it holds, so a closed group still says how much is in
  * it (PGE-7).
  *
- * @param group - The group.
  * @returns The heading's text.
  */
 export function headingOf(group: ListGroup): string {
