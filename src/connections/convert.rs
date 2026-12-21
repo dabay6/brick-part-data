@@ -263,6 +263,24 @@ pub fn write_list(converted: &Converted, by_hand: &Report, out: &Path) -> Result
     fs::write(&path, text).with_context(|| format!("writing {}", path.display()))
 }
 
+/// The positions, as its entry gives them, of the tube points placed by hand for a part, `own`, that are
+/// among `repeats`. A part's own points by hand are gathered last, so of several that a file holds as the
+/// same point, the last are the ones left out: the first may be the one kept (HND-1).
+fn repeats_by_hand(own: &[Connection], mut repeats: Vec<Written>) -> Vec<[f64; 3]> {
+    let mut positions: Vec<[f64; 3]> = own
+        .iter()
+        .rev()
+        .filter(|point| point.kind == tubes::KIND)
+        .filter_map(|point| {
+            let at = repeats.iter().position(|repeat| *repeat == Written::new(point))?;
+            repeats.swap_remove(at);
+            Some(point.position)
+        })
+        .collect();
+    positions.reverse();
+    positions
+}
+
 fn convert_part(
     library: &Library,
     inheritance: &Inheritance,
@@ -286,12 +304,7 @@ fn convert_part(
         let tubes = PartTubes {
             points: points.len() - others,
             repeats: repeats.len(),
-            repeats_by_hand: inheritance
-                .added(key)
-                .iter()
-                .filter(|own| own.kind == tubes::KIND && repeats.contains(&Written::new(own)))
-                .map(|own| own.position)
-                .collect(),
+            repeats_by_hand: repeats_by_hand(inheritance.added(key), repeats),
             dropped: gathered.dropped,
         };
         if points.is_empty() {

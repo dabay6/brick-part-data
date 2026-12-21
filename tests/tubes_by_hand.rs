@@ -23,12 +23,14 @@ fn by_hand(x: f64) -> Value {
 
 /// In `dir`: `hand`, a plate that draws its tube without a tube file and is given the point by hand;
 /// `drawn`, a plate that draws its tube with one, and is given a point by hand 0.25 LDU from it all the
-/// same; `mirrored`, which holds `hand` mirrored and five times as high; and `both`, which draws a tube
-/// where the `hand` it holds has its point.
+/// same; `mirrored`, which holds `hand` mirrored and five times as high; `both`, which draws a tube
+/// where the `hand` it holds has its point; and `twice`, a plate like `hand` that is given its point by
+/// hand twice, the second written a little off the first, where a file holds the same point.
 fn sources(dir: &Path) {
     let plate = format!("1 16 0 0 0 {IDENTITY} plate.dat\n1 16 0 0 0 {IDENTITY} stud.dat\n");
     let entry = |part: &str, x: f64| json!({ "part": part, "note": "Measured.", "points": [by_hand(x)] });
-    let points = json!({ "parts": [entry("hand", 0.0), entry("drawn", 0.25)], "without": [] });
+    let twice = json!({ "part": "twice", "note": "Measured.", "points": [by_hand(0.0), by_hand(0.001)] });
+    let points = json!({ "parts": [entry("hand", 0.0), entry("drawn", 0.25), twice], "without": [] });
     write_files(
         dir,
         &[
@@ -36,6 +38,7 @@ fn sources(dir: &Path) {
             ("ldraw/p/stud.dat", &ldraw_file("Stud", "2026-08", "")),
             ("ldraw/p/plate.dat", &ldraw_file("Plate", "2026-08", PLATE)),
             ("ldraw/parts/hand.dat", &ldraw_file("Hand", "2026-08", &plate)),
+            ("ldraw/parts/twice.dat", &ldraw_file("Twice", "2026-08", &plate)),
             (
                 "ldraw/parts/drawn.dat",
                 &ldraw_file("Drawn", "2026-08", &format!("{TUBE}{plate}")),
@@ -90,7 +93,7 @@ fn writes_a_tube_point_placed_by_hand_marked_as_added_and_passes_it_on_mirrored(
         json!({ "points": 1, "repeats": 0, "dropped": 0 })
     );
     let whole = json(&dir.path().join("out/connections.json"));
-    assert_eq!(whole["by_hand"]["given"], json!(["hand", "drawn"]));
+    assert_eq!(whole["by_hand"]["given"], json!(["hand", "drawn", "twice"]));
     assert_eq!(
         whole["by_hand"]["unneeded"],
         json!({}),
@@ -122,12 +125,24 @@ fn leaves_out_one_that_repeats_a_tube_point_of_its_part_and_says_so() {
         part(&parts, "both")["tubes"],
         json!({ "points": 1, "repeats": 1, "dropped": 0 })
     );
+    // Of the two given `twice`, which a file holds as the same point, the first is the one kept: only the
+    // second is left out.
+    let twice = points(dir.path(), "twice");
+    assert_eq!(twice.len(), 2);
+    assert_eq!(twice[1]["position"], json!([0.0, 8.0, 0.0]));
+    assert_eq!(
+        part(&parts, "twice")["tubes"],
+        json!({ "points": 1, "repeats": 1, "repeats_by_hand": [[0.001, 8.0, 0.0]], "dropped": 0 })
+    );
     let stderr = String::from_utf8_lossy(&output.stderr);
+    let left_out = |part: &str, at: &str| {
+        format!(
+            "{part}: the tube point placed by hand at {at} is left out: it repeats a tube point the part \
+             already has, so its entry can be removed"
+        )
+    };
     assert_eq!(
         stderr.lines().collect::<Vec<_>>(),
-        [
-            "drawn: the tube point placed by hand at 0.25 8 0 is left out: it repeats a tube point the part \
-          already has, so its entry can be removed"
-        ]
+        [left_out("drawn", "0.25 8 0"), left_out("twice", "0.001 8 0")]
     );
 }
