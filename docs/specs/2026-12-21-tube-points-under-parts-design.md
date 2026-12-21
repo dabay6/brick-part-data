@@ -90,6 +90,10 @@ someone build what cannot be built in real life.
   drawn part. The notes and scripts are kept with this work item's reports, which are not among the
   repository's files; every number a requirement leans on is quoted here.
 - **The builder** is whoever writes this spec's plans and carries them out.
+- **A full build** is the `build` command run on the real sources: the files of the sources release
+  that `sources/pins.json` names, and the unpacked archive of release 2.0.1 as the release before.
+  Both are downloaded from this repository's releases, read and never changed, into a folder under
+  `target/`, which git ignores, as the checks of the earlier plans did. It takes about 20 minutes.
 
 ## Goals, non-goals and anti-goals
 
@@ -533,3 +537,15 @@ someone build what cannot be built in real life.
   included.
 - The names of the run report's new fields, the sample's reasons as the page words them, the tube
   color, and what the build prints for TUB-5 and HND-1.
+
+Four steps need a full build, or the real sources, and cannot run on the made-up files the tests
+write. All four are the builder's, in the plan's checks; none is left for the owner to run.
+
+- The four reference files of TCK-2. `references remake` writes into each the commit of the
+  converter that made it, so they are made once the tube code is committed, and the test of their
+  tube points (TCK-1) comes after them in the plan.
+- The first full build's numbers (TCK-5), with TCK-4's count of 0.
+- The proof of PGE-4 (PGE-5), on the page of a full build, once in the first plan. A headless
+  browser that draws the page's pictures serves, as it did when the fault was found.
+- The page the owner looks the tubes over on: the builder hands over the `review.html` of the
+  second plan's full build.
