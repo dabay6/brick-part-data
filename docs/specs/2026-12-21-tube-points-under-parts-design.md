@@ -635,22 +635,23 @@ Alternatives weighed:
   category, the joints of "Joints". A closed group then still says how much is in it. Session's
   call.
 - **PGE-8** Right above the first heading the page has two controls. The first opens every group.
-  The second closes every group but the one that holds the button of what is shown. They are there
-  whatever the sample holds. They go with how the groups start (PGE-6), and stand or fall with that.
-  Session's call. The page is there to be looked over before a draft is published, and on the first
-  plan's page that would be a press on each of 45 closed categories and on "Joints". Two more things
-  lean on the first control. The parts PGE-2 adds for their tubes, up to 30, and the four reference
-  parts of TCK-2 beside them, lie in whichever categories they happen to have, and why a part was
-  sampled is said under its button, which a closed group hides. And the owner knows a part by its
-  number, not its category: with every group open the browser's own search finds a part's button as
-  it does today. Whether a browser's search looks inside a closed group differs from one browser to
-  the next, and none was tried for this entry, so a search made while groups are closed may find
-  nothing for a part that is in the sample. The second control is the way back. With every group
-  open the list is as long as it was after the first plan, and a page opened again shows its first
-  part, so the part or joint being looked at, and the stop it was turned to, would be lost.
-  `CONTRIBUTING.md`, in the first step of "To publish a draft", where it says to look over the parts
-  and the joints, comes to say that the groups start closed, that the first control opens them all,
-  and to press it before searching the page for a part by its number.
+  The second leaves open only the group that holds the button of what is shown: it closes every
+  other group, and opens that one when it is closed. They are there whatever the sample holds. They
+  go with how the groups start (PGE-6), and stand or fall with that. Session's call. The page is
+  there to be looked over before a draft is published, and on the first plan's page that would be a
+  press on each of 45 closed categories and on "Joints". Two more things lean on the first control.
+  The parts PGE-2 adds for their tubes, up to 30, and the four reference parts of TCK-2 beside them,
+  lie in whichever categories they happen to have, and why a part was sampled is said under its
+  button, which a closed group hides. And the owner knows a part by its number, not its category:
+  with every group open the browser's own search finds a part's button as it does today. Whether a
+  browser's search looks inside a closed group differs from one browser to the next, and none was
+  tried for this entry, so a search made while groups are closed may find nothing for a part that is
+  in the sample. The second control is the way back. With every group open the list is as long as it
+  was after the first plan, and a page opened again shows its first part, so the part or joint being
+  looked at, and the stop it was turned to, would be lost. `CONTRIBUTING.md`, in the first step of
+  "To publish a draft", where it says to look over the parts and the joints, comes to say that the
+  groups start closed, that the first control opens them all, and to press it before searching the
+  page for a part by its number.
 - **PGE-9** How PGE-6 to PGE-8 are shown done. The viewer's tests (PGE-5) hold the order of the
   groups, the categories and then "Joints"; how many buttons each has; which group is first, for a
   sample with parts and for one with joints only; that a sample with parts and no joints has no
@@ -660,22 +661,29 @@ Alternatives weighed:
   how many buttons a group has, and whether it starts open, are kept with the groups or worked out
   from them is the builder's. What only the page can show, the builder shows once, on the page of
   the second plan's full build, with a headless browser as PGE-5 used. In that showing a button is
-  shown or hidden by what is drawn: a shown button has a box of some size on the page, and a group's
-  `open` attribute alone does not count. A press is one a person could make, with the pointer on
-  something drawn; the first plan's script pressed its buttons from script, which acts on a button
-  that is out of sight too. The showing is:
+  shown when a person could see and press it, and hidden when not. How the script reads that is the
+  builder's, but not from a group's `open` attribute alone, and not from a button having a box: a
+  browser may keep a box for a button inside a closed group. That was not tried for this entry, so
+  the showing starts by reading its measure on the page as it opens, where the first step below says
+  what is shown, and by saving a picture of the list as it opens and one with every group open, for
+  the owner to see. A measure that reads the two alike is changed before the other steps lean on it.
+  A press is one a person could make, with the pointer on something drawn; the first plan's script
+  pressed its buttons from script, which acts on a button that is out of sight too. The showing is:
   - when the page opens, the buttons of one group are shown, the marked button is among them, and
     those of every other group are hidden;
   - the heading of a group that started closed, pressed, shows that group's buttons; one of them,
     pressed, shows its part; the heading, pressed again, hides them; and no other group changed with
     either press of the heading;
   - the first control of PGE-8 shows every button, and the second then hides all but those of the
-    group that holds the marked button;
+    group that holds the marked button; with that group closed by its heading, the second control
+    shows its buttons again;
   - with every group open, the page is no taller than its window, for a part and for the joint with
     the most stops, so the style this entry adds has not undone PGE-4, which no kept test holds;
-  - the full build has nothing of TUB-5's to show, so the builder also opens one page built from
-    made-up sources with a new tube file among them, as the tests of TCK-1 make, and what TUB-5
-    found is shown above the first heading with the groups as they start.
+  - the full build has nothing of TUB-5's to show, so the builder also opens one page that has: a
+    copy of the full build's page with one made-up find written into the data the page carries, or a
+    page built by hand from made-up sources with the bundled viewer, thrown away with the script
+    either way. On it, what TUB-5 found is shown above the first heading with the groups as they
+    start. The page the build's own test makes does not serve: it carries a stand-in for the viewer.
 
   No page with a sample of joints only, or an empty one, is opened: the tests hold which group is
   first, and the page starts from that order. The owner sees the same on the `review.html` the
