@@ -572,7 +572,10 @@ Words used in this entry:
 - A group is **closed** when only its heading shows, and **open** when its buttons show too.
 - **What the page shows first** is what it draws when it is opened, before anything is pressed.
   Today, and after this entry, that is what the first button of the list names: the first part of
-  the first category, or the first joint when the sample has no parts.
+  the first category, or the first joint when the sample has no parts. A sample with neither parts
+  nor joints has no button and no group, and the page shows nothing, as today.
+- The button of what is shown is **marked**, as today: the page gives it the `aria-current`
+  attribute, and the page's style tints a button that has it.
 - **The second plan** is the tubes plan that "Left to the builder" names. The first, with PGE-3 and
   PGE-4, is merged.
 
@@ -619,36 +622,40 @@ Alternatives weighed:
   - Closing a group changes nothing of what is shown. The drawing and the text beside the list stay,
     and the button of what is shown is still marked when its group is opened again.
   - What stands above the first heading is in no group and always shows: the page's title, the list
-    of files the draft release must hold, and what TUB-5 found.
+    of files the draft release must hold, what TUB-5 found, and last the control of PGE-8.
   - The page remembers nothing: opened again, it starts as this requirement says.
 - **PGE-7** Each heading says, after its name, how many buttons its group holds: the parts of a
   category, the joints of "Joints". A closed group then still says how much is in it. Session's
   call.
-- **PGE-8** Above the first heading the page has a control that opens every group. It goes with how
-  the groups start (PGE-6), and stands or falls with that. Session's call. The page is there to be
-  looked over before a draft is published, and on the first plan's page that would be a press on
-  each of 45 closed categories and on "Joints". Two more things lean on the control. The parts PGE-2
-  adds for their tubes, up to 30 with the four reference parts of TCK-2, lie in whichever categories
-  they happen to have, and why a part was sampled is said under its button, which a closed group
-  hides. And the owner knows a part by its number, not its category: with every group open the
-  browser's own search finds a part's button as it does today. Some browsers' search opens a closed
-  group that holds what is searched for; not every browser was checked. `CONTRIBUTING.md`, in the
-  first step of "To publish a draft", where it says to look over the parts and the joints, comes to
-  say that the groups start closed and that this control opens them all. To close them all again,
-  the page is opened again.
+- **PGE-8** Right above the first heading the page has a control that opens every group. It is there
+  whatever the sample holds. It goes with how the groups start (PGE-6), and stands or falls with
+  that. Session's call. The page is there to be looked over before a draft is published, and on the
+  first plan's page that would be a press on each of 45 closed categories and on "Joints". Two more
+  things lean on the control. The parts PGE-2 adds for their tubes, up to 30, and the four reference
+  parts of TCK-2 beside them, lie in whichever categories they happen to have, and why a part was
+  sampled is said under its button, which a closed group hides. And the owner knows a part by its
+  number, not its category: with every group open the browser's own search finds a part's button as
+  it does today. Whether a browser's search looks inside a closed group differs from one browser to
+  the next, and none was tried for this entry, so the control is what the look-over relies on.
+  `CONTRIBUTING.md`, in the first step of "To publish a draft", where it says to look over the parts
+  and the joints, comes to say that the groups start closed and that this control opens them all. To
+  close them all again, the page is opened again.
 - **PGE-9** How PGE-6 to PGE-8 are shown done. The viewer's tests (PGE-5) hold the order of the
   groups, the categories and then "Joints"; how many buttons each has; and which group is first, for
   a sample with parts and for one with joints only. The page makes its headings, its buttons and how
   the groups start from that same order, which is written where a test can load it without drawing,
-  and builds on the grouping of PGE-3 and not on a second one beside it. Whether a group's number
-  and its starting open are kept with the groups or read from them is the builder's. What only the
-  page can show, the builder shows once, on the page of the second plan's full build, with a
-  headless browser as PGE-5 used: when the page opens, one group is open, it holds the button marked
-  as shown, and every other group is closed; the control of PGE-8 then shows every button; and a
-  button of a group that started closed shows its part when pressed. That one heading opens and
-  closes its group is the browser's doing and is not shown. The owner sees the same on the
-  `review.html` the builder hands over. No kept test holds what the control does. Session's call, as
-  in PGE-5.
+  and builds on the grouping of PGE-3 and not on a second one beside it. Whether how many buttons a
+  group has, and whether it starts open, are kept with the groups or worked out from them is the
+  builder's. What only the page can show, the builder shows once, on the page of the second plan's
+  full build, with a headless browser as PGE-5 used: when the page opens, one group is open, it
+  holds the button marked as shown, and every other group is closed; the control of PGE-8 then shows
+  every button; and a button of a group that started closed shows its part when pressed. That one
+  heading opens and closes its group is the browser's doing and is not shown. The owner sees the
+  same on the `review.html` the builder hands over. No kept test holds what the control does.
+  Session's call, as in PGE-5. As there, the script that drives the browser is not kept in the
+  repository, and the builder gives the owner the result with the plan's other checks. "Left to the
+  builder" above lists four steps that need a full build; this showing is a fifth, the builder's
+  like the others, among the second plan's checks.
 
 Risks:
 
