@@ -33,7 +33,7 @@ serde_json = "=1.0.157"
 # The SHA-256 checksum of each pinned file (spec SRC-2).
 sha2 = "=0.11.3"
 # Reads the LDraw library and the Shadow Library, which come as zip files (spec SRC-6).
-zip = { version = "=9.9.0", default-features = false, features = ["deflate"] }
+zip = { version = "=9.10.0", default-features = false, features = ["deflate"] }
 
 [dev-dependencies]
 # A new, empty folder for each test that writes files. Never part of the binary.
