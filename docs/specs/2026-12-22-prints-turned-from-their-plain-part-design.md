@@ -39,6 +39,10 @@ LDraw's unit, 0.4 mm). It lists the two wings and cannot see the other two.
 The owner's words for what matters: "The parts matter the prints don't." The blank part must sit where the real
 part would, facing the same way. That it is blank is fine.
 
+Three more words from the names spec are used below. A **rename** is an old name that LDraw has replaced by another
+part, with a placement of its own. Following a name through renames, and from a print to its plain part, is its
+**chain**; where the chain stops, the part it draws and how that part is placed, is the name's **end** (NAM-2).
+
 **The scan** is a throwaway search made on 2026-12-22 for other such prints. It compared the surfaces of all 8,132
 prints with those of their plain parts, under every right-angle turn. It found these four and no more. What it did,
 and what it could not see, is under "A possible later idea".
@@ -125,8 +129,8 @@ and what it could not see, is under "A possible later idea".
   `src/tables/names.rs`. Session's call.
 - **TRN-6** A listed print has one line saying why its turn was not checked, and does not fail the step, when:
 
-  - it no longer stands in as a plain part (its file is gone, it became a rename, or its plain part has no shape),
-    so no turn is applied; or
+  - it no longer stands in as a plain part by itself: its file is gone, its plain part has no shape, or LDraw made
+    the name a rename, which is then placed as the renames table says. No listed turn is applied to it; or
   - its own file does not resolve. CHK-13 lists such a print already, and that line is enough.
 
   Session's call.
@@ -147,10 +151,17 @@ and what it could not see, is under "A possible later idea".
 
 ### How it is shown to work
 
-- **TRN-10** Before the work is handed over, the converter as it was and as changed are both run on the real
-  libraries that `sources/pins.json` names. The two lookups differ only as TRN-3 says, and the `prints` command
-  passes and says nothing of the four. The box check no longer lists the two wings. The owner then opens a design that
-  holds the four prints in a program that reads the package, and sees each facing the way LDraw draws it.
+- **TRN-10** Before the work is handed over, the converter as it was and as changed are both run on the files of the
+  sources release that `sources/pins.json` names, downloaded and built as the repository's `README.md` says for the
+  `build` command. The two lookups differ only as TRN-3 says, and the `prints` command passes and says nothing of
+  the four. The box check no longer lists the two wings.
+
+  The owner's look comes last. The builder makes a small LDraw design file holding each of the four prints, unturned,
+  beside its plain part. The owner opens it twice: in a viewer that draws the LDraw files themselves, which shows how
+  each print really faces, and in the designer, a separate program of the owner's that draws from this package, with
+  the package built from this branch. In the designer each print is blank, and faces as it does in the viewer: turned
+  from the plain part beside it. If the designer cannot take a package that is not released, this look waits for the
+  next release, and the handover says so. Session's call on how the look is done.
 
 ## A possible later idea
 
@@ -203,7 +214,8 @@ part's reach from the origin and at least 0.4 LDU, or so slight that few samples
 ## Risks
 
 - **LDraw redraws a listed print the usual way round.** The plain part then fits without the turn and not
-  with it, so TRN-4 stops the build, and TRN-5 says what to change. The cost is that a release waits for a one-line edit.
+  with it, so TRN-4 stops the build, and TRN-5 says what to change. The
+  cost is that a release waits for a small edit, to the entry and to the test that holds it (TRN-8).
 - **LDraw redraws a listed print some third way, or models it anew.** Neither placement fits, so the build goes on
   with the listed turn, right or wrong, and reports it for a person to look at. A third way does not pass for
   right: `309p02` with its quarter turn the other way has a share of 70%.
@@ -211,7 +223,8 @@ part's reach from the origin and at least 0.4 LDU, or so slight that few samples
   as today, until someone notices. Accepted by the owner's choice of a fixed list.
 - **A program that ignores the placement of a stand-in.** It would draw the four as it does today. The form is not
   new: 133 of the 8,565 stand-in entries in a local build of release 2.0.1 already carry a placement, and the
-  package's readme describes it. The programs themselves are not in this repository, so TRN-10 ends with a look in one.
+  package's readme describes it. (Those entries are more than the 8,132 prints scanned, since renames that lead to a
+  print are among them.) The programs themselves are not in this repository, so TRN-10 ends with a look in one.
 - **Existing designs change.** The four parts turn in designs already made, to face as their files say. The
   release's change list does not show it, since it lists changes to parts and not to placements. For four names, a
   sentence in the release's notes is enough, if the owner wants one. Session's call.
