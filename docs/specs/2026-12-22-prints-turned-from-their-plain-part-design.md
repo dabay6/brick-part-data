@@ -7,7 +7,8 @@
 **Amends:** `docs/specs/2026-12-17-names-that-reach-a-shape-design.md`: NAM-2 and PTP-2, which say a print adds no
 position or rotation of its own (four now add a rotation: TRN-1, TRN-2), and CHK-13, which never fails the build
 (it now can, for those four only: TRN-4). Every other requirement there stands, and requirement numbers not
-defined here (CHK, LKP, NAM, PTP) are that spec's.
+defined here (CHK, LKP, NAM, PTP) are that spec's, but for CHK-7, which is defined in
+`docs/specs/2026-12-14-part-data-converter-design.md`.
 
 **Whose decisions these are:** the owner is the person who owns this repository and approves this spec. A choice
 marked **session's call** was made by the assistant session that wrote this spec, not by the owner, who can change
@@ -152,8 +153,8 @@ and what it could not see, is under "A possible later idea".
 ### How it is shown to work
 
 - **TRN-10** Before the work is handed over, the converter as it was and as changed are both run on the files of the
-  sources release that `sources/pins.json` names, downloaded and built as the repository's `README.md` says for the
-  `build` command. The two lookups differ only as TRN-3 says, and the `prints` command passes and says nothing of
+  sources release that `sources/pins.json` names. They are downloaded as the step "Fetch the sources" of
+  `.github/workflows/build.yml` does it, and built as the repository's `README.md` says for the `build` command. The two lookups differ only as TRN-3 says, and the `prints` command passes and says nothing of
   the four. The box check no longer lists the two wings.
 
   The owner's look comes last. The builder makes a small LDraw design file holding each of the four prints, unturned,
@@ -214,8 +215,8 @@ part's reach from the origin and at least 0.4 LDU, or so slight that few samples
 ## Risks
 
 - **LDraw redraws a listed print the usual way round.** The plain part then fits without the turn and not
-  with it, so TRN-4 stops the build, and TRN-5 says what to change. The
-  cost is that a release waits for a small edit, to the entry and to the test that holds it (TRN-8).
+  with it, so TRN-4 stops the build, and TRN-5 says what to change. The cost is that a release waits for a small
+  edit, to the entry and to the test that holds it (TRN-8).
 - **LDraw redraws a listed print some third way, or models it anew.** Neither placement fits, so the build goes on
   with the listed turn, right or wrong, and reports it for a person to look at. A third way does not pass for
   right: `309p02` with its quarter turn the other way has a share of 70%.
