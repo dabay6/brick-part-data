@@ -1,0 +1,209 @@
+# Draw prints that are turned from their plain part the right way round
+
+**Status:** draft.
+
+**Work item:** `2026-12-18-prints-turned-from-their-plain-part`. No issue.
+
+**Amends:** `docs/specs/2026-12-17-names-that-reach-a-shape-design.md`: NAM-2 and PTP-2, which say a print adds no
+position or rotation of its own (four now add a rotation: TRN-1, TRN-2), and CHK-13, which never fails the build
+(it now can, for those four only: TRN-4). Every other requirement there stands, and requirement numbers not
+defined here (CHK, LKP, NAM, PTP) are that spec's.
+
+**Whose decisions these are:** the owner is the person who owns this repository and approves this spec. A choice
+marked **session's call** was made by the assistant session that wrote this spec, not by the owner, who can change
+it while reviewing.
+
+## Intent
+
+This repository converts the LDraw brick library into a package of part data that a program opening a brick design
+draws from. A **print** is a part with decoration on it, such as `30231p02`. Its **plain part** is the same part
+without decoration, `30231`. The package draws a print as its plain part, blank, on purpose: a **stand-in**. The
+file `lookup.json` says, for every name a design can use, which part to draw, and may add a **placement**: where
+that part sits and how it is turned, in the name's coordinates.
+
+A print's own file is taken to be drawn about the same origin and the same way round as its plain part's, so a
+stand-in gets no turn for being a print (PTP-2). For four prints that is false. LDraw drew them turned, so the
+blank part faces the wrong way in a design that uses one. The owner found the first two while checking release
+2.0.0.
+
+| Print | Plain part | The turn that makes the plain part fit |
+|---|---|---|
+| `30230p02` | `30230`, a large insect wing | half a turn about z |
+| `30231p02` | `30231`, a small insect wing | half a turn about z |
+| `98127pd7f` | `98127`, a short torso for a toy figure with an extension on one side | half a turn about y |
+| `309p02` | `309`, a 32 x 32 road baseplate | a quarter turn about y |
+
+The check there is today (CHK-13) compares only the boxes around the two shapes, with 4 LDU allowed (an LDU is
+LDraw's unit, 0.4 mm). It lists the two wings and cannot see the other two.
+
+The owner's words for what matters: "The parts matter the prints don't." The blank part must sit where the real
+part would, facing the same way. That it is blank is fine.
+
+**The scan** is a throwaway search made on 2026-12-22 for other such prints. It compared the surfaces of all 8,132
+prints with those of their plain parts, under every right-angle turn. It found these four and no more. What it did,
+and what it could not see, is under "A possible later idea".
+
+## Goals, non-goals and anti-goals
+
+**Goals:**
+
+- The four prints draw their plain part facing the way the print's own file does.
+- If LDraw later redraws one of them, the build says so instead of turning a part wrongly.
+- The idea of searching for such prints on every build is written down, for the day it is needed. Owner's request.
+
+**Non-goals:**
+
+- Showing a print's decoration. Owner's decision.
+- Searching for turned prints in the build. Owner's decision: a fixed list is enough for four.
+- The 103 other prints whose surface differs from their plain part's. No right-angle turn makes them fit, with or
+  without a shift, so they are not turned prints. By their names they look like differences of mold or modeling;
+  nobody looked at them one by one. Session's call.
+- Changing how CHK-13 compares boxes, or its limit. Session's call.
+- Changing the format of the lookup, or any program that reads it (see Risks).
+
+**Anti-goals,** failures even if it technically works:
+
+- A print drawn the wrong way round because of an entry in this list.
+- Any other name's entry in the lookup changing.
+
+## Requirements
+
+### The turns
+
+- **TRN-1** A fixed list in the converter's source, beside the rule that finds a print's plain part
+  (`src/tables/names.rs`), gives each of these prints a rotation. It is the matrix that takes a point of the plain
+  part to the print's coordinates, row by row, as the lookup's placements are written:
+
+  | Print | Rotation |
+  |---|---|
+  | `30230p02` | -1 0 0, 0 -1 0, 0 0 1 |
+  | `30231p02` | -1 0 0, 0 -1 0, 0 0 1 |
+  | `98127pd7f` | -1 0 0, 0 1 0, 0 0 -1 |
+  | `309p02` | 0 0 -1, 0 1 0, 1 0 0 |
+
+  The list holds only turns, with no shift, since none of the four needs one. That it is a fixed list is the
+  owner's decision; where it is kept is the session's call.
+- **TRN-2** A listed print's stand-in is placed with its rotation. When the chain to the plain part goes through a
+  rename, the listed rotation applies outside the rename's own placement: the rename places the part, and the
+  listed rotation then turns the result. A name that is a rename to a listed print gets the turn too, combined with
+  its own placement as NAM-2 combines any chain.
+- **TRN-3** The lookup entry of each of the four is then `["p", <plain part>, <placement>]`, a form LKP-2 already
+  allows. For example, `30231p02` becomes `["p", "30231", [0,0,0, -1,0,0, 0,-1,0, 0,0,1]]`. Whatever reads where
+  names end inside the build, such as the overlap check (CHK-7), follows the turn as it follows a rename's. On the
+  same sources, the only entries that change are those of the four and of names that lead to them.
+
+### The check
+
+- **TRN-4** The step that makes CHK-13's comparison (the `prints` command, which a full build also runs) checks
+  each listed print that stands in as a plain part. The turn **fits** when at least 95% of the corners of the plain
+  part's triangles, placed as the print's end says, each lie within 0.5 LDU of some corner of the print's own
+  triangles. The distance is measured in a straight line. Only that direction is measured, since the decoration
+  gives the print corners of its own. When a turn does not fit, or cannot be checked because the print's file does
+  not resolve, the command fails and so does the build, after everything is written, as for the other checks that
+  fail it. That a stale turn stops the build is the session's call, and so are the measure and its numbers:
+
+  | Print | Corners that match as turned | Unturned |
+  |---|---|---|
+  | `30230p02` | 100% | 41% |
+  | `30231p02` | 100% | 41% |
+  | `98127pd7f` | 100% | 28% |
+  | `309p02` | 100% | 42% (70% with the quarter turn the other way) |
+
+  Measured on LDraw update 2026-11 with a throwaway script, which counted each distinct corner once and compared
+  along each axis. Both differences are far too small to move a figure across 95%.
+- **TRN-5** For each turn that does not fit, the step prints one line that names the print and its plain part,
+  gives the share that matches as turned and the share that matches without the listed turn, and says that the
+  print's entry in `src/tables/names.rs` must be corrected or removed. When the print's file does not resolve, the
+  line gives that reason in place of the shares. Session's call.
+- **TRN-6** A listed print that no longer stands in as a plain part (its file is gone, it became a rename, or its
+  plain part has no shape) has no turn applied, so nothing is drawn wrongly. The step prints one line saying the
+  entry is not used, and does not fail. Session's call.
+- **TRN-7** `prints.json`, and with it the run report, lists each listed print: its name, and either its plain part
+  with the share that matches as turned, or why it was not checked. Session's call.
+
+### Tests and documents
+
+- **TRN-8** Tests, on small made-up libraries as the other tests use, show that:
+  - each of the four names ends with its listed rotation, and another print of the same plain part has none;
+  - the turn combines with a rename on the way to the plain part, and with a rename that leads to the print, each
+    tried with a placement that would come out differently in the wrong order;
+  - a turn that fits passes; one that does not fit, or cannot be checked, fails the `prints` command with
+    TRN-5's line;
+  - a listed print the library does not hold is reported and does not fail.
+- **TRN-9** The repository's `README.md` says, where it describes the `prints` command and what fails a build, what
+  TRN-4 adds. Comments in the code that say a print adds no rotation, or that the check never fails, are corrected.
+
+### How it is shown to work
+
+- **TRN-10** Before the work is handed over, the converter as it was and as changed are both run on the real
+  libraries that `sources/pins.json` names. The two lookups differ only as TRN-3 says, and the `prints` command
+  passes with the four at 100%. The box check no longer lists the two wings. The owner then opens a design that
+  holds the four prints in a program that reads the package, and sees each facing the way LDraw draws it.
+
+## A possible later idea
+
+Not part of this work. If turned prints keep turning up, the build could look for them itself. The sign to take
+this up is a new turned print found by someone after this work, since each one found by eye suggests others that
+were not.
+
+**How the scan worked.** It spread 1,500 sample points over the surface of each print and of its plain part, and
+gave the pair a score: the share of one part's samples that lie on the other part's surface, taking the smaller of
+the two directions. "On" meant in the same or a neighboring cell of a grid of small cubes. It scored each pair as
+drawn today and under the 23 other right-angle turns about the origin. A print whose score rises to about 1 under a
+turn is a turned one. An earlier, coarser pass also tried the 24 mirrored placements. The 107 prints that scored
+under 0.995 as drawn were tried once more under every turn and mirror with the centers of the two boxes lined up,
+which would find a print that is also shifted.
+
+**What it found.** The four prints above went from between 0.53 and 0.96 to 1.000. None needed a mirror or a shift.
+The other 103 of the 107 fitted no better under anything tried.
+
+**What it cost.** The finer pass took 2 minutes 26 seconds on 16 threads, the coarser one 39 seconds. The computer
+that builds releases was not timed.
+
+**What it could not see.** Turns at other angles. Differences smaller than its cubes, whose side was 1/400 of the
+part's reach from the origin and at least 0.4 LDU, or so slight that few samples land on them.
+
+**What a build that searches would need** beyond the scan:
+
+- A rule for when a turn is sure enough to report: a score near 1, well above the score as drawn, and a choice when
+  two turns fit equally well because the part is symmetric.
+- It should report what it finds and leave the list to a person, rather than turn parts by itself.
+- It should report only prints that a turn makes fit. Listing all that differ would repeat the same 103 on every
+  build and hide a new one among them.
+
+## Alternatives considered
+
+- **Search for turned prints on every build.** It would catch new ones, but it is much more code than four known
+  cases need, with thresholds to choose and defend. The owner chose the list, with the search written down above.
+- **Work out each print's turn while building, with no list.** The same search, and it would change what ships with
+  nobody looking.
+- **Publish the four prints' own shapes, decoration included.** They would then face the right way with no turn, but
+  four prints would show decoration while all others are blank, and the owner put decoration out of scope.
+- **A list with no check.** Smaller, but when LDraw redraws a listed print the usual way round, the list itself
+  would turn it wrongly, and nothing would say so.
+- **Check the turns with the box comparison there is.** A square baseplate has the same box after a quarter turn,
+  so it cannot check `309p02`.
+- **Keep the list in `by-hand/`.** Those files hold points and stops that are added often, with their own commands
+  to record and check them. Four fixed rotations do not need that.
+
+## Risks
+
+- **LDraw redraws a listed print or its plain part.** TRN-4 stops the build, and TRN-5 says what to change. The cost
+  is that a release waits for a one-line edit.
+- **The check trips on a harmless redraw.** The 5% allowance absorbs small ones. A larger one stops the build and
+  asks a person to look, which is the safe side.
+- **A turned print the scan could not see, or a new one in a later LDraw update.** It is drawn the wrong way round,
+  as today, until someone notices. Accepted by the owner's choice of a fixed list.
+- **A program that ignores the placement of a stand-in.** It would draw the four as it does today. The form is not
+  new: 133 of the 8,565 stand-in entries in a local build of release 2.0.1 already carry a placement, and the
+  package's readme describes it. The programs themselves are not in this repository, so TRN-10 ends with a look in one.
+- **Existing designs change.** The four parts turn in designs already made, to face as their files say. The
+  release's change list does not show it, since it lists changes to parts and not to placements. The run report
+  lists the four (TRN-7). Session's call to leave the change list alone for four names.
+
+## Left to the builder
+
+- The shape of the list in the code, and the names of the new fields in `prints.json`.
+- How corners near each other are found quickly, and whether a repeated corner counts once or each time.
+- The exact wording of the lines of TRN-5 and TRN-6.
+- How the tests try a turn that does not fit, given that the list is fixed.
