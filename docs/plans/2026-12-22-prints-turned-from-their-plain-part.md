@@ -472,9 +472,11 @@ fn says_once_that_a_listed_print_whose_file_does_not_resolve_was_not_compared() 
 <<<<<<< find
 //! only once all is written, when a reference check or the overlap check fails, or 3660 does not end
 //! at an exact shape; it refuses sources that do not match their pins, or a missing viewer, before
+//! any work.
 =======
 //! only once all is written, when a reference check or the overlap check fails, 3660 does not end at an
-//! exact shape, or a listed print is no longer turned (TRN-4); it refuses sources that do not match their pins, or a missing viewer, before
+//! exact shape, or a listed print is no longer turned (TRN-4); it refuses sources that do not match their
+//! pins, or a missing viewer, before any work.
 >>>>>>> replace
 <<<<<<< find
     assert!(dir.path().join("release/part-data-2.0.0.zip").is_file());
@@ -527,7 +529,8 @@ fn fails_once_all_is_written_when_a_listed_print_is_no_longer_turned() {
                 r#"{ "compared": 7, "outliers": [], "unresolved": { "3001p05": "a reference loop" } }"#,
 =======
                 r#"{ "compared": 7, "outliers": [], "unresolved": { "3001p05": "a reference loop" },
-                     "turns": [ { "print": "309p02", "plain": "309", "turned": 60.0, "unturned": 55.0, "wrong": false } ],
+                     "turns": [ { "print": "309p02", "plain": "309", "turned": 60.0, "unturned": 55.0,
+                                  "wrong": false } ],
                      "unused_turns": { "30231p02": "the library has no such part" } }"#,
 >>>>>>> replace
 <<<<<<< find
@@ -776,6 +779,12 @@ fn matching(corners: &[Point], others: &[Point]) -> f64 {
 =======
     /// prints that do not sit on theirs, with their own shapes, into the build's folder. Fails when a
     /// print listed as turned from its plain part no longer is.
+>>>>>>> replace
+<<<<<<< find
+    /// exact shape, or a pair whose stops are known does not stop there.
+=======
+    /// exact shape, a pair whose stops are known does not stop there, or a print listed as turned from
+    /// its plain part no longer is.
 >>>>>>> replace
 <<<<<<< find
         Command::Prints { build, ldraw } => prints_check(&build, &Library::open(&ldraw)?),
