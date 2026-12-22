@@ -1,7 +1,7 @@
 //! Which files are converted, and where every name a design can use ends: every file directly in the
 //! library's `parts/` folder and every old name in the renames table ends at a part drawn as itself,
 //! at a part drawn in its place, as a rename or as the plain part of a print, placed and colored as
-//! its chain says, or at no shape with a reason (NAM-1 to NAM-3, KND-1, KND-4, PTP-1, PTP-2).
+//! its chain says, or at no shape with a reason (NAM-1 to NAM-3, KND-1, KND-4, PTP-1, PTP-2, TRN-1, TRN-2).
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
@@ -22,6 +22,30 @@ pub const NAMES_FILE: &str = "names.json";
 
 /// No turn.
 const IDENTITY: Matrix = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0];
+
+/// The prints LDraw draws turned from their plain part, each with the rotation that takes a point of the
+/// plain part to the print's coordinates, row by row (TRN-1). The prints check says when one is no longer
+/// turned (TRN-4).
+const TURNED: [(&str, Matrix); 4] = [
+    ("30230p02", [-1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 1.0]),
+    ("30231p02", [-1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 1.0]),
+    ("309p02", [0.0, 0.0, -1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0]),
+    ("98127pd7f", [-1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, -1.0]),
+];
+
+/// Every print in the list of those turned from their plain part, by name (TRN-1).
+pub fn turned_prints() -> impl Iterator<Item = &'static str> {
+    TURNED.iter().map(|(print, _)| *print)
+}
+
+/// How the list turns `print`'s plain part, when `print` is in it (TRN-1).
+#[must_use]
+pub fn listed_turn(print: &str) -> Option<Matrix> {
+    TURNED
+        .iter()
+        .find(|(listed, _)| *listed == print)
+        .map(|(_, rotation)| *rotation)
+}
 
 /// Why a file that is not a plain part or plain assembly is converted (KND-1).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -102,8 +126,7 @@ pub struct Placed {
 }
 
 impl Placed {
-    /// `part` where the name itself sits: at the origin, unturned, in no fixed color. A print adds no
-    /// position or rotation of its own (PTP-2).
+    /// `part` where the name itself sits: at the origin, unturned, in no fixed color.
     fn at_origin(part: String) -> Self {
         Self {
             part,
@@ -120,6 +143,19 @@ impl Placed {
             position: rename.position,
             rotation: rename.rotation,
             color: rename.color,
+        }
+    }
+
+    /// This placement as `print` has it: turned as the list says, when `print` is in it. Any other print
+    /// adds no position or rotation of its own (PTP-2, TRN-2).
+    fn for_print(self, print: &str) -> Self {
+        match listed_turn(print) {
+            Some(rotation) => Self {
+                rotation,
+                ..Self::at_origin(print.to_owned())
+            }
+            .then(&self),
+            None => self,
         }
     }
 
@@ -299,7 +335,7 @@ fn select(files: &HashMap<String, Found>, renames: &[Rename]) -> Names {
         });
         match plain.filter(|plain| selected.contains_key(plain.part.as_str())) {
             Some(plain) => {
-                prints.insert(name.as_str(), plain);
+                prints.insert(name.as_str(), plain.for_print(name));
             }
             None if !file.helper => alone.push((name.as_str(), Item::PrintedOnly)),
             None if file.obsolete => alone.push((name.as_str(), Item::Obsolete)),

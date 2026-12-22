@@ -1,7 +1,7 @@
 //! NAM-1 to NAM-3, KND-1, KND-4, KND-6, PTP-1, PTP-2 and CHK-16: which files are selected for
 //! conversion, and where every name a design can use ends: at a part drawn as itself, at a part drawn
 //! in its place as a rename or as the plain part of a print, placed and colored as its chain says, or
-//! at no shape with a reason.
+//! at no shape with a reason. TRN-1 and TRN-2: a print the list turns has its plain part placed turned.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -315,6 +315,100 @@ fn ends_every_name_at_a_shape_a_stand_in_or_a_reason() {
             stand_in: 7,
             no_shape: 7,
         }
+    );
+}
+
+/// The entry of `print` in the ends of a library that holds only `files`.
+fn end_in(files: &[(&str, String)], print: &str) -> End {
+    let dir = tempfile::tempdir().unwrap();
+    let files: Vec<(String, &str)> = files
+        .iter()
+        .map(|(name, text)| (format!("ldraw/parts/{name}.dat"), text.as_str()))
+        .collect();
+    let files: Vec<(&str, &str)> = files.iter().map(|(path, text)| (path.as_str(), *text)).collect();
+    write_files(dir.path(), &files);
+    let library = Library::open(&dir.path().join("ldraw")).unwrap();
+    let table = renames::build(&library, &[]).unwrap();
+    names::work_out(&library, &table.renames).unwrap().ends[print].clone()
+}
+
+#[test]
+fn turns_the_plain_part_of_each_listed_print_and_of_no_other() {
+    let plain = || file("Tile", "Part", FACE);
+    let print = || file("Tile with Pattern", "Part", FACE);
+    let half_about_z = [-1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 1.0];
+    for (part, listed, other, rotation) in [
+        ("30230", "30230p02", "30230p01", half_about_z),
+        ("30231", "30231p02", "30231p01", half_about_z),
+        (
+            "309",
+            "309p02",
+            "309p01",
+            [0.0, 0.0, -1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0],
+        ),
+        ("98127", "98127pd7f", "98127pd7", HALF),
+    ] {
+        let files = [(part, plain()), (listed, print()), (other, print())];
+        assert_eq!(
+            end_in(&files, listed),
+            End::StandIn(placed(part, ORIGIN, rotation, None)),
+            "{listed}"
+        );
+        assert_eq!(
+            end_in(&files, other),
+            End::StandIn(placed(part, ORIGIN, IDENTITY, None)),
+            "{other}"
+        );
+    }
+}
+
+#[test]
+fn turns_a_listed_print_outside_the_rename_its_plain_part_goes_through() {
+    let files = [
+        ("30231a", file("Wing", "Part", FACE)),
+        (
+            "30231",
+            file(
+                "~Moved to 30231a",
+                "Part",
+                &places(16, "10 -8 20", TURNED, "30231a.dat"),
+            ),
+        ),
+        ("30231p02", file("Wing with Pattern", "Part", FACE)),
+    ];
+    assert_eq!(
+        end_in(&files, "30231p02"),
+        End::StandIn(placed(
+            "30231a",
+            [-10.0, 8.0, 20.0],
+            [0.0, 0.0, -1.0, 0.0, -1.0, 0.0, -1.0, 0.0, 0.0],
+            None
+        ))
+    );
+}
+
+#[test]
+fn turns_a_listed_print_inside_the_rename_that_leads_to_it() {
+    let files = [
+        ("30231", file("Wing", "Part", FACE)),
+        ("30231p02", file("Wing with Pattern", "Part", FACE)),
+        (
+            "4000",
+            file(
+                "~Moved to 30231p02",
+                "Part",
+                &places(16, "10 -8 20", TURNED, "30231p02.dat"),
+            ),
+        ),
+    ];
+    assert_eq!(
+        end_in(&files, "4000"),
+        End::StandIn(placed(
+            "30231",
+            [10.0, -8.0, 20.0],
+            [0.0, 0.0, 1.0, 0.0, -1.0, 0.0, 1.0, 0.0, 0.0],
+            None
+        ))
     );
 }
 
