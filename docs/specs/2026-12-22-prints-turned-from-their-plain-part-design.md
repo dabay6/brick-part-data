@@ -101,15 +101,15 @@ and what it could not see, is under "A possible later idea".
   step works out two shares: as the print's end places the plain part, and as it would be placed without the listed
   rotation. Then:
 
-  - When the share as turned is not above the share without the turn, the turn does harm or no good. The command
+  - When the share as turned is 95% or more, the turn is right, and nothing is said.
+  - When it is under 95% and the share without the turn is 95% or more, the print is no longer turned. The command
     fails, and so does the build, after everything is written, as for the other checks that fail it.
-  - When it is above, but under 95%, the turn is still the better of the two, but something was redrawn. That is
-    reported, and does not fail.
-  - Otherwise the turn is right, and nothing is said.
+  - When both are under 95%, something was redrawn and the shares do not settle which way the print faces. The turn
+    is still applied, and that is reported, but does not fail.
 
-  A redraw that leaves the turn right thus never stops a release, as a stale reference does not
-  (`references/README.md`); only a turn shown to be wrong does. The rule, the measure and its numbers are the
-  session's call. Measured on LDraw update 2026-11:
+  So only a turn shown to be wrong stops a release. One in doubt is reported, as a stale reference is
+  (`references/README.md`). The rule, the measure and its numbers are the session's call. Measured on LDraw update
+  2026-11:
 
   | Print | Share as turned | Share without the turn |
   |---|---|---|
@@ -139,8 +139,8 @@ and what it could not see, is under "A possible later idea".
   - each of the four names ends with its listed rotation, and another print of the same plain part has none;
   - the turn combines with a rename on the way to the plain part, and with a rename that leads to the print, each
     tried with a placement that would come out differently in the wrong order;
-  - a right turn passes with nothing said; one no better than no turn fails the `prints` command with TRN-5's line;
-    one that is better but under 95% has its line and does not fail;
+  - a right turn passes with nothing said; a print that fits without its turn, and not with it, fails the `prints`
+    command with TRN-5's line; one that fits neither way has its line and does not fail;
   - a listed print the library does not hold, or whose file does not resolve, has its line and does not fail.
 - **TRN-9** The repository's `README.md` says, where it describes the `prints` command and what fails a build, what
   TRN-4 adds. Comments in the code that say a print adds no rotation, or that the check never fails, are corrected.
@@ -202,11 +202,11 @@ part's reach from the origin and at least 0.4 LDU, or so slight that few samples
 
 ## Risks
 
-- **LDraw redraws a listed print the usual way round.** The share without the turn is then the higher one, so TRN-4
-  stops the build, and TRN-5 says what to change. The cost is that a release waits for a one-line edit.
-- **LDraw redraws a listed print some third way.** If the listed turn still matches more corners than no turn, the
-  build goes on with a part turned wrongly, but reports it, since its share is then well under 95%: `309p02` with
-  its quarter turn the other way has a share of 70%.
+- **LDraw redraws a listed print the usual way round.** The plain part then fits without the turn and not
+  with it, so TRN-4 stops the build, and TRN-5 says what to change. The cost is that a release waits for a one-line edit.
+- **LDraw redraws a listed print some third way, or models it anew.** Neither placement fits, so the build goes on
+  with the listed turn, right or wrong, and reports it for a person to look at. A third way does not pass for
+  right: `309p02` with its quarter turn the other way has a share of 70%.
 - **A turned print the scan could not see, or a new one in a later LDraw update.** It is drawn the wrong way round,
   as today, until someone notices. Accepted by the owner's choice of a fixed list.
 - **A program that ignores the placement of a stand-in.** It would draw the four as it does today. The form is not
