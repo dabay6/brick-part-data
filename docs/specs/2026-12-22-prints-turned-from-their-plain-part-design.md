@@ -6,9 +6,9 @@
 
 **Amends:** `docs/specs/2026-12-17-names-that-reach-a-shape-design.md`: NAM-2 and PTP-2, which say a print adds no
 position or rotation of its own (four now add a rotation: TRN-1, TRN-2), and CHK-13, which never fails the build
-(it now can, for those four only: TRN-4). Every other requirement there stands, and requirement numbers not
-defined here (CHK, LKP, NAM, PTP) are that spec's, but for CHK-7, which is defined in
-`docs/specs/2026-12-14-part-data-converter-design.md`.
+(it now can, for those four only: TRN-4). And `docs/specs/2026-12-14-part-data-converter-design.md`: RUN-2 (the
+build has one more reason to fail, TRN-4). Every other requirement of both stands, and requirement numbers not
+defined here (CHK, LKP, NAM, PTP) are the first spec's, but for CHK-7, which is the second's.
 
 **Whose decisions these are:** the owner is the person who owns this repository and approves this spec. A choice
 marked **session's call** was made by the assistant session that wrote this spec, not by the owner, who can change
@@ -107,10 +107,11 @@ and what it could not see, is under "A possible later idea".
   rotation. Then:
 
   - When the share as turned is 95% or more, the turn is right, and nothing is said.
-  - When it is under 95% and the share without the turn is 95% or more, the print is no longer turned. The command
-    fails, and so does the build, after everything is written, as for the other checks that fail it.
-  - When both are under 95%, something was redrawn and the shares do not settle which way the print faces. The turn
-    is still applied, and that is reported, but does not fail.
+  - When it is under 95% and the share without the turn is at least 20 percentage points higher, the print is no
+    longer turned. The command fails, and so does the build, after everything is written, as for the other checks
+    that fail it.
+  - Otherwise, something was redrawn and the shares do not settle which way the print faces. The turn is still
+    applied, and that is reported, but does not fail.
 
   So only a turn shown to be wrong stops a release. One in doubt is reported, as a stale reference is
   (`references/README.md`). The rule, the measure and its numbers are the session's call. Measured on LDraw update
@@ -124,14 +125,18 @@ and what it could not see, is under "A possible later idea".
   | `309p02` | 100% | 42% |
 
   The throwaway script that measured these counted each distinct corner once and compared along each axis rather
-  than in a straight line, so the build's figures may differ slightly.
+  than in a straight line, so the build's figures may differ slightly. The
+  command reads where names end from the build's folder, so the folder must come from the same converter. A full
+  build's always does.
 - **TRN-5** For each turn that fails or is reported by TRN-4, the step prints one line that names the print and its
   plain part and gives both shares. For one that fails, the line also says to correct or remove the print's entry in
   `src/tables/names.rs`. Session's call.
 - **TRN-6** A listed print has one line saying why its turn was not checked, and does not fail the step, when:
 
-  - it no longer stands in as a plain part by itself: its file is gone, its plain part has no shape, or LDraw made
-    the name a rename, which is then placed as the renames table says. No listed turn is applied to it; or
+  - it no longer stands in as a plain part by itself: its file is gone, its plain part has no shape or
+    is gone (the print is then drawn as its own shape), or LDraw made the name a rename, which is then placed as the
+    renames table says. No listed turn is applied to it. For a rename, the line names the part it leads to and says
+    that the entry may have to move to that name; or
   - its own file does not resolve. CHK-13 lists such a print already, and that line is enough.
 
   Session's call.
@@ -144,18 +149,20 @@ and what it could not see, is under "A possible later idea".
   - each of the four names ends with its listed rotation, and another print of the same plain part has none;
   - the turn combines with a rename on the way to the plain part, and with a rename that leads to the print, each
     tried with a placement that would come out differently in the wrong order;
-  - a right turn passes with nothing said; a print that fits without its turn, and not with it, fails the `prints`
-    command with TRN-5's line; one that fits neither way has its line and does not fail;
+  - a right turn passes with nothing said; a print that fits much better without its turn fails the
+    `prints` command with TRN-5's line; one in doubt has its line and does not fail;
   - a listed print the library does not hold, or whose file does not resolve, has its line and does not fail.
 - **TRN-9** The repository's `README.md` says, where it describes the `prints` command and what fails a build, what
-  TRN-4 adds. Comments in the code that say a print adds no rotation, or that the check never fails, are corrected.
+  TRN-4 adds. The step of `CONTRIBUTING.md` that tells the owner what to read in `run-report.json` before publishing
+  names the listed prints whose turn is in doubt or was not checked. Comments in the code that say a print adds no rotation, or that the check never fails, are corrected.
 
 ### How it is shown to work
 
 - **TRN-10** Before the work is handed over, the converter as it was and as changed are both run on the files of the
   sources release that `sources/pins.json` names. They are downloaded as the step "Fetch the sources" of
-  `.github/workflows/build.yml` does it, and built as the repository's `README.md` says for the `build` command. The two lookups differ only as TRN-3 says, and the `prints` command passes and says nothing of
-  the four. The box check no longer lists the two wings.
+  `.github/workflows/build.yml` does it, and built as the repository's `README.md` says for the `build` command, both
+  times against the same previous release, as that workflow does, so that carried renames are compared too. The two
+  lookups differ only as TRN-3 says, and the `prints` command passes and says nothing of the four. The box check no longer lists the two wings.
 
   The owner's look comes last. The builder makes a small LDraw design file holding each of the four prints, unturned,
   beside its plain part. The owner opens it twice: in a viewer that draws the LDraw files themselves, which shows how
@@ -214,12 +221,15 @@ part's reach from the origin and at least 0.4 LDU, or so slight that few samples
 
 ## Risks
 
-- **LDraw redraws a listed print the usual way round.** The plain part then fits without the turn and not
-  with it, so TRN-4 stops the build, and TRN-5 says what to change. The cost is that a release waits for a small
+- **LDraw redraws a listed print the usual way round.** The plain part then fits far better without the
+  turn, even if some of the mesh changed too, so TRN-4 stops the build, and TRN-5 says what to change. The cost is that a release waits for a small
   edit, to the entry and to the test that holds it (TRN-8).
-- **LDraw redraws a listed print some third way, or models it anew.** Neither placement fits, so the build goes on
-  with the listed turn, right or wrong, and reports it for a person to look at. A third way does not pass for
+- **LDraw redraws a listed print some third way, or models it anew.** Neither placement fits well, so the build goes
+  on with the listed turn, right or wrong, and reports it. The owner reads that before publishing (TRN-9). A third way does not pass for
   right: `309p02` with its quarter turn the other way has a share of 70%.
+- **LDraw gives a listed print a new name.** The new name is not in the list, so it draws the wrong way round again,
+  and so does the old one, until the entry is moved. TRN-6's line says so. Accepted: following it by itself is more
+  than four names need.
 - **A turned print the scan could not see, or a new one in a later LDraw update.** It is drawn the wrong way round,
   as today, until someone notices. Accepted by the owner's choice of a fixed list.
 - **A program that ignores the placement of a stand-in.** It would draw the four as it does today. The form is not
