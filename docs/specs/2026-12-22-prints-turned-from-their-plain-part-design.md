@@ -53,7 +53,8 @@ and what it could not see, is under "A possible later idea".
 **Goals:**
 
 - The four prints draw their plain part facing the way the print's own file does.
-- If LDraw later redraws one of them the usual way round, the build stops instead of turning a part wrongly.
+- If LDraw later redraws one of them the usual way round, the build stops instead of turning a part wrongly, or, when
+  so much else changed that it cannot tell, says that the turn is in doubt.
 - The idea of searching for such prints on every build is written down, for the day it is needed. Owner's request.
 
 **Non-goals:**
@@ -124,18 +125,18 @@ and what it could not see, is under "A possible later idea".
   | `98127pd7f` | 100% | 28% |
   | `309p02` | 100% | 42% |
 
-  The throwaway script that measured these counted each distinct corner once and compared along each axis rather
-  than in a straight line, so the build's figures may differ slightly. The
-  command reads where names end from the build's folder, so the folder must come from the same converter. A full
-  build's always does.
+  The throwaway script that measured these counted each distinct corner once and compared along each axis rather than
+  in a straight line (`fit.py`, kept with this work item's reports, outside the repository), so the build's figures
+  may differ slightly. The command reads where names end from the build's folder, so the folder must come from the
+  same converter. A full build's always does.
 - **TRN-5** For each turn that fails or is reported by TRN-4, the step prints one line that names the print and its
   plain part and gives both shares. For one that fails, the line also says to correct or remove the print's entry in
   `src/tables/names.rs`. Session's call.
 - **TRN-6** A listed print has one line saying why its turn was not checked, and does not fail the step, when:
 
-  - it no longer stands in as a plain part by itself: its file is gone, its plain part has no shape or
-    is gone (the print is then drawn as its own shape), or LDraw made the name a rename, which is then placed as the
-    renames table says. No listed turn is applied to it. For a rename, the line names the part it leads to and says
+  - it no longer stands in as a plain part by itself, for example because its file is gone, it is no longer described
+    as printed, its plain part has no shape or is gone (the print is then drawn as its own shape), or LDraw made
+    the name a rename, which is then placed as the renames table says. No listed turn is applied to it. For a rename, the line names the part it leads to and says
     that the entry may have to move to that name; or
   - its own file does not resolve. CHK-13 lists such a print already, and that line is enough.
 
@@ -154,7 +155,8 @@ and what it could not see, is under "A possible later idea".
   - a listed print the library does not hold, or whose file does not resolve, has its line and does not fail.
 - **TRN-9** The repository's `README.md` says, where it describes the `prints` command and what fails a build, what
   TRN-4 adds. The step of `CONTRIBUTING.md` that tells the owner what to read in `run-report.json` before publishing
-  names the listed prints whose turn is in doubt or was not checked. Comments in the code that say a print adds no rotation, or that the check never fails, are corrected.
+  names the listed prints whose turn is in doubt or was not checked. Comments in the code that say a print adds no
+  rotation, or that the check never fails, are corrected.
 
 ### How it is shown to work
 
@@ -162,7 +164,9 @@ and what it could not see, is under "A possible later idea".
   sources release that `sources/pins.json` names. They are downloaded as the step "Fetch the sources" of
   `.github/workflows/build.yml` does it, and built as the repository's `README.md` says for the `build` command, both
   times against the same previous release, as that workflow does, so that carried renames are compared too. The two
-  lookups differ only as TRN-3 says, and the `prints` command passes and says nothing of the four. The box check no longer lists the two wings.
+  lookups differ only as TRN-3 says, and the `prints` command passes and says nothing of the four. A test run with the
+  four entries left out, or their turns undone, gives the shares without the turn, to compare with TRN-4's table. The
+  box check no longer lists the two wings.
 
   The owner's look comes last. The builder makes a small LDraw design file holding each of the four prints, unturned,
   beside its plain part. The owner opens it twice: in a viewer that draws the LDraw files themselves, which shows how
@@ -185,14 +189,15 @@ turn is a turned one. An earlier, coarser pass also tried the 24 mirrored placem
 under 0.995 as drawn were tried once more under every turn and mirror with the centers of the two boxes lined up,
 which would find a print that is also shifted.
 
-**What it found.** The four prints above went from between 0.53 and 0.96 to 1.000. None needed a mirror or a shift.
+**What it found.** The four prints above went from between 0.52 and 0.94 to 1.000 in the finer pass. None needed a mirror or a shift.
 The other 103 of the 107 fitted no better under anything tried.
 
 **What it cost.** The finer pass took 2 minutes 26 seconds on 16 threads, the coarser one 39 seconds. The computer
 that builds releases was not timed.
 
 **What it could not see.** Turns at other angles. Differences smaller than its cubes, whose side was 1/400 of the
-part's reach from the origin and at least 0.4 LDU, or so slight that few samples land on them.
+part's reach from the origin and at least 0.4 LDU in the finer pass, and 1/150 and at least 0.5 LDU in the others, or
+so slight that few samples land on them.
 
 **What a build that searches would need** beyond the scan:
 
@@ -221,12 +226,13 @@ part's reach from the origin and at least 0.4 LDU, or so slight that few samples
 
 ## Risks
 
-- **LDraw redraws a listed print the usual way round.** The plain part then fits far better without the
-  turn, even if some of the mesh changed too, so TRN-4 stops the build, and TRN-5 says what to change. The cost is that a release waits for a small
-  edit, to the entry and to the test that holds it (TRN-8).
+- **LDraw redraws a listed print the usual way round.** The plain part then fits far better without the turn, even if
+  some of the mesh changed too, so TRN-4 stops the build, and TRN-5 says what to change. If most of the mesh is new as
+  well, the turn is only reported as in doubt. The cost is that a release waits for a small edit, to the entry and to
+  the test that holds it (TRN-8).
 - **LDraw redraws a listed print some third way, or models it anew.** Neither placement fits well, so the build goes
-  on with the listed turn, right or wrong, and reports it. The owner reads that before publishing (TRN-9). A third way does not pass for
-  right: `309p02` with its quarter turn the other way has a share of 70%.
+  on with the listed turn, right or wrong, and reports it. The owner reads that before publishing (TRN-9). A third way
+  does not pass for right: `309p02` with its quarter turn the other way has a share of 70%.
 - **LDraw gives a listed print a new name.** The new name is not in the list, so it draws the wrong way round again,
   and so does the old one, until the entry is moved. TRN-6's line says so. Accepted: following it by itself is more
   than four names need.
