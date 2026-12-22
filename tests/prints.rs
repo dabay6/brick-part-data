@@ -1,11 +1,13 @@
 //! CHK-13: each print that stands in as a plain part is compared with it, where its end places the
 //! plain part; one that reaches more than 4 LDU beyond it on any side, or lies apart from it, is
-//! listed, with its own shape; and the command never fails for what it finds.
+//! listed, with its own shape; and the command does not fail for it. TRN-4 to TRN-7: a print listed as
+//! turned from its plain part is compared with it by their corners; one no longer turned fails the
+//! command, one in doubt is reported, and one that is not a stand-in is named with why.
 
 use std::path::Path;
 use std::process::Command;
 
-use brick_part_data::checks::prints::{self, Outlier};
+use brick_part_data::checks::prints::{self, Doubt, Outlier};
 use brick_part_data::ldraw::library::Library;
 use serde_json::{Value, json};
 
@@ -137,4 +139,175 @@ fn the_prints_command_says_what_it_found_and_does_not_fail_for_it() {
         assert!(stderr.contains(line), "{stderr}");
     }
     assert!(dir.path().join("build/prints.json").is_file());
+}
+
+/// A file of one flat face through four corners, on the plane z = 0.
+fn face(description: &str, corners: [[i32; 2]; 4]) -> String {
+    let corners = corners.map(|[x, y]| format!("{x} {y} 0")).join(" ");
+    format!("0 {description}\n0 !LDRAW_ORG Part UPDATE 2026-08\n4 16 {corners}\n")
+}
+
+/// The corners of a face with no corner on the origin, which half a turn about z takes elsewhere.
+const FACE: [[i32; 2]; 4] = [[10, 10], [50, 10], [50, 30], [10, 30]];
+/// Half a turn about z.
+const HALF_ABOUT_Z: [f64; 9] = [-1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 1.0];
+
+/// A library of the listed print 30231p02, whose face has `corners`, and its plain part, with a build
+/// that turns the plain part as the list does.
+fn listed(dir: &Path, corners: [[i32; 2]; 4]) {
+    let end = json!({ "end": "stand_in", "part": "30231", "position": [0.0, 0.0, 0.0], "rotation": HALF_ABOUT_Z });
+    let names = json!({ "names": { "30231": { "end": "exact" }, "30231p02": end } });
+    write_files(
+        dir,
+        &[
+            ("ldraw/parts/30231.dat", &face("Wing", FACE)),
+            ("ldraw/parts/30231p02.dat", &face("Wing with Pattern", corners)),
+            ("build/names.json", &names.to_string()),
+            ("build/renames.json", r#"{ "renames": [] }"#),
+        ],
+    );
+}
+
+/// What the check finds of the library in `dir`.
+fn checked(dir: &Path) -> prints::Report {
+    prints::check(&dir.join("build"), &Library::open(&dir.join("ldraw")).unwrap()).unwrap()
+}
+
+/// Runs the prints command in `dir`: whether it succeeded, and what it printed to stderr.
+fn prints_command(dir: &Path) -> (bool, String) {
+    let output = Command::new(env!("CARGO_BIN_EXE_brick-part-data"))
+        .args(["prints", "--build", "build", "--ldraw", "ldraw"])
+        .current_dir(dir)
+        .output()
+        .unwrap();
+    (
+        output.status.success(),
+        String::from_utf8_lossy(&output.stderr).into_owned(),
+    )
+}
+
+#[test]
+fn says_nothing_of_a_listed_print_that_is_turned_as_listed() {
+    let dir = tempfile::tempdir().unwrap();
+    listed(dir.path(), FACE.map(|[x, y]| [-x, -y]));
+    let report = checked(dir.path());
+    assert_eq!(report.turns, []);
+    assert!(!report.fails());
+    let (succeeded, stderr) = prints_command(dir.path());
+    assert!(succeeded, "{stderr}");
+    assert!(!stderr.contains("30231p02"), "{stderr}");
+}
+
+#[test]
+fn fails_for_a_listed_print_that_is_no_longer_turned_though_a_corner_moved() {
+    let dir = tempfile::tempdir().unwrap();
+    listed(dir.path(), [[10, 10], [50, 10], [50, 30], [10, 34]]);
+    let report = checked(dir.path());
+    assert_eq!(
+        report.turns,
+        [Doubt {
+            print: "30231p02".to_owned(),
+            plain: "30231".to_owned(),
+            turned: 0.0,
+            unturned: 75.0,
+            wrong: true,
+        }]
+    );
+    assert!(report.fails());
+    let (succeeded, stderr) = prints_command(dir.path());
+    assert!(!succeeded);
+    for line in [
+        "30231p02: 0.0% of the corners of its plain part, 30231, match as turned, and 75.0% without the turn: \
+         correct or remove its entry in src/tables/names.rs\n",
+        "error: a print listed as turned from its plain part no longer is\n",
+    ] {
+        assert!(stderr.contains(line), "{stderr}");
+    }
+    assert!(
+        dir.path().join("build/prints.json").is_file(),
+        "it fails once all is written"
+    );
+}
+
+#[test]
+fn reports_a_listed_turn_in_doubt_and_does_not_fail_for_it() {
+    let dir = tempfile::tempdir().unwrap();
+    listed(dir.path(), [[100, 100], [140, 100], [140, 130], [100, 130]]);
+    let report = checked(dir.path());
+    assert_eq!(report.turns.len(), 1);
+    assert!(!report.fails());
+    let (succeeded, stderr) = prints_command(dir.path());
+    assert!(succeeded, "{stderr}");
+    assert!(
+        stderr.contains(
+            "30231p02: 0.0% of the corners of its plain part, 30231, match as turned, and 0.0% without the turn: \
+             its turn is in doubt\n"
+        ),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn undoes_only_the_listed_turn_when_the_plain_part_goes_through_a_rename() {
+    let dir = tempfile::tempdir().unwrap();
+    // The rename moves the plain part by 5, 7, so the print, no longer turned, has its face there.
+    listed(dir.path(), FACE.map(|[x, y]| [x + 5, y + 7]));
+    let end = json!({ "end": "stand_in", "part": "30231", "position": [-5.0, -7.0, 0.0], "rotation": HALF_ABOUT_Z });
+    let names = json!({ "names": { "30231": { "end": "exact" }, "30231p02": end } });
+    write_files(dir.path(), &[("build/names.json", &names.to_string())]);
+    let report = checked(dir.path());
+    assert_eq!((report.turns[0].turned, report.turns[0].unturned), (0.0, 100.0));
+}
+
+#[test]
+fn names_each_listed_print_whose_turn_is_not_used_and_does_not_fail_for_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let names = json!({ "names": {
+        "30230p02": { "end": "stand_in", "part": "30230", "position": [0.0, 0.0, 0.0], "rotation": HALF_ABOUT_Z },
+        "30230": { "end": "exact" },
+        "30231p02": { "end": "exact" },
+        "309p02": { "end": "no_shape", "reason": "failed" },
+    } });
+    let renames = json!({ "renames": [
+        { "name": "30230p02", "kind": "redirect", "to": "30230p05", "position": [0.0, 0.0, 0.0],
+          "rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0] },
+    ] });
+    write_files(
+        dir.path(),
+        &[
+            ("ldraw/parts/30230.dat", &face("Wing", FACE)),
+            ("build/names.json", &names.to_string()),
+            ("build/renames.json", &renames.to_string()),
+        ],
+    );
+    let (succeeded, stderr) = prints_command(dir.path());
+    assert!(succeeded, "{stderr}");
+    for (print, why) in [
+        (
+            "30230p02",
+            "it is now a rename to 30230p05, which its entry may have to move to",
+        ),
+        ("30231p02", "it is not drawn as a plain part"),
+        ("309p02", "it draws no shape: failed"),
+        ("98127pd7f", "the library has no such part"),
+    ] {
+        let line = format!("{print}: its turn in src/tables/names.rs is not used: {why}\n");
+        assert!(stderr.contains(&line), "{stderr}");
+    }
+    assert_eq!(checked(dir.path()).unused_turns.len(), 4);
+}
+
+#[test]
+fn says_once_that_a_listed_print_whose_file_does_not_resolve_was_not_compared() {
+    let dir = tempfile::tempdir().unwrap();
+    listed(dir.path(), FACE);
+    let broken = "0 Wing with Pattern\n1 16 0 0 0 1 0 0 0 1 0 0 0 1 missing.dat\n";
+    write_files(dir.path(), &[("ldraw/parts/30231p02.dat", broken)]);
+    let (succeeded, stderr) = prints_command(dir.path());
+    assert!(succeeded, "{stderr}");
+    assert_eq!(stderr.matches("30231p02: ").count(), 1, "{stderr}");
+    assert!(
+        stderr.contains("30231p02: not compared with its plain part: "),
+        "{stderr}"
+    );
 }
