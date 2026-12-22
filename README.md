@@ -178,8 +178,14 @@ cargo run --release -- prints --build <folder> --ldraw <library>/ldraw
 It compares the bounding box of each print with that of the plain part it stands in as, to catch a plain
 part picked wrongly from the print's name. `<folder>/prints.json` lists each print that reaches more than
 4 LDU beyond its plain part on any side, or lies apart from it, and its own shape goes in
-`<folder>/prints/` for the review page. It never fails for what it finds, and the release's archive holds
-neither.
+`<folder>/prints/` for the review page. It does not fail for those, and the release's archive holds neither.
+
+LDraw draws a few prints turned from their plain part, so a short list in `src/tables/names.rs` turns the plain
+part to match. For each print on it the command counts the corners of the plain part that match a corner of the
+print, as turned and without the turn. A right turn, with 95% or more, is not mentioned. The command fails when
+a turn is wrong: the share without it is at least 20 percentage points higher. It only reports a turn in doubt, and
+a listed print whose turn is not used, with why. `<folder>/prints.json` holds these under `turns` and
+`unused_turns`. The folder must come from the same version of the converter as the command.
 
 To build a whole release in one run, from the folder holding the kept sources, as the sources release
 keeps them, and the pins file, once the review page's viewer is bundled:
@@ -210,8 +216,9 @@ reason, and gives the size of `joints.json`, how long the step took, the joints 
 ball joints whose tilts change by more than 10 degrees with a turn about the stem, and those that tilt
 under 20 degrees some way. The page's sample takes some of each of these. It fails, once all is written,
 when a part differs from a reference that is not stale, a placement is wrong, the share of overlapping
-pairs is above the limit, the lookup's check fails, a joint whose stops are known stops elsewhere, or
-`3660`, a common old part that once led nowhere, does not end at an exact shape.
+pairs is above the limit, the lookup's check fails, a joint whose stops are known stops elsewhere, a
+print listed as turned from its plain part no longer is, or `3660`, a common old part that once led
+nowhere, does not end at an exact shape.
 
 A release is built on GitHub by the **Build a release** workflow, started by hand with the release's
 version as its only input. It fetches the sources release the pins name and the latest published

@@ -104,7 +104,10 @@ fn build(dir: &Path) {
             ("grids/3001.grid", "12345"),
             (
                 "prints.json",
-                r#"{ "compared": 7, "outliers": [], "unresolved": { "3001p05": "a reference loop" } }"#,
+                r#"{ "compared": 7, "outliers": [], "unresolved": { "3001p05": "a reference loop" },
+                     "turns": [ { "print": "309p02", "plain": "309", "turned": 60.0, "unturned": 55.0,
+                                  "wrong": false } ],
+                     "unused_turns": { "30231p02": "the library has no such part" } }"#,
             ),
             (
                 "redrawn.json",
@@ -253,6 +256,8 @@ fn reports_what_each_check_found() {
     assert_eq!(report.renames_left_out[0]["name"], "4000");
     assert_eq!(report.prints.compared, 7);
     assert_eq!(report.prints.unresolved["3001p05"], "a reference loop");
+    assert_eq!(report.prints.turns[0].print, "309p02");
+    assert_eq!(report.prints.unused_turns["30231p02"], "the library has no such part");
     assert_eq!(report.changes["added"], 1);
     assert_eq!(report.changes["changed"], 1);
     assert_eq!(report.changes["removed"], 0);

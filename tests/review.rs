@@ -36,7 +36,7 @@ fn build(dir: &Path) {
     ] });
     let colors = json!({ "colors": [ { "code": 4, "name": "Red", "value": "#B40000", "edge": "#333333",
                                        "alpha": 255, "finish": "solid" } ] });
-    let outliers = json!({ "compared": 1, "unresolved": {}, "outliers": [
+    let outliers = json!({ "compared": 1, "unresolved": {}, "turns": [], "unused_turns": {}, "outliers": [
         { "print": "3001p01", "plain": "3001", "beyond": 12.25, "apart": false, "description": "Brick with Pattern",
           "category": "Brick", "shape": "prints/shapes/3001p01.glb", "missing": null },
         { "print": "3001p02", "plain": "3001", "beyond": 2.0, "apart": true, "description": "Brick with Pattern",

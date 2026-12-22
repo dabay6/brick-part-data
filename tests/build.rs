@@ -1,8 +1,8 @@
 //! RUN-1, RUN-2, RUN-3, CHK-9, CHK-12 to CHK-15 and LKP-1: the build command makes a release from the
 //! kept sources in one run, writes the run report and the review page beside its archive, and fails
-//! only once all is written, when a reference check or the overlap check fails, or 3660 does not end
-//! at an exact shape; it refuses sources that do not match their pins, or a missing viewer, before
-//! any work.
+//! only once all is written, when a reference check or the overlap check fails, 3660 does not end at an
+//! exact shape, or a listed print is no longer turned (TRN-4); it refuses sources that do not match their
+//! pins, or a missing viewer, before any work.
 
 use std::fs;
 use std::path::Path;
@@ -296,6 +296,39 @@ fn fails_once_all_is_written_when_3660_has_no_exact_shape() {
         "{stderr}"
     );
     assert!(dir.path().join("release/part-data-2.0.0.zip").is_file());
+}
+
+#[test]
+fn fails_once_all_is_written_when_a_listed_print_is_no_longer_turned() {
+    let dir = tempfile::tempdir().unwrap();
+    sources(dir.path());
+    let sources = dir.path().join("sources");
+    let wing = |description: &str| part(description, &cuboid([5, 5, -10], [40, 24, 10]));
+    write_zip(
+        &sources.join("complete.zip"),
+        &[
+            Entry::File("ldraw/parts/3004.dat", small().as_bytes()),
+            Entry::File("ldraw/parts/3660.dat", small().as_bytes()),
+            Entry::File("ldraw/parts/30231.dat", wing("Wing").as_bytes()),
+            Entry::File("ldraw/parts/30231p02.dat", wing("Wing with Pattern").as_bytes()),
+            Entry::Folder("ldraw/p/"),
+            Entry::File("ldraw/LDConfig.ldr", b"0 LDraw.org Configuration File\n"),
+            Entry::File("ldraw/CAlicense.txt", b"Attribution 2.0\n"),
+            Entry::File("ldraw/CAlicense4.txt", b"Attribution 4.0 International\n"),
+        ],
+    );
+    let mut pins = json(&dir.path().join("pins.json"));
+    pins["ldraw"]["files"][0]["sha256"] = json!(sha256_file(&sources.join("complete.zip")).unwrap());
+    write_files(dir.path(), &[("pins.json", &pins.to_string())]);
+    let output = build(dir.path(), "2.0.0");
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("the build fails: a print listed as turned from its plain part no longer is\n"),
+        "{stderr}"
+    );
+    let report = json(&dir.path().join("release/run-report.json"));
+    assert_eq!(report["prints"]["turns"][0]["print"], "30231p02");
 }
 
 #[test]

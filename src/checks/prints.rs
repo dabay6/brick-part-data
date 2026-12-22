@@ -2,9 +2,11 @@
 //! name alone (PTP-2), so each print's bounding box is compared with its plain part's, where the
 //! print's end places it: a print that reaches beyond its plain part, or lies apart from it, may have
 //! the wrong one. It is reported, with the print's own shape for the review page, and does not fail
-//! the build.
+//! the build. Each print the list in `tables::names` turns is compared with its plain part more closely,
+//! by their corners, and fails the build when it is no longer turned (TRN-4 to TRN-7).
 
-use std::collections::{BTreeMap, HashSet};
+use std::array;
+use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::path::Path;
 
@@ -12,7 +14,8 @@ use anyhow::{Context, Result};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::connections::meta::turn;
+use crate::checks::overlap::percent;
+use crate::connections::meta::{Matrix, turn};
 use crate::ldraw::file::Point;
 use crate::ldraw::library::Library;
 use crate::ldraw::resolve::Resolver;
@@ -27,6 +30,12 @@ pub const REPORT_FILE: &str = "prints.json";
 pub const PRINTS_FOLDER: &str = "prints";
 /// How far, in LDU, a print may reach beyond its plain part's box on any side without being listed.
 pub const BEYOND_LIMIT: f64 = 4.0;
+/// How far apart, in LDU, a corner of a plain part and a corner of its print may lie and still match (TRN-4).
+const MATCH: f64 = 0.5;
+/// The share of a plain part's corners, in percent, that match when the listed turn is right (TRN-4).
+const FITS: f64 = 95.0;
+/// How many percentage points more match without the turn when the print is no longer turned (TRN-4).
+const CLEARLY: f64 = 20.0;
 
 /// What the check found.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -37,6 +46,34 @@ pub struct Report {
     pub outliers: Vec<Outlier>,
     /// The prints that could not be compared, since their own files do not resolve, with why.
     pub unresolved: BTreeMap<String, String>,
+    /// The listed turns that are wrong or in doubt, by the print's name; a right one is not among them
+    /// (TRN-7).
+    pub turns: Vec<Doubt>,
+    /// The listed prints whose turn was not used, and so not checked, with why (TRN-6).
+    pub unused_turns: BTreeMap<String, String>,
+}
+
+impl Report {
+    /// Whether the check fails: a listed print is no longer turned from its plain part (TRN-4).
+    #[must_use]
+    pub fn fails(&self) -> bool {
+        self.turns.iter().any(|turn| turn.wrong)
+    }
+}
+
+/// A listed print whose turn is wrong or in doubt.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Doubt {
+    /// The print's name.
+    pub print: String,
+    /// The plain part it stands in as.
+    pub plain: String,
+    /// The share of the plain part's corners that match the print's as the list turns it, in percent.
+    pub turned: f64,
+    /// The share that match without the listed turn, in percent.
+    pub unturned: f64,
+    /// Whether so many more match without the turn that it is wrong, and not only in doubt.
+    pub wrong: bool,
 }
 
 /// A print that does not sit on its plain part.
@@ -60,6 +97,10 @@ pub struct Outlier {
     /// Why it has no shape of its own, when it has none.
     pub missing: Option<String>,
 }
+
+/// What comparing a print with its plain part found: whether it sits on it, and whether its listed turn is
+/// wrong or in doubt.
+type Compared = (Option<Outlier>, Option<Doubt>);
 
 /// The box that fits tightly around some points.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -95,7 +136,8 @@ impl Bounds {
 
 /// Compares each print of `library` that stands in as a plain part with that part, by where the names
 /// end in the build in `build`, and writes the own shape of each print it lists into that folder. A
-/// print is a name that ends at a stand-in and is not itself a rename.
+/// print is a name that ends at a stand-in and is not itself a rename. Each print the list turns is also
+/// compared with its plain part by their corners (TRN-4).
 ///
 /// # Errors
 ///
@@ -103,14 +145,14 @@ impl Bounds {
 /// does not resolve, or a listed print's shape cannot be written.
 pub fn check(build: &Path, library: &Library) -> Result<Report> {
     let ends = names::read(&build.join(NAMES_FILE))?;
-    let renames: HashSet<String> = renames::read(&build.join(RENAMES_FILE))?
+    let renames: HashMap<String, String> = renames::read(&build.join(RENAMES_FILE))?
         .into_iter()
-        .map(|rename| rename.name)
+        .map(|rename| (rename.name, rename.to))
         .collect();
     let mut prints: BTreeMap<&str, Vec<(&str, &Placed)>> = BTreeMap::new();
     for (name, end) in &ends {
         if let End::StandIn(placed) = end
-            && !renames.contains(name)
+            && !renames.contains_key(name)
         {
             prints.entry(&placed.part).or_default().push((name, placed));
         }
@@ -124,7 +166,7 @@ pub fn check(build: &Path, library: &Library) -> Result<Report> {
             .flat_map(|triangle| triangle.corners)
             .collect())
     };
-    let compared: Vec<(&str, Result<Option<Outlier>>)> = prints
+    let compared: Vec<(&str, Result<Compared>)> = prints
         .par_iter()
         .map(|(plain, prints)| {
             let plain_points = corners(plain).with_context(|| format!("resolving {plain}"))?;
@@ -133,7 +175,10 @@ pub fn check(build: &Path, library: &Library) -> Result<Report> {
                 .map(|(print, placed)| {
                     let found = corners(print).map(|print_points| {
                         let plain_points = plain_points.iter().map(|point| moved(point, placed));
-                        compare(print, plain, &print_points, plain_points)
+                        let doubt = names::listed_turn(print).and_then(|listed| {
+                            doubt(print, plain, &print_points, plain_points.clone().collect(), &listed)
+                        });
+                        (compare(print, plain, &print_points, plain_points), doubt)
                     });
                     (*print, found)
                 })
@@ -143,12 +188,16 @@ pub fn check(build: &Path, library: &Library) -> Result<Report> {
         .into_iter()
         .flatten()
         .collect();
-    let mut report = Report::default();
+    let mut report = Report {
+        unused_turns: unused_turns(&ends, &renames),
+        ..Report::default()
+    };
     for (print, found) in compared {
         match found {
-            Ok(outlier) => {
+            Ok((outlier, doubt)) => {
                 report.compared += 1;
                 report.outliers.extend(outlier);
+                report.turns.extend(doubt);
             }
             Err(error) => {
                 report.unresolved.insert(print.to_owned(), format!("{error:#}"));
@@ -156,6 +205,7 @@ pub fn check(build: &Path, library: &Library) -> Result<Report> {
         }
     }
     report.outliers.sort_by(|a, b| a.print.cmp(&b.print));
+    report.turns.sort_by(|a, b| a.print.cmp(&b.print));
     let selected: Vec<Selected> = report
         .outliers
         .iter()
@@ -209,6 +259,70 @@ fn compare(print: &str, plain: &str, points: &[Point], plain_points: impl Iterat
         apart,
         ..Outlier::default()
     })
+}
+
+/// The listed prints that do not stand in as a plain part by themselves, by where the names end, `ends`,
+/// and the part each rename leads to, `renames`, each with why its turn is not used (TRN-6).
+fn unused_turns(ends: &BTreeMap<String, End>, renames: &HashMap<String, String>) -> BTreeMap<String, String> {
+    names::turned_prints()
+        .filter_map(|print| {
+            let why = match (renames.get(print), ends.get(print)) {
+                (Some(to), _) => format!("it is now a rename to {to}, which its entry may have to move to"),
+                (None, None) => "the library has no such part".to_owned(),
+                (None, Some(End::StandIn(_))) => return None,
+                (None, Some(End::NoShape { reason })) => format!("it draws no shape: {}", reason.as_str()),
+                (None, Some(End::Exact | End::Renamed(_))) => "it is not drawn as a plain part".to_owned(),
+            };
+            Some((print.to_owned(), why))
+        })
+        .collect()
+}
+
+/// Whether the listed turn of `print`, `listed`, is wrong or in doubt, from the corners of the print,
+/// `points`, and those of `plain` where the print's end places them, `plain_points`; none when it is right
+/// (TRN-4).
+fn doubt(print: &str, plain: &str, points: &[Point], plain_points: Vec<Point>, listed: &Matrix) -> Option<Doubt> {
+    let corners = distinct(points.to_vec());
+    let plain_corners = distinct(plain_points);
+    let turned = matching(&plain_corners, &corners);
+    if turned >= FITS {
+        return None;
+    }
+    // A rotation's inverse is its transpose, and the listed turn is the last one the print's end applies.
+    let back: Matrix = array::from_fn(|at| listed[3 * (at % 3) + at / 3]);
+    let unturned: Vec<Point> = plain_corners.iter().map(|point| turn(&back, point)).collect();
+    let unturned = matching(&unturned, &corners);
+    Some(Doubt {
+        print: print.to_owned(),
+        plain: plain.to_owned(),
+        turned,
+        unturned,
+        wrong: unturned - turned >= CLEARLY,
+    })
+}
+
+/// `points` in order along x, each once.
+fn distinct(mut points: Vec<Point>) -> Vec<Point> {
+    points.sort_by(|a, b| {
+        a[0].total_cmp(&b[0])
+            .then(a[1].total_cmp(&b[1]))
+            .then(a[2].total_cmp(&b[2]))
+    });
+    points.dedup();
+    points
+}
+
+/// The share of `corners`, in percent, that lie within [`MATCH`] of one of `others`, which are in order
+/// along x.
+fn matching(corners: &[Point], others: &[Point]) -> f64 {
+    let matched = corners.par_iter().filter(|corner| {
+        let first = others.partition_point(|other| other[0] < corner[0] - MATCH);
+        others[first..]
+            .iter()
+            .take_while(|other| other[0] <= corner[0] + MATCH)
+            .any(|other| (0..3).map(|axis| (corner[axis] - other[axis]).powi(2)).sum::<f64>() <= MATCH * MATCH)
+    });
+    percent(matched.count() as u64, corners.len() as u64)
 }
 
 /// Where `point`, in a part's coordinates, is in the coordinates of the name that draws it as `placed`.

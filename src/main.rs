@@ -189,7 +189,8 @@ enum Command {
         limits: PathBuf,
     },
     /// Compare each print's bounding box with that of the plain part it stands in as, and write the
-    /// prints that do not sit on theirs, with their own shapes, into the build's folder.
+    /// prints that do not sit on theirs, with their own shapes, into the build's folder. Fails when a
+    /// print listed as turned from its plain part no longer is.
     Prints {
         /// The folder the tables command wrote into.
         #[arg(long)]
@@ -203,7 +204,8 @@ enum Command {
     /// Fails, once all is written, when a part differs from a reference that is not stale, a
     /// placement is wrong, the share of overlapping pairs is above the committed limit, the lookup
     /// lacks a name, leads one nowhere, or does not agree with the index, 3660 does not end at an
-    /// exact shape, or a pair whose stops are known does not stop there.
+    /// exact shape, a pair whose stops are known does not stop there, or a print listed as turned from
+    /// its plain part no longer is.
     Build(BuildArgs),
 }
 
@@ -433,7 +435,12 @@ fn run(cli: Cli) -> Result<()> {
             }
             Ok(())
         }
-        Command::Prints { build, ldraw } => prints_check(&build, &Library::open(&ldraw)?),
+        Command::Prints { build, ldraw } => {
+            if prints_check(&build, &Library::open(&ldraw)?)?.fails() {
+                bail!("{NOT_TURNED}");
+            }
+            Ok(())
+        }
         Command::Build(args) => build_release(&args),
     }
 }
@@ -453,6 +460,8 @@ const MUST_DRAW: &str = "3660";
 const NOT_DRAWN: &str = "3660 does not end at an exact shape";
 /// Why the build fails when a joint whose stops are known comes out wrong (VER-1, VER-7).
 const WRONG_STOP: &str = "a pair whose stops are known does not stop there";
+/// Why the build fails when a listed print is no longer turned from its plain part (TRN-4).
+const NOT_TURNED: &str = "a print listed as turned from its plain part no longer is";
 
 fn build_release(args: &BuildArgs) -> Result<()> {
     let started = Instant::now();
@@ -495,7 +504,7 @@ fn build_release(args: &BuildArgs) -> Result<()> {
     catalog_table(&args.sources, &table, &ends, &offered, &build)?;
     let references = references_check(&build, &ldraw, &shadow, &args.references)?;
     let overlap = overlap_check(&build, &args.sources, &args.pins, &args.limits)?;
-    prints_check(&build, &files)?;
+    let prints = prints_check(&build, &files)?;
     let unreached = package(
         &build,
         &ldraw,
@@ -544,6 +553,7 @@ fn build_release(args: &BuildArgs) -> Result<()> {
             NOT_DRAWN,
         ),
         (joints.by_hand.fails(), WRONG_STOP),
+        (prints.fails(), NOT_TURNED),
     ]
     .into_iter()
     .filter_map(|(fails, why)| fails.then_some(why))
@@ -607,8 +617,8 @@ fn overlap_check(build: &Path, models: &Path, pins_file: &Path, limits: &Path) -
 }
 
 /// Compares the prints of `library` with their plain parts, by the build in `build`, and writes what it
-/// found there (CHK-13).
-fn prints_check(build: &Path, library: &Library) -> Result<()> {
+/// found there (CHK-13, TRN-4 to TRN-7).
+fn prints_check(build: &Path, library: &Library) -> Result<prints::Report> {
     let report = prints::check(build, library)?;
     prints::write(&report, build)?;
     for outlier in &report.outliers {
@@ -623,12 +633,29 @@ fn prints_check(build: &Path, library: &Library) -> Result<()> {
     for (print, problem) in &report.unresolved {
         eprintln!("{print}: not compared with its plain part: {problem}");
     }
+    for turn in &report.turns {
+        eprintln!(
+            "{}: {:.1}% of the corners of its plain part, {}, match as turned, and {:.1}% without the turn: {}",
+            turn.print,
+            turn.turned,
+            turn.plain,
+            turn.unturned,
+            if turn.wrong {
+                "correct or remove its entry in src/tables/names.rs"
+            } else {
+                "its turn is in doubt"
+            }
+        );
+    }
+    for (print, why) in &report.unused_turns {
+        eprintln!("{print}: its turn in src/tables/names.rs is not used: {why}");
+    }
     println!(
         "{} prints compared with their plain parts; {} do not sit on theirs",
         report.compared,
         report.outliers.len()
     );
-    Ok(())
+    Ok(report)
 }
 
 fn by_hand_files(command: ByHandCommand) -> Result<()> {
