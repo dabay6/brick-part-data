@@ -136,8 +136,9 @@ and what it could not see, is under "A possible later idea".
 
   - it no longer stands in as a plain part by itself, for example because its file is gone, it is no longer described
     as printed, its plain part has no shape or is gone (the print is then drawn as its own shape), or LDraw made
-    the name a rename, which is then placed as the renames table says. No listed turn is applied to it. For a rename, the line names the part it leads to and says
-    that the entry may have to move to that name; or
+    the name a rename, which is then placed as the renames table says. No listed turn is
+    applied to it. For a rename, the line names the part it leads to and says that the entry may have to move to that
+    name; or
   - its own file does not resolve. CHK-13 lists such a print already, and that line is enough.
 
   Session's call.
@@ -189,8 +190,8 @@ turn is a turned one. An earlier, coarser pass also tried the 24 mirrored placem
 under 0.995 as drawn were tried once more under every turn and mirror with the centers of the two boxes lined up,
 which would find a print that is also shifted.
 
-**What it found.** The four prints above went from between 0.52 and 0.94 to 1.000 in the finer pass. None needed a mirror or a shift.
-The other 103 of the 107 fitted no better under anything tried.
+**What it found.** The four prints above went from between 0.52 and 0.94 to 1.000 in the finer pass. None
+needed a mirror or a shift. The other 103 of the 107 fitted no better under anything tried.
 
 **What it cost.** The finer pass took 2 minutes 26 seconds on 16 threads, the coarser one 39 seconds. The computer
 that builds releases was not timed.
