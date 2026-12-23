@@ -132,6 +132,27 @@ fn the_credits_name_each_source_its_license_what_it_covers_and_every_author() {
 }
 
 #[test]
+fn the_readme_says_how_exact_a_point_is_and_that_its_place_is_good_for_one_release() {
+    let readme = credits::readme(Version::parse("2.0.4").unwrap(), &Fits::default());
+    for expected in [
+        "## Reading a connection point\n",
+        // How a reader makes the directions exact.
+        "they can be slightly off one unit long or off square, since LDraw writes a turn\nwith rounded numbers, and a few are off square by several degrees.",
+        "keep y, make x square to it, and take z square to both, on the side it already is.",
+        // When a length means something.
+        "The length of y then multiplies the lengths in `secs`, and the length x and z share multiplies the radii\nthere",
+        "Take those lengths\nbefore making the directions one unit long.",
+        // The place in the list.
+        "A point's place in its part's list is good for one release: do not carry it over from another.",
+        "The first\nrelease after 2.0.3 gave some parts points they had lacked, which moved others to later places",
+    ] {
+        assert!(readme.contains(expected), "{expected}\n---\n{readme}");
+    }
+    assert!(readme.find("## What is where").unwrap() < readme.find("## Reading a connection point").unwrap());
+    assert!(readme.find("## Reading a connection point").unwrap() < readme.find("## Hinges").unwrap());
+}
+
+#[test]
 fn the_readme_says_what_a_tube_point_is_and_how_a_reader_takes_one() {
     let readme = credits::readme(Version::parse("2.0.2").unwrap(), &Fits::default());
     for expected in [
@@ -149,7 +170,7 @@ fn the_readme_says_what_a_tube_point_is_and_how_a_reader_takes_one() {
         // No promise that a stud fits.
         "A tube point does not promise that the tube is empty or that a real stud fits: another piece of an assembly\nmay sit in it, and the part's solid grid shows that.",
         // The tubes of a part, and the sockets at the same mouth.
-        "The tubes of a part are its tube points. Some 575 of them stand where the part also has an ordinary socket\nat the same mouth, facing the same way: a point of type `cyl` whose `gender` is `F`, which a reader takes\nwithout being asked. A reader should take such a pair as one place, the socket's.",
+        "The tubes of a part are its tube points. Some 650 of them stand where the part also has an ordinary socket\nat the same mouth, facing the same way: a point of type `cyl` whose `gender` is `F`, which a reader takes\nwithout being asked. A reader should take such a pair as one place, the socket's.",
         // A tube drawn another way.
         "A tube a part draws without one of those files may be missing.",
         // The order.
@@ -185,7 +206,7 @@ fn the_readme_says_how_a_tire_joins_its_wheel_and_glass_its_frame() {
         "two y directions along one line, the axle. Any turn\n  about it is right, and so is either way round.",
         "- For `box`, put the two positions at one place and all three directions the same way.",
         "One with `filled` set to `true` takes none",
-        "no\npoint moved.",
+        "`filled` itself moved no point.",
         "take one partner between them. Wheel `6014a` has two such points.",
         "A frame such as `60593` also has a hinge point, for glass that opens.",
         "may have a tire a few LDU from its place.",
