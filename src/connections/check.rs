@@ -26,6 +26,13 @@ pub struct OffPart {
 /// the triangles' bounding box grown by `BOX_MARGIN`, and within `SURFACE_DISTANCE` of a triangle.
 #[must_use]
 pub fn off_part(triangles: &[Triangle], positions: &[Point]) -> Vec<OffPart> {
+    off_part_but(triangles, positions, |_| false)
+}
+
+/// As [`off_part`], but a point whose place in the list `in_the_open` holds is tested only against the box:
+/// it stands in the empty middle of its part (CHE-3).
+#[must_use]
+pub fn off_part_but(triangles: &[Triangle], positions: &[Point], in_the_open: impl Fn(usize) -> bool) -> Vec<OffPart> {
     let off = |point: usize, reason: &str| OffPart {
         point,
         reason: reason.to_owned(),
@@ -40,7 +47,7 @@ pub fn off_part(triangles: &[Triangle], positions: &[Point]) -> Vec<OffPart> {
     for (index, p) in positions.iter().enumerate() {
         if (0..3).any(|axis| p[axis] < low[axis] - BOX_MARGIN || p[axis] > high[axis] + BOX_MARGIN) {
             found.push(off(index, "outside the part's bounding box grown by 1 LDU"));
-        } else if !cells.near(triangles, p) {
+        } else if !in_the_open(index) && !cells.near(triangles, p) {
             found.push(off(index, "more than 8 LDU from the part's surface"));
         }
     }

@@ -12,7 +12,8 @@ use brick_part_data::checks::report::{self as run_report, Before, Run};
 use brick_part_data::checks::sample::{self, Candidates};
 use brick_part_data::checks::{joints as joints_check, overlap, prints, results, review};
 use brick_part_data::connections::by_hand;
-use brick_part_data::connections::convert::{self as connections_convert, NO_POINTS};
+use brick_part_data::connections::convert::{self as connections_convert, ByHand, NO_POINTS};
+use brick_part_data::connections::fits;
 use brick_part_data::grids::convert as grids_convert;
 use brick_part_data::joints::{by_hand as stops_by_hand, convert as joints_convert, tilts};
 use brick_part_data::ldraw::library::Library;
@@ -1020,17 +1021,16 @@ fn connections(
             .map(|part| part.key)
             .collect()
     };
-    let settled = by_hand::settle(
-        &by_hand::read_points(by_hand)?,
-        &by_hand::read_sources(by_hand)?,
-        &library,
-        &shadow,
-        &converted,
-    )?;
+    let points = by_hand::read_points(by_hand)?;
+    let settled = by_hand::settle(&points, &by_hand::read_sources(by_hand)?, &library, &shadow, &converted)?;
     print_by_hand(&settled.report);
-    let outs = stops_by_hand::read(by_hand)?.outs;
-    let converted = connections_convert::convert(&library, &shadow, settled.points, &outs, &keys, covers, out)?;
-    connections_convert::write_list(&converted, &settled.report, out)?;
+    let known = fits::gather(&points, &settled, &library, &shadow, &converted);
+    let set = ByHand {
+        outs: &stops_by_hand::read(by_hand)?.outs,
+        library_groups: &points.library_groups,
+    };
+    let converted = connections_convert::convert(&library, &shadow, settled.points, set, &keys, covers, out)?;
+    connections_convert::write_list(&converted, &settled.report, &known, out)?;
     let (mut with, mut without, mut off, mut updated) = (0, 0, 0, 0);
     for part in &converted.parts {
         match (&part.connections, &part.missing) {

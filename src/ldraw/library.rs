@@ -111,6 +111,14 @@ impl Library {
         keys
     }
 
+    /// The keys of every file, sorted.
+    #[must_use]
+    pub fn keys(&self) -> Vec<&str> {
+        let mut keys: Vec<&str> = self.files.keys().map(String::as_str).collect();
+        keys.sort_unstable();
+        keys
+    }
+
     /// Whether the library holds a file under this key.
     #[must_use]
     pub fn contains(&self, key: &str) -> bool {
