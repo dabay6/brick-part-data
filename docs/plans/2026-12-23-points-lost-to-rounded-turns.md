@@ -217,6 +217,25 @@ Expected: FAIL: the three tests of the readme's points, tubes and fit points eac
 
 ```rust edit path=src/package/credits.rs
 <<<<<<< find
+//! trademark statement (LIC-2, LIC-3, LIC-4, PKG-2); and what a reader needs to know of tube points (TRL-2,
+//! TRL-3) and of tires, wheels, glass and frames (REL-2, REL-3).
+=======
+//! trademark statement (LIC-2, LIC-3, LIC-4, PKG-2); and what a reader needs to know of every point's
+//! directions and place (RND-3a, RND-3b), of tube points (TRL-2, TRL-3) and of tires, wheels, glass and
+//! frames (REL-2, REL-3).
+>>>>>>> replace
+<<<<<<< find
+/// the format version and what it does not know, how a reader opening a design goes through the lookup, what
+/// the entries of a hinge and a ball hold, what a tube point is, how tires, wheels, glass and frames join by the
+/// points `fits` tells of, and what a suspect grid is, with the threshold this release used (PKG-2, OUT-8,
+/// OUT-9, OUT-10, NAM-4, NAM-5, LKP-5, LKP-6, FMT-2, FIL-6, TRL-2).
+=======
+/// the format version and what it does not know, how a reader opening a design goes through the lookup, how
+/// exact a point's directions are, what the entries of a hinge and a ball hold, what a tube point is, how tires,
+/// wheels, glass and frames join by the points `fits` tells of, and what a suspect grid is, with the threshold
+/// this release used (PKG-2, OUT-8, OUT-9, OUT-10, NAM-4, NAM-5, LKP-5, LKP-6, FMT-2, FIL-6, TRL-2, RND-3a).
+>>>>>>> replace
+<<<<<<< find
 /// The readme's part on hinges: which finger points make one, what its entry holds and how a reader applies its
 =======
 /// The readme's part on every point's directions and place in its part's list: how a reader makes the directions
