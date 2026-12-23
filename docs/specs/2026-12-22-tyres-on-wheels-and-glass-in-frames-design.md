@@ -49,8 +49,9 @@ of its own queued work on more kinds of connection.
   where a tire, a wheel, window glass or a frame joins its partner. Among its `values`, `group` is a name
   shared by parts that fit, `gender` is `M` or `F`, and `bounding` is its shape: `cyl` with a radius and half
   a length for tires and wheels, `box` with half its size along x, y and z for glass and frames, all in LDU.
-  This work adds them by hand. The Shadow Library's own count only when their `group` is one of its three
-  `rim` groups or a name taken over under GLS-3. Its other `gen` points are not fit points here.
+  This work adds them by hand. The Shadow Library's own count only when their `group` is on the list of
+  **library groups** that `by-hand/points.json` keeps (HAN-6): its three `rim` groups at first, and any name
+  taken over under GLS-3 or HAN-3. Its other `gen` points are not fit points here.
 - A **wheel** is any part in the release that a tire sits on, whatever LDraw calls it: Technic bushes such as
   `6577` are some.
 - A **pair** is two parts with fit points of the same `group` and opposite `gender`: a tire (`F`) and a wheel
@@ -133,8 +134,8 @@ of its own queued work on more kinds of connection.
   call. A wheel that is itself an assembly, such as `715`, gets its point from the plain part in it that has
   the rim, when the release has that part.
 - **TIR-5** A tire for which no wheel is found gets no point. In the recon 11 tires have neither an assembly
-  nor a match: `2997`, `32078`, `32196`, `46335`, `574`, `6292`, `6578`, `6578c01`, `6292`, `70490`, `7860`,
-  `80279`. Each is looked at under TIR-2 item 3 before it is given up.
+  nor a match: `2997`, `32078`, `32196`, `46335`, `574`, `6292`, `6578`, `6578c01`, `70490`, `7860`, `80279`.
+  Each is looked at under TIR-2 item 3 before it is given up.
 - **TIR-6** The goal of a fit point on every wheel a tire goes in needs more than the assemblies: about 40
   parts named "Wheel Rim" are in none with a tire, such as `44292`, of the same named size (20 x 30) as wheels
   that are. They are looked at under TIR-2 item 3 too. One that fits no group is left as it is, and need not
@@ -175,12 +176,17 @@ of its own queued work on more kinds of connection.
   shape (`cyl` or `box`) in `bounding`, wherever it stands, the entry's points of that kind are not applied,
   and the run report lists the entry as no longer needed, as PNT-4 does by kind. An entry can say in a field
   `beside` which `group` of the library's it is placed beside on purpose, and a point of that group does not
-  count: `6014a` needs it for `rim8_6`. The library's `group` may differ from the one used here. The pair then
-  no longer joins, and CHE-2 lists it. Whoever updates the sources then gives the partners the library's name
-  in `by-hand/points.json`.
+  count: `6014a` needs it for `rim8_6`. For a library point without a `group`, `beside` is `null`. The
+  library's `group` may differ from the one used here. The pair then no longer joins, and CHE-2 lists it.
+  Whoever updates the sources then gives the partners the library's name in `by-hand/points.json`, and adds
+  that name to its library groups (HAN-6).
 - **HAN-4** Tires and glass left without a point are listed under `without`, as parts looked at for fingers
   and balls are, with `tire` or `glass` as the `kind` and why. The run report counts them.
 - **HAN-5** `by-hand/README.md` says how to place a fit point, with one tire and one glass as examples.
+
+- **HAN-6** `by-hand/points.json` keeps the list of library groups: the names of the Shadow Library's groups
+  whose points count as fit points in this spec. The build writes the readme's list from it (REL-2), and
+  refuses a name on it that no point of the Shadow Library has. Session's call.
 
 ### Assemblies that are already full
 
@@ -188,8 +194,10 @@ of its own queued work on more kinds of connection.
   file and gain the field `filled`, set to `true`, so a reader can leave them alone and puts no second tire on
   a wheel that has one. The halves count as put together when their positions are within 3 LDU and, for a
   tire, their y directions lie along one line. This holds for every fit point, the Shadow Library's included:
-  `4624c01` today offers a wheel that already has its tire. Nothing else of a point changes. This is what
-  JNT-4 does for hinges and balls, where a joint already made makes no other. Session's call.
+  `4624c01` today offers a wheel that already has its tire. A wheel has one seat for a tire, so all the rim
+  points of a filled wheel are marked, as both of `6014a`'s are in `6014ac01`. Nothing else of a point
+  changes. This is what JNT-4 does for hinges and balls, where a joint already made makes no other. Session's
+  call.
 - **FUL-2** An assembly with one half only, such as a wheel on its axle with no tire, keeps the point without
   the field. Where there are several wheels and tires, a tire's wheel is the one TIR-2 item 1 gives, here and
   in CHE-1 and CHE-2.
@@ -203,8 +211,9 @@ of its own queued work on more kinds of connection.
   fails a build, since a sources update can move an assembly. Session's call.
 - **CHE-2** The run report lists each fit point placed by hand that no part in the release pairs with, and
   each LDraw assembly in which a tire and the wheel it is on, or glass and frame, both have fit points but not
-  the same `group`. In the release that first has these points both lists are empty. The builder sees to that
-  before handing the work over; a list that is not empty never fails a build.
+  the same `group`, and each part whose points by hand HAN-3 leaves out while the library's `group` is not
+  among the library groups. In the release that first has these points all three lists are empty. The builder
+  sees to that before handing the work over; a list that is not empty never fails a build.
 - **CHE-3** A fit point placed by hand is not checked against its part's surface (CHK-4): it stands in the
   empty middle of a tire, a wheel or a frame's opening, and most would be listed and hide real faults. It is
   still checked against the part's box. Session's call.
@@ -222,8 +231,9 @@ of its own queued work on more kinds of connection.
   and ball joints it draws today. Owner's decision: every glass in its frame, and one tire for each rim group:
   the first by name that an assembly has on a wheel. Session's call: also every tire, wheel and frame that no
   assembly has with a partner, since CHE-1 cannot check it and nothing else would show it wrong. In the recon
-  that is about 15 tires more, and as many of the 40 or so wheels of TIR-6 as find a group. And every pair
-  that CHE-1 lists as out of place, in every release.
+  that is about 15 tires more, and as many of the 40 or so wheels of TIR-6 as find a group. Where the builder
+  made two groups one, one pair across them too: the first tire by name of the one on the first wheel by name
+  of the other. And every pair that CHE-1 lists as out of place, in every release.
 - **PAG-2** Each pair says its two part names, its `group`, and whether an assembly has the two together and
   agrees (CHE-1), disagrees, or none has them. Where a part has several partners, one is drawn: the first by
   name that an assembly has with it, or else the first by name. The same build draws the same pairs.
@@ -238,15 +248,17 @@ of its own queued work on more kinds of connection.
   it does not know.
 - **REL-2** The release's readme says how a reader joins a tire to a wheel and glass to a frame:
   - which points are meant: type `gen` with a `bounding` that starts with `cyl` (a tire's or a wheel's) or
-    `box` (glass or a frame), and either `added` or a `group` on a short list the readme gives: the Shadow
-    Library's three `rim` groups and the names taken over under GLS-3. How to join its other `gen` points is
-    still not said;
+    `box` (glass or a frame), and either `added` or a `group` among the library groups, which the readme lists
+    (HAN-6). How to join its other `gen` points is still not said;
   - two such points join when `group` is the same and `gender` opposite. The sizes in `bounding` are not
     compared, since a tire's and its wheel's differ;
   - for `cyl`, the positions meet and the y directions lie along one line. Any turn about it is right, and so
     is either way round;
   - for `box`, the positions and all three directions meet;
-  - a point takes one partner at a time, and one marked `filled` takes none (FUL-1);
+  - a point takes one partner at a time, and one marked `filled` takes none (FUL-1). A wheel takes one tire,
+    even when it has two rim points, as `6014a` has, one of which is the Shadow Library's mistake;
+  - `filled` is new, so every full assembly is among the parts with changed connection points in
+    `changes.json`, but no point moved;
   - a frame such as `60593` also has a hinge point for glass that opens. The two share one opening, so once
     either is used the other is not free. The points do not say so; the parts' solid grids show it;
   - a set model by someone else may have a tire a few LDU from its place, as 42077-1 does, so a reader that
@@ -278,7 +290,8 @@ of its own queued work on more kinds of connection.
 - **A point is present but wrong.** CHE-1 compares with LDraw, PAG-1 shows the owner what LDraw cannot check,
   and the glass and one of the tires the set models use, with their partners, are held by references (CHE-5).
 - **The Shadow Library's wrong point on `6014a` stays,** since its points are not changed, so a reader can
-  still put a `rim8_6` tire on that wheel. The readme says so. Telling that library is the owner's to do.
+  still put a `rim8_6` tire on that wheel. The readme says so (REL-2). Telling that library is the owner's to
+  do.
 - **LDraw and the Shadow Library disagree.** They do for tire `32003` on wheel `32004b`, by 2 LDU along the
   axle. Both points are the Shadow Library's, so they stay, and FUL-1's 3 LDU covers the assembly.
 - **A group is too wide,** and a tire joins a wheel it does not really fit. Accepted: the owner's bar is that
