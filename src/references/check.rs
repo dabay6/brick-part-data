@@ -12,7 +12,9 @@ use std::path::Path;
 use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 
+use crate::connections::by_hand;
 use crate::connections::convert::{CONNECTIONS_FOLDER, Written, arrange};
+use crate::connections::fits;
 use crate::connections::inherit::Inheritance;
 use crate::grids::convert::GRIDS_FOLDER;
 use crate::grids::fill::Grid;
@@ -213,14 +215,20 @@ pub fn made_by_converter() -> String {
 
 /// Remakes the references the part `name` has in `references`, from what the converter makes of it
 /// now: its resolved triangles and its connection points, with the checksums of the files they come
-/// from (CHK-2a). The points are those a build writes into the part's file, less any placed by hand: its
-/// tube points follow the others, each tube once (TCK-2). Returns which it remade.
+/// from (CHK-2a). The points are those a build writes into the part's file, those the folder `set_by_hand`
+/// holds among them: its tube points follow the others, each tube once (TCK-2, CHE-5). Returns which it remade.
 ///
 /// # Errors
 ///
-/// Fails when the part has no reference, or it cannot be resolved, or a file cannot be read or
-/// written.
-pub fn remake(library: &Library, shadow: &Library, references: &Path, name: &str) -> Result<Vec<&'static str>> {
+/// Fails when the part has no reference, or it cannot be resolved, the points placed by hand are refused, or
+/// a file cannot be read or written.
+pub fn remake(
+    library: &Library,
+    shadow: &Library,
+    set_by_hand: &Path,
+    references: &Path,
+    name: &str,
+) -> Result<Vec<&'static str>> {
     let has = |folder: &str| references.join(folder).join(format!("{name}.json")).exists();
     let (shape, points) = (has(files::SHAPES_FOLDER), has(files::POINTS_FOLDER));
     if !shape && !points {
@@ -256,7 +264,18 @@ pub fn remake(library: &Library, shadow: &Library, references: &Path, name: &str
         remade.push("shape");
     }
     if points {
-        let points = arrange(&Inheritance::new(library, shadow).points(&key)?).points;
+        let by_hand = by_hand::read_points(set_by_hand)?;
+        let converted: BTreeSet<String> = library.parts().iter().cloned().collect();
+        let settled = by_hand::settle(
+            &by_hand,
+            &by_hand::read_sources(set_by_hand)?,
+            library,
+            shadow,
+            &converted,
+        )?;
+        let inheritance = Inheritance::new(library, shadow).with_added(settled.points);
+        let mut points = arrange(&inheritance.points(&key)?).points;
+        fits::fill(&mut points, &by_hand.library_groups);
         files::write_points(
             references,
             &PointsReference {

@@ -298,6 +298,9 @@ enum ReferencesCommand {
         /// The folder of references.
         #[arg(long, default_value = "references")]
         references: PathBuf,
+        /// The folder of what is set by hand.
+        #[arg(long, default_value = BY_HAND)]
+        by_hand: PathBuf,
         /// A part whose references to remake, by name, such as 3001; repeat for more.
         #[arg(long = "part", required = true)]
         parts: Vec<String>,
@@ -690,11 +693,12 @@ fn references(command: ReferencesCommand) -> Result<()> {
             ldraw,
             shadow,
             references,
+            by_hand,
             parts,
         } => {
             let (library, shadow) = (Library::open(&ldraw)?, Library::open(&shadow)?);
             for part in &parts {
-                let remade = references_check::remake(&library, &shadow, &references, part)?;
+                let remade = references_check::remake(&library, &shadow, &by_hand, &references, part)?;
                 println!("{part}: remade its {}", remade.join(" and "));
             }
         }

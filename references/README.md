@@ -40,8 +40,8 @@ brick-part-data references remake --ldraw <ldraw> --shadow <shadow library> --pa
 
 A remade reference says `made_by` the converter at its commit. The run report gives the share of
 shape references the Python converter still made. A file remade in `points/` holds the part's
-points as a build writes them, less any placed by hand: the Shadow Library's points, then the tube
-points, each tube once. It names no `types`, so it covers every kind.
+points as a build writes them: the Shadow Library's points, those placed by hand in `by-hand/`, or in
+the folder `--by-hand` names, then the tube points, each tube once. It names no `types`, so it covers every kind.
 
 The command remakes only the references a part already has. To add a part to a list, once the owner
 has looked at it, write `{}` as its file in `shapes/` or `points/`, then remake it.
@@ -53,5 +53,5 @@ under the licenses of the LDraw files it was made from, CC BY 4.0 or CC BY 2.0, 
 authors under `credits`. The files in `points/` come from the LDCad Shadow Library,
 https://github.com/RolandMelkert/LDCadShadowLibrary, under CC BY-SA 4.0, placed by the LDraw files
 of the part. A tube point in them is worked out from the LDraw library's files alone, and is offered
-under CC BY-SA 4.0 with the rest of its file. `placements.json` is this repository's, under its MIT
-license.
+under CC BY-SA 4.0 with the rest of its file, and so is a point marked `added`, placed by hand.
+`placements.json` is this repository's, under its MIT license.
