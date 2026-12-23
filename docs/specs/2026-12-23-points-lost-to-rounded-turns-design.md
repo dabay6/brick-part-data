@@ -15,18 +15,22 @@ marked **session's call** was made by the assistant session that wrote it, and t
 This repository converts the LDraw brick library into part data. A part's **connection points** say where other
 parts attach to it. They come from the Shadow Library, a companion to LDraw, and a part **inherits** the points of
 every file it is built from. An LDraw file places each such piece with a **reference**: a position and a 3 x 3
-matrix that turns the piece and can also stretch it.
+matrix that turns the piece and can also stretch it. Lengths are in LDU, LDraw's unit, 0.4 mm. A point has a type,
+which the Shadow Library names: `cyl` is a round or cross-shaped peg or hole, such as a stud or an axle hole, `clp`
+a clip, `fgr` a row of hinge fingers, and `gen` any other shape, such as a ball.
 
 A stretched stud hole no longer fits a stud, so a point is dropped when its reference stretches it, unless the
-point's own `scale` value allows that. `through` in `src/connections/inherit.rs` decides this by comparing the
-length of each of the point's axes before and after the reference. It calls an axis stretched when the length
-changes by more than one part in a million (`SAME_LENGTH`).
+point's own `scale` value allows that: `YOnly` along its y axis, `ROnly` across it by the same amount both ways, and
+`YandR` both. Most points have none. `through` in `src/connections/inherit.rs` decides this by comparing the length
+of each of the point's axes before and after the reference. It calls an axis stretched when the length changes by
+more than one part in a million (`SAME_LENGTH`).
 
 LDraw writes a turn by an angle with rounded numbers, such as 0.985 and 0.17 for ten degrees. That alone changes a
 length by up to 0.5%, so pieces that are only turned lose their points. Torso `12896` is an assembly: a torso, two
 arms, a hand and a baseball glove. It should have 15 points (5, 3, 3, 3 and 1), and has only the torso's 5.
 
-**Measured** on the sources of release 2.0.3 with a throwaway copy of the converter:
+**Measured** on the sources of release 2.0.3, those `sources/pins.json` names, with a throwaway copy of the
+converter:
 
 | Largest change in an axis's length, where a point is dropped today | Drops |
 |---|---|
@@ -71,30 +75,37 @@ today.
   restored points is 0.9%.
 - **RND-2** A point that passes keeps the axes the reference gives it, rounded numbers included. They are not made
   exact. Session's call: points are written that way today. 70 points with no `scale` value already have an axis
-  more than 0.01% off one unit long, and the joint search makes directions square and one unit long itself.
-- **RND-3** On the sources of release 2.0.3, the `connections` command gives 257 parts 1,784 more points: 1,677
-  `cyl`, 50 `clp`, 47 `gen` and 10 `fgr`. 15 of those parts have none today. In every part, today's points keep
-  their values and their order among themselves. Restored points stand where gathering puts them, so a point after
-  one gets a later place in the list. Session's call: any gain of points does this, and `joints.json`, which names
-  points by place, is made from the same build. `12896` has 15 points and `973`, the bare torso, still has 5.
+  more than 0.01% off one unit long, and the step that works out hinges makes directions square and one unit long
+  itself.
+- **RND-3** On those sources, the `connections` command gives 257 parts 1,784 more points: 1,677 `cyl`, 50 `clp`, 47
+  `gen` and 10 `fgr`. 15 of those parts have none today. In every part, today's points keep their values and their
+  order among themselves. Restored points stand where gathering puts them, so a point after one gets a later place
+  in the list. Session's call: any gain of points does this, and `joints.json`, which names points by place, is made
+  from the same build. `12896` has 15 points and `973`, the bare torso, still has 5. The counts, and that no point
+  of today is gone or changed, are checked by comparing the command's output from before and after the change.
 - **RND-3a** The release readme (`src/package/credits.rs`) says, for the types other than `tube`, that a point's
   directions can be slightly off one unit long or off square, a few of them by several degrees, and how a reader
   makes them exact before placing a part: keep y, make x square to it, and take z square to both, on the side it
-  already is. The joint search does it that way (`Row::read` in `src/joints/row.rs`). A longer or shorter direction
-  still means something where a point's `scale` value allows it, as on an axle hole, and the readme keeps that
-  apart. The readme's "Some 575" tubes that share a mouth with a socket becomes "Some 650": counted as GTH-5 counts
-  them, they are 633 today and 657 with the restored points.
+  already is. The step that works out joints (`joints`) already treats finger points so (`Row::read` in
+  `src/joints/row.rs`), and takes z as x cross y, which for them is the same. A longer or shorter direction still
+  means something where a point's `scale` value allows it: on an axle hole, y's length times the length in `secs` is
+  how deep the hole is. The readme says to take that length before making the direction one unit long. The readme's
+  "Some 575" tubes that share a mouth with a socket becomes "Some 650": counted as GTH-5 counts them, they are 633
+  today and 657 with the restored points.
 - **RND-4** Tests on small made-up libraries, as in `tests/inherit.rs`, show that a point with no `scale` value
   passes a turn written with rounded numbers and a squeeze of 0.9%, and is dropped by a reference that stretches it
   by 10%. The existing scale tests pass unchanged.
 - **RND-5** `references/points/15038.json` is remade with `references remake` on this branch, since `15038` goes
   from 4 points to 8 and the references check would otherwise fail. It is committed after the owner has looked at
-  the part on the review page. No other reference changes.
-- **RND-6** Before the work is validated, a full build runs on those sources and passes its checks, and its
-  `joints.json` is compared with one built without the change, matching points by position and not by place. Every
-  joint that differs involves one of the 257 parts. The fit check (`src/checks/fits.rs`), which places the points of
-  tires, wheels, glass and frames with the same `through`, gives the same results as before, as it did in the
-  throwaway copy. The owner looks at `12896` and `15038` on the review page.
+  the part on the review page. `12896` becomes a reference too, in `references/points/`, added the way
+  `references/README.md` says. It then guards this fix, and is always on the review page, which otherwise shows a
+  sample. No other reference changes.
+- **RND-6** Before the work is validated, a full build (the `build` command) runs on those sources and passes its
+  checks. Its `joints.json` is compared with one built without the change, matching points by position and not by
+  place. Every joint that differs involves one of the 257 parts, and each new or changed one is listed for the owner
+  with its two parts and its stops. The fit check (`src/checks/fits.rs`), which places the points of tires, wheels,
+  glass and frames with the same `through`, gives the same results as before, as it did in the throwaway copy. The
+  owner looks at `12896` and `15038` on the review page, the page a build writes to be looked over (`review.html`).
 
 ## Alternatives considered
 
@@ -102,7 +113,8 @@ today.
   the bracelets' 42 studs and points on pieces that are only turned.
 - **Making each matrix an exact turn before using it.** Rejected: it has to tell a turn from a stretch first, which
   is the same limit again, and it would change points that are right today.
-- **Correcting the parts by hand in `by-hand/`.** Rejected: 257 entries for one wrong number.
+- **Adding the points by hand in `by-hand/`,** the folder of points the Shadow Library lacks. Rejected: 257 entries
+  for one wrong number.
 
 ## Risks
 
@@ -116,7 +128,7 @@ today.
   restored ones join that list, in `15396c01`, `30171c01` and `49737`. The last two already have one there from the
   same kind of piece. The list is a report and fails nothing.
 - **New joints.** The `fgr` and some `gen` points can make hinges and ball joints that were never worked out. RND-6
-  looks at them.
+  lists each for the owner.
 
 ## Left to the builder
 
