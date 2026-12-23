@@ -1,7 +1,7 @@
 //! The credits, the readme and the license texts of a release: each source with its version, link and
 //! license, which license covers which file or folder, every author of every LDraw file used, and the
 //! trademark statement (LIC-2, LIC-3, LIC-4, PKG-2); and what a reader needs to know of tube points (TRL-2,
-//! TRL-3).
+//! TRL-3) and of tires, wheels, glass and frames (REL-2, REL-3).
 
 use std::fmt::Write as _;
 use std::fs;
@@ -9,6 +9,8 @@ use std::path::Path;
 
 use anyhow::{Context, Result};
 
+use crate::connections::by_hand::JointKind;
+use crate::connections::fits::Fits;
 use crate::grids::fill::SUSPECT_PERCENT;
 use crate::ldraw::file::Header;
 use crate::ldraw::library::Library;
@@ -101,8 +103,12 @@ pub fn authors(index: &Index, library: &Library, renames: &[Rename], ldraw: &Pat
 /// # Errors
 ///
 /// Fails when a file cannot be written.
-pub fn write(out: &Path, version: Version, pins: &Pins, authors: &Credits) -> Result<()> {
-    for (name, text) in [(CREDITS_FILE, credits(pins, authors)), (README_FILE, readme(version))] {
+pub fn write(out: &Path, version: Version, pins: &Pins, authors: &Credits, fits: &Fits) -> Result<()> {
+    let texts = [
+        (CREDITS_FILE, credits(pins, authors)),
+        (README_FILE, readme(version, fits)),
+    ];
+    for (name, text) in texts {
         let path = out.join(name);
         fs::write(&path, text).with_context(|| format!("writing {}", path.display()))?;
     }
@@ -274,12 +280,78 @@ In a part's file the tube points follow the Shadow Library's points and those pl
 moved no point, and `points` in `joints/joints.json` name the points they did. The first release with tube
 points lists every part that has one as having changed connection points.";
 
+/// The readme's part on tires, wheels, glass and frames, before its list of library groups (REL-2).
+const FITS: &str = "\
+## Tires on wheels and glass in frames
+
+A connection point of type `gen` is a fit point, by which a tire joins its wheel or window glass its frame,
+when both of these hold:
+
+- its `bounding` starts with `cyl`, for a tire or a wheel, or with `box`, for glass or a frame; and
+- it has `added`, or its `group` is one of these groups of the LDCad Shadow Library's:";
+
+/// The rest of that part (REL-2).
+const FITS_JOIN: &str = "\
+How to join any other `gen` point that is no ball is not said here.
+
+Two fit points join when their `group` is the same and their `gender` opposite: `F` for a tire or a frame, `M`
+for a wheel or glass. The sizes in `bounding` are not compared, since a tire's and its wheel's differ. A
+group's name can change in a later release, so a reader compares the names and keeps none of its own.
+
+- For `cyl`, put the two positions at one place and the two y directions along one line, the axle. Any turn
+  about it is right, and so is either way round.
+- For `box`, put the two positions at one place and all three directions the same way.
+
+A point takes one partner at a time. One with `filled` set to `true` takes none: it is in an assembly that
+holds its partner already, such as a wheel with its tire on. `filled` is new in the first release with fit
+points placed by hand, so that release lists every such assembly as having changed connection points, but no
+point moved.
+
+Points of tires or of wheels in one part, of one `gender`, that lie on one axle line, within 1 LDU, and within
+15 LDU of each other along it, take one partner between them. Wheel `6014a` has two such points. The one whose
+`group` is `rim8_6` is a mistake of the Shadow Library's: the tires of that group are too small for it.
+
+A frame such as `60593` also has a hinge point, for glass that opens. The two share one opening, so once
+either is used the other is not free. The points do not say so; the parts' solid grids show it.
+
+A set model made by someone else may have a tire a few LDU from its place. A reader that looks for joined
+parts in one should allow for that along the axle.";
+
+/// The readme's part on fit points, with the library groups and the tires and glass left without a point that
+/// `fits` holds (REL-2, REL-3).
+fn fit_points(fits: &Fits) -> String {
+    let mut text = format!("{FITS}\n\n");
+    for group in &fits.library_groups {
+        let _ = writeln!(text, "  - `{group}`");
+    }
+    let _ = write!(text, "\n{FITS_JOIN}");
+    for (kind, what) in [(JointKind::Tire, "tires"), (JointKind::Glass, "glass parts")] {
+        let without: Vec<String> = fits
+            .without
+            .iter()
+            .filter(|part| part.kind == kind)
+            .map(|part| format!("`{}`", part.part))
+            .collect();
+        if !without.is_empty() {
+            let _ = write!(
+                text,
+                "\n\nThese {what} were looked at and have no fit point, since nothing was found that they go on or \
+                 in: {}.",
+                without.join(", ")
+            );
+        }
+    }
+    text
+}
+
 /// The readme: what is where in the release, which license covers each file and folder, how a reader treats
 /// the format version and what it does not know, how a reader opening a design goes through the lookup, what
-/// the entries of a hinge and a ball hold, what a tube point is, and what a suspect grid is, with the
-/// threshold this release used (PKG-2, OUT-8, OUT-9, OUT-10, NAM-4, NAM-5, LKP-5, LKP-6, FMT-2, FIL-6, TRL-2).
+/// the entries of a hinge and a ball hold, what a tube point is, how tires, wheels, glass and frames join by the
+/// points `fits` tells of, and what a suspect grid is, with the threshold this release used (PKG-2, OUT-8,
+/// OUT-9, OUT-10, NAM-4, NAM-5, LKP-5, LKP-6, FMT-2, FIL-6, TRL-2).
 #[must_use]
-pub fn readme(version: Version) -> String {
+pub fn readme(version: Version, fits: &Fits) -> String {
+    let fit_points = fit_points(fits);
     format!(
         "# Part data {version}
 
@@ -337,7 +409,8 @@ cache them by the release's `version`.
 - `connections/<part>.json`: each part's connection points, in the part's coordinates. A point with
   `added` set to `true` was placed by hand by brick-part-data, whatever its type; a point of type `tube`
   without it was worked out by brick-part-data from the LDraw files (see below); every other point is the
-  LDCad Shadow Library's. `out` and `up` say which way a ball or a socket points (see below).
+  LDCad Shadow Library's. `filled` marks a point that takes no partner (see below). `out` and `up` say which
+  way a ball or a socket points (see below).
 - `grids/<part>.grid`: each part's solid grid of 1 LDU cubes: the center of its first cube as three
   little-endian 32-bit integers, its size in cubes as three little-endian 32-bit unsigned integers,
   then one bit a cube, from the lowest bit of each byte, x fastest, then y, then z.
@@ -359,6 +432,8 @@ cache them by the release's `version`.
 {BALLS}
 
 {TUBES}
+
+{fit_points}
 
 ## Suspect grids
 

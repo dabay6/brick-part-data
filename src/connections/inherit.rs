@@ -90,6 +90,7 @@ pub struct Inheritance<'a> {
     library: &'a Library,
     shadow: &'a Library,
     added: BTreeMap<String, Vec<Connection>>,
+    own_only: bool,
     cache: RwLock<HashMap<String, Gathered>>,
 }
 
@@ -101,6 +102,7 @@ impl<'a> Inheritance<'a> {
             library,
             shadow,
             added: BTreeMap::new(),
+            own_only: false,
             cache: RwLock::new(HashMap::new()),
         }
     }
@@ -110,6 +112,14 @@ impl<'a> Inheritance<'a> {
     #[must_use]
     pub fn with_added(mut self, added: BTreeMap<String, Vec<Connection>>) -> Self {
         self.added = added;
+        self
+    }
+
+    /// Follows a file's references to its subparts, the files in `parts/s/`, and to no other file, so a part
+    /// gets the points that are its own and none of a part it holds.
+    #[must_use]
+    pub fn own_only(mut self) -> Self {
+        self.own_only = true;
         self
     }
 
@@ -170,7 +180,11 @@ impl<'a> Inheritance<'a> {
                 ..
             } = line
             {
-                let child = self.gathered_in(&Library::key(file), chain)?;
+                let child = Library::key(file);
+                if self.own_only && !child.starts_with("s/") {
+                    continue;
+                }
+                let child = self.gathered_in(&child, chain)?;
                 dropped += child.dropped;
                 coarse.extend(child.coarse);
                 for point in child.points.iter() {
@@ -204,18 +218,18 @@ impl<'a> Inheritance<'a> {
         Ok(gathered)
     }
 
-    /// How many points the Shadow Library's own file for the LDraw file under `key` gives by itself: none
-    /// when it has no such file.
+    /// The points the Shadow Library's own file for the LDraw file under `key` gives by itself: none when it
+    /// has no such file.
     ///
     /// # Errors
     ///
     /// Fails when the Shadow Library's file does not parse or includes a file the Shadow Library lacks.
-    pub fn shadow_gives(&self, key: &str) -> Result<usize> {
+    pub fn shadow_points(&self, key: &str) -> Result<Vec<Connection>> {
         let mut out = Vec::new();
         if self.shadow.contains(key) {
             self.apply(&self.shadow_file(key)?, &mut out, &IDENTITY, &[0.0; 3], true)?;
         }
-        Ok(out.len())
+        Ok(out)
     }
 
     fn shadow_file(&self, key: &str) -> Result<Vec<Meta>> {
@@ -281,7 +295,7 @@ impl<'a> Inheritance<'a> {
 /// for `none`, the default, or any other value. A tube point has no values: it passes a mirrored
 /// reference with its x axis flipped back (GTH-2), and a reference that scales it as long as it stays a
 /// tube a reader can use, however long the reference makes it (GTH-3).
-fn through(point: &Connection, rotation: &Matrix, position: &Point) -> Option<Connection> {
+pub(crate) fn through(point: &Connection, rotation: &Matrix, position: &Point) -> Option<Connection> {
     let mut orientation = multiply(rotation, &point.orientation);
     let before = lengths(&point.orientation);
     let after = lengths(&orientation);

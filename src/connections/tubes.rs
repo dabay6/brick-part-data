@@ -138,7 +138,7 @@ pub fn finds(library: &Library, inheritance: &Inheritance, keys: &[String]) -> R
         if !covered(name) && Header::read(&library.text(key)?).description.starts_with(DESCRIBED_AS) {
             finds.new_files.push(name.to_owned());
         }
-        if is_tube_file(library, key) && inheritance.shadow_gives(key)? > 0 {
+        if is_tube_file(library, key) && !inheritance.shadow_points(key)?.is_empty() {
             finds.with_shadow_points.push(name.to_owned());
         }
     }

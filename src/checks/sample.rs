@@ -86,7 +86,8 @@ pub struct Candidates {
     pub changed: Vec<String>,
     /// The parts with a stale reference.
     pub stale: Vec<String>,
-    /// The parts given points by hand whose points changed since the release before.
+    /// The parts given points by hand whose points changed since the release before, but for those given only
+    /// fit points, which the page draws in pairs (PAG-3).
     pub by_hand: Vec<String>,
     /// The parts whose points placed by hand are stale.
     pub by_hand_stale: Vec<String>,
@@ -209,7 +210,7 @@ impl Candidates {
             .by_hand
             .given
             .iter()
-            .filter(|part| is_new(part))
+            .filter(|part| is_new(part) && !report.by_hand.only_fits.contains(part))
             .cloned()
             .collect();
         let tubes = connections

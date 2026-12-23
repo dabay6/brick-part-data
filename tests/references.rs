@@ -1,6 +1,7 @@
 //! CHK-2, CHK-2a, CHK-5, CHK-6 and TCK-2: the references command compares a build with its references
 //! and fails only on a part that differs from a reference that is not stale, or on a wrong placement; it
-//! remakes a reference from what the converter makes of the part now, tube points included.
+//! remakes a reference from what the converter makes of the part now, tube points and those placed by hand
+//! included.
 
 use std::fs;
 use std::path::Path;
@@ -42,6 +43,9 @@ fn sources(dir: &Path) {
     write_files(
         dir,
         &[
+            ("by-hand/points.json", r#"{ "parts": [], "without": [] }"#),
+            ("by-hand/sources.json", "{}"),
+            ("by-hand/stops.json", r#"{ "checks": [], "corrections": [] }"#),
             (
                 "ldraw/parts/3003.dat",
                 &part("Brick  2 x  2", &format!("1 16 0 0 0 {IDENTITY} box.dat\n")),
@@ -75,7 +79,7 @@ fn placements(dir: &Path, on_top: bool, plate_down: bool) {
 
 fn run(dir: &Path, args: &[&str]) -> Output {
     let path = |name: &str| dir.join(name).to_str().unwrap().to_owned();
-    let (ldraw, shadow, out) = (path("ldraw"), path("shadow"), path("out"));
+    let (ldraw, shadow, out, by_hand) = (path("ldraw"), path("shadow"), path("out"), path("by-hand"));
     let mut command = Command::new(env!("CARGO_BIN_EXE_brick-part-data"));
     command.args(args).args(["--ldraw", &ldraw]);
     match args.first().copied() {
@@ -91,6 +95,9 @@ fn run(dir: &Path, args: &[&str]) -> Output {
     };
     if args.get(1) == Some(&"check") {
         command.args(["--build", &out]);
+    }
+    if args[0] == "connections" || args.get(1) == Some(&"remake") {
+        command.args(["--by-hand", &by_hand]);
     }
     command.output().unwrap()
 }
@@ -278,6 +285,47 @@ fn a_part_missing_from_the_build_fails_against_its_reference() {
     let (output, report) = check(dir.path());
     assert!(!output.status.success());
     assert!(report["shapes"][0]["problem"].as_str().unwrap().starts_with("reading "));
+}
+
+#[test]
+fn remakes_a_parts_points_with_those_placed_by_hand_marked_as_a_build_marks_them() {
+    let dir = tempfile::tempdir().unwrap();
+    let dir = dir.path();
+    sources(dir);
+    // The brick holds both halves of a pair, so both are filled.
+    let half = |gender: &str| {
+        serde_json::json!({ "type": "gen", "position": [0.0, 0.0, 0.0],
+            "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0],
+            "values": { "bounding": "cyl 8 4", "gender": gender, "group": "rim8_4", "match": "group", "mirror": "cor" } })
+    };
+    let points = serde_json::json!({ "without": [], "parts": [
+        { "part": "3003", "note": "A test.", "points": [half("M"), half("F")] } ] });
+    write_files(dir, &[("by-hand/points.json", &points.to_string())]);
+    let folder = dir.join("by-hand");
+    let ldraw = dir.join("ldraw");
+    let recorded = Command::new(env!("CARGO_BIN_EXE_brick-part-data"))
+        .args(["by-hand", "record", "--part", "3003", "--ldraw"])
+        .arg(&ldraw)
+        .arg("--by-hand")
+        .arg(&folder)
+        .output()
+        .unwrap();
+    assert!(
+        recorded.status.success(),
+        "{}",
+        String::from_utf8_lossy(&recorded.stderr)
+    );
+    build(dir);
+    let output = run(dir, &["references", "remake", "--part", "3003"]);
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    let reference = json(&dir.join("references/points/3003.json"));
+    let written = json(&dir.join("out/connections/3003.json"));
+    assert_eq!(reference["points"], written["points"]);
+    let last = &reference["points"].as_array().unwrap()[5];
+    assert_eq!(
+        (&last["added"], &last["filled"]),
+        (&Value::Bool(true), &Value::Bool(true))
+    );
 }
 
 #[test]

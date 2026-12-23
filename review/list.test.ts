@@ -63,7 +63,7 @@ test("gives no group for no parts", () => {
 
 /** A sampled joint with only what the list reads. */
 function jointOf(first: string, second: string): Joint {
-  return { parts: [first, second], about: "", why: "", poses: [], shapes: ["", ""] };
+  return { parts: [first, second], about: "", why: "", poses: [] };
 }
 
 /** Each group's heading, whether it starts open, and what its buttons name, in the order given. */

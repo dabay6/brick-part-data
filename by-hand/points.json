@@ -9,6 +9,27 @@
       ]
     },
     {
+      "part": "15038",
+      "note": "A wheel, with the middle of its rim where LDraw's 15038c01 has the middle of its tire 23798. The group is named for the rim: 65 LDU in radius under the tire, with 76 between its outer ridges.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, -3.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 70 42", "gender": "M", "group": "rim65_76", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "23799",
+      "note": "A tire, at the middle of its inside, which is even about its origin.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 74 48", "gender": "F", "group": "rim74_96", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "23800",
+      "note": "A wheel, with the middle of its rim where LDraw's 23800c01 has the middle of its tire 23799.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 78 52", "gender": "M", "group": "rim74_96", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
       "part": "2578a",
       "note": "Midway between the two plates that grip the ball, on the line of their holes.",
       "points": [
@@ -27,6 +48,13 @@
       "note": "At the center of the sphere its shape draws.",
       "points": [
         {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 12.7", "gender": "M", "group": "techBallJnt", "match": "size", "mirror": "cor", "placement": "free"}}
+      ]
+    },
+    {
+      "part": "37383",
+      "note": "A wheel, with the middle of its rim where LDraw's 37383c01 has the middle of its tire 23799. The group is named for the rim: 74 LDU in radius under the tire, with 96 between its outer ridges.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 26.4], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 78 52", "gender": "M", "group": "rim74_96", "match": "group", "mirror": "cor"}}
       ]
     },
     {
@@ -49,6 +77,13 @@
       "points": [
         {"type": "fgr", "position": [-20.0, 2.0, -20.0], "orientation": [0.0, -1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0], "values": {"genderofs": "M", "group": "lckHng", "mirror": "cor", "seq": "8"}},
         {"type": "fgr", "position": [20.0, 2.0, -20.0], "orientation": [0.0, -1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0], "values": {"genderofs": "M", "group": "lckHng", "mirror": "cor", "seq": "8"}}
+      ]
+    },
+    {
+      "part": "44771",
+      "note": "A tire, at the middle of its inside, which is even about its origin. No LDraw assembly has it on a wheel. Its inside is that of the tire 23798, 64.86 LDU in radius and 76 wide, so it goes on that tire's wheel, 15038, as set 42077-1 has it.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 65 38", "gender": "F", "group": "rim65_76", "match": "group", "mirror": "cor"}}
       ]
     },
     {
@@ -104,6 +139,20 @@
       ]
     },
     {
+      "part": "60593",
+      "note": "A frame, at the middle of the pane of its glass 60602, which LDraw's 60593c01 has at the same origin.",
+      "points": [
+        {"type": "gen", "position": [0.0, 33.5, -5.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "box 16.5 31.5 2", "gender": "F", "group": "glass60602", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "60602",
+      "note": "Window glass, at the middle of its pane. LDraw's 60593c01 has it in the frame 60593, at the same origin.",
+      "points": [
+        {"type": "gen", "position": [0.0, 33.5, -5.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "box 16.5 31.5 2", "gender": "M", "group": "glass60602", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
       "part": "61053",
       "note": "Where a ball fits each socket best, the same fit as the Shadow Library gives 32174.",
       "points": [
@@ -156,6 +205,13 @@
       "note": "Where a ball fits its socket best, as the Shadow Library places that of 62712.",
       "points": [
         {"type": "gen", "position": [40.0, 10.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 12.7", "gender": "F", "group": "techBallJnt", "match": "size", "mirror": "cor", "placement": "free"}}
+      ]
+    },
+    {
+      "part": "68577",
+      "note": "A wheel, with the middle of its rim where LDraw's 68577c01 has the middle of its tire 23799.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 26.4], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 78 52", "gender": "M", "group": "rim74_96", "match": "group", "mirror": "cor"}}
       ]
     },
     {
@@ -243,5 +299,6 @@
       "kind": "finger",
       "why": "Its three fingers are beams with pin holes, and none turns on another part's fingers."
     }
-  ]
+  ],
+  "library_groups": ["rim42_31", "rim47_31", "rim8_6"]
 }

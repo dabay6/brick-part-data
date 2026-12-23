@@ -177,7 +177,7 @@ fn shows_a_print_that_does_not_sit_on_its_plain_part_with_its_own_shape() {
 }
 
 #[test]
-fn writes_each_sampled_joint_with_both_shapes_and_its_poses() {
+fn writes_each_sampled_joint_with_its_poses_and_each_shape_once() {
     let dir = tempfile::tempdir().unwrap();
     build(dir.path());
     let joint = |second: &str| Drawn {
@@ -189,14 +189,29 @@ fn writes_each_sampled_joint_with_both_shapes_and_its_poses() {
             position: [0.0, 1.0, 0.0],
             rotation: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0],
         }],
+        see_through: second == "3001",
     };
-    let path = review::write(dir.path(), "1.0.0", &[], &[joint("3002")], "", dir.path()).unwrap();
+    let path = review::write(
+        dir.path(),
+        "1.0.0",
+        &[],
+        &[joint("3002"), joint("3001")],
+        "",
+        dir.path(),
+    )
+    .unwrap();
+    let data = data(&fs::read_to_string(path).unwrap());
     assert_eq!(
-        data(&fs::read_to_string(path).unwrap())["joints"],
-        json!([ { "parts": ["3001", "3002"], "about": "Free: same: 0 to 90.", "why": "picked at random",
+        data["joints"][0],
+        json!({ "parts": ["3001", "3002"], "about": "Free: same: 0 to 90.", "why": "picked at random",
                   "poses": [ { "label": "same, 0°", "position": [0.0, 1.0, 0.0],
-                               "rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0] } ],
-                  "shapes": [base64(&gzip(b"glTF")), base64(&gzip(b"glTF2"))] } ])
+                               "rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0] } ] })
+    );
+    assert_eq!(data["joints"][1]["see_through"], true);
+    assert_eq!(
+        data["joint_shapes"],
+        json!({ "3001": base64(&gzip(b"glTF")), "3002": base64(&gzip(b"glTF2")) }),
+        "each shape once, however many joints draw it"
     );
     let error = review::write(dir.path(), "1.0.0", &[], &[joint("3001p02")], "", dir.path()).unwrap_err();
     assert_eq!(error.to_string(), "3001p02 is in a sampled joint, but has no shape");

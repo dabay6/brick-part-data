@@ -1,18 +1,20 @@
-//! Connection points placed by hand: the finger and ball points the Shadow Library lacks, and the tube
-//! points of tubes a part draws without a tube file, committed to this repository, each part's with the
-//! SHA-256 of every LDraw file it is made from (PNT-2, HND-1). The Shadow Library's own points come first:
-//! a finger or ball point gives way to them, by kind (PNT-4).
+//! Connection points placed by hand: the finger and ball points the Shadow Library lacks, the tube points
+//! of tubes a part draws without a tube file, and the fit points of tires, wheels, glass and frames,
+//! committed to this repository, each part's with the SHA-256 of every LDraw file it is made from (PNT-2,
+//! HND-1). The Shadow Library's own points come first: any but a tube point gives way to them, by kind
+//! (PNT-4, HAN-3).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
 
 use anyhow::{Context, Result, bail};
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::connections::convert::Written;
 use crate::connections::inherit::{Connection, Inheritance};
-use crate::connections::tubes;
+use crate::connections::meta::{self, Meta};
+use crate::connections::{fits, tubes};
 use crate::joints;
 use crate::ldraw::library::Library;
 use crate::references::files::{changed, checksums, reached};
@@ -30,23 +32,62 @@ pub enum JointKind {
     Finger,
     /// A ball or its socket.
     Ball,
+    /// A tire, which goes on a wheel.
+    Tire,
+    /// A wheel, or any part a tire sits on.
+    Wheel,
+    /// Window glass, which goes in a frame.
+    Glass,
+    /// A frame that takes glass.
+    Frame,
 }
 
 impl JointKind {
     /// The joint a point of type `kind` with `values` is half of, when it is half of one: a finger for
-    /// `fgr`, and a ball for a `gen` point bounded by a sphere.
+    /// `fgr`; and for a `gen` point, a ball when it is bounded by a sphere, a tire or a wheel by a cylinder,
+    /// and glass or a frame by a box, by its gender. A point that gives no gender has the Shadow Library's
+    /// default, `M`.
     #[must_use]
     pub fn of(kind: &str, values: &BTreeMap<String, String>) -> Option<Self> {
-        let sphere = || {
+        let starts = |shape: &str| {
             values
                 .get("bounding")
-                .is_some_and(|bounding| bounding.to_ascii_lowercase().starts_with("sph"))
+                .is_some_and(|bounding| bounding.to_ascii_lowercase().starts_with(shape))
         };
+        let female = values
+            .get("gender")
+            .is_some_and(|gender| gender.eq_ignore_ascii_case("F"));
         match kind {
             "fgr" => Some(Self::Finger),
-            "gen" if sphere() => Some(Self::Ball),
+            "gen" if starts("sph") => Some(Self::Ball),
+            "gen" if starts("cyl") => Some(if female { Self::Tire } else { Self::Wheel }),
+            "gen" if starts("box") => Some(if female { Self::Frame } else { Self::Glass }),
             _ => None,
         }
+    }
+
+    /// The kind that joins this one in a fit; none for a finger or a ball.
+    #[must_use]
+    pub fn partner(self) -> Option<Self> {
+        match self {
+            Self::Finger | Self::Ball => None,
+            Self::Tire => Some(Self::Wheel),
+            Self::Wheel => Some(Self::Tire),
+            Self::Glass => Some(Self::Frame),
+            Self::Frame => Some(Self::Glass),
+        }
+    }
+
+    /// Whether it is half of a fit: a tire on its wheel, or glass in its frame.
+    #[must_use]
+    pub fn is_fit(self) -> bool {
+        self.partner().is_some()
+    }
+
+    /// Whether it is a tire or a wheel.
+    #[must_use]
+    pub fn is_rim(self) -> bool {
+        matches!(self, Self::Tire | Self::Wheel)
     }
 }
 
@@ -56,8 +97,11 @@ impl JointKind {
 pub struct Points {
     /// The parts given points.
     pub parts: Vec<Entry>,
-    /// The parts that proved to have no such joint (PNT-2a).
+    /// The parts that proved to have no such joint (PNT-2a, HAN-4).
     pub without: Vec<Without>,
+    /// The Shadow Library's groups whose points are fit points (HAN-6).
+    #[serde(default)]
+    pub library_groups: BTreeSet<String>,
 }
 
 /// One part's points.
@@ -68,12 +112,25 @@ pub struct Entry {
     pub part: String,
     /// How the points were placed.
     pub note: String,
+    /// The Shadow Library's group these fit points are placed beside on purpose, when they are (HAN-3).
+    #[serde(default, deserialize_with = "beside")]
+    pub beside: Option<Beside>,
     /// The points, as a connection file holds them.
     pub points: Vec<Written>,
 }
 
+/// The group of the Shadow Library's points that a part's own by hand stand beside: none for points of the
+/// library's that give no group.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Beside(pub Option<String>);
+
+/// Reads `beside`, where `null` says something: that the library's point gives no group.
+fn beside<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<Beside>, D::Error> {
+    Ok(Some(Beside(Option::deserialize(deserializer)?)))
+}
+
 /// A part that proved to have no joint of a kind.
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Without {
     /// The part's name.
@@ -98,6 +155,13 @@ pub struct Report {
     pub lost: BTreeMap<String, Vec<String>>,
     /// The parts the Shadow Library now gives points of its own, with the kinds no longer needed.
     pub unneeded: BTreeMap<String, BTreeSet<JointKind>>,
+    /// Of those, the parts whose fit points gave way to a point whose group is not among the library groups,
+    /// so that no partner joins it, with those groups: none for a point that gives none (CHE-2).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub unlisted: BTreeMap<String, BTreeSet<Option<String>>>,
+    /// The parts given fit points and no others (PAG-3).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub only_fits: Vec<String>,
 }
 
 /// The points a build adds, by the key of the part's file, and what became of the rest.
@@ -114,7 +178,7 @@ pub struct Settled {
 /// # Errors
 ///
 /// Fails when the file cannot be read, names a part twice, or holds a point that is neither a finger,
-/// a ball nor a tube, or a tube point a reader could not use (HND-1).
+/// a ball, a tube nor a fit point, or a tube point or a fit point a reader could not use (HND-1, HAN-1).
 pub fn read_points(folder: &Path) -> Result<Points> {
     let path = folder.join(POINTS_FILE);
     let points: Points = read_json(&path)?;
@@ -132,9 +196,20 @@ pub fn read_points(folder: &Path) -> Result<Points> {
                         entry.part
                     );
                 }
-            } else if JointKind::of(&point.kind, &point.values).is_none() {
+                continue;
+            }
+            let kind = JointKind::of(&point.kind, &point.values);
+            if point.kind == "gen" && kind != Some(JointKind::Ball) {
+                if let Some(wrong) = fits::refused(point) {
+                    bail!(
+                        "{}: point {at} of {} is a fit point a reader could not use: {wrong}",
+                        path.display(),
+                        entry.part
+                    );
+                }
+            } else if kind.is_none() {
                 bail!(
-                    "{}: point {at} of {} is neither a finger, a ball nor a tube",
+                    "{}: point {at} of {} is neither a finger, a ball, a tube nor a fit point",
                     path.display(),
                     entry.part
                 );
@@ -154,13 +229,13 @@ pub fn read_sources(folder: &Path) -> Result<Sources> {
 }
 
 /// Says which of `points` a build that converts the files under the keys `converted` adds, and what
-/// became of the others (PNT-4). `sources` gives the files each part was made from when its points were
+/// became of the others (PNT-4, HAN-3). `sources` gives the files each part was made from when its points were
 /// placed.
 ///
 /// # Errors
 ///
-/// Fails when a part has no files in `sources`, when one is not converted though its files are
-/// unchanged, or when a file cannot be read.
+/// Fails when a library group is no group of the Shadow Library's, when a part has no files in `sources`,
+/// when one is not converted though its files are unchanged, or when a file cannot be read.
 pub fn settle(
     points: &Points,
     sources: &Sources,
@@ -170,6 +245,7 @@ pub fn settle(
 ) -> Result<Settled> {
     let shadow_only = Inheritance::new(library, shadow);
     let mut settled = Settled::default();
+    check_groups(&points.library_groups, shadow)?;
     for entry in &points.parts {
         let part = &entry.part;
         let key = format!("{part}.dat");
@@ -187,27 +263,51 @@ pub fn settle(
             continue;
         }
         // A part whose own points do not gather fails later, with the reason, whatever is added to it.
-        let own: BTreeSet<JointKind> = shadow_only
+        let own: BTreeSet<(JointKind, Option<String>)> = shadow_only
             .points(&key)
             .iter()
             .flat_map(|points| points.iter())
-            .filter_map(|point| JointKind::of(&point.kind, &point.values))
+            .filter_map(|point| {
+                let kind = JointKind::of(&point.kind, &point.values)?;
+                Some((kind, point.values.get("group").cloned()))
+            })
+            .filter(|(kind, group)| !(kind.is_fit() && entry.beside.as_ref().is_some_and(|beside| beside.0 == *group)))
             .collect();
+        let gives = |kind: JointKind| own.iter().any(|(own, _)| *own == kind);
         let mut unneeded = BTreeSet::new();
         let mut added = Vec::new();
         for point in &entry.points {
             match JointKind::of(&point.kind, &point.values) {
-                Some(kind) if own.contains(&kind) => {
+                Some(kind) if gives(kind) => {
                     unneeded.insert(kind);
                 }
                 _ => added.push(Connection::by_hand(point)),
             }
+        }
+        let unlisted: BTreeSet<Option<String>> = own
+            .iter()
+            .filter(|(kind, group)| {
+                let listed = group
+                    .as_ref()
+                    .is_some_and(|group| points.library_groups.contains(group));
+                kind.is_fit() && unneeded.contains(kind) && !listed
+            })
+            .map(|(_, group)| group.clone())
+            .collect();
+        if !unlisted.is_empty() {
+            settled.report.unlisted.insert(part.clone(), unlisted);
         }
         if !unneeded.is_empty() {
             settled.report.unneeded.insert(part.clone(), unneeded);
         }
         if added.is_empty() {
             continue;
+        }
+        if added
+            .iter()
+            .all(|point| JointKind::of(&point.kind, &point.values).is_some_and(JointKind::is_fit))
+        {
+            settled.report.only_fits.push(part.clone());
         }
         settled.points.insert(key, added);
         settled.report.given.push(part.clone());
@@ -216,6 +316,31 @@ pub fn settle(
         }
     }
     Ok(settled)
+}
+
+/// Refuses a name among `groups` that no point of `shadow`, the Shadow Library, has (HAN-6).
+fn check_groups(groups: &BTreeSet<String>, shadow: &Library) -> Result<()> {
+    let mut left: BTreeSet<&String> = groups.iter().collect();
+    for key in shadow.keys() {
+        if left.is_empty() {
+            return Ok(());
+        }
+        let text = shadow.text(key)?;
+        if !left.iter().any(|group| text.contains(group.as_str())) {
+            continue;
+        }
+        for line in meta::parse(&text).with_context(|| format!("reading the Shadow Library's {key}"))? {
+            if let Meta::Snap { values, .. } = line
+                && let Some(group) = values.get("group")
+            {
+                left.remove(group);
+            }
+        }
+    }
+    if let Some(group) = left.first() {
+        bail!("{POINTS_FILE} lists the library group {group}, which no point of the Shadow Library has");
+    }
+    Ok(())
 }
 
 /// Every part `folder` sets something by hand for: its points, or where a joint of it stops.

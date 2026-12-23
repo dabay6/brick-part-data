@@ -3,8 +3,9 @@
 //! and solid grid files, gzipped, since a suspect grid is mostly empty cubes, its connection points,
 //! the color table, and the viewer, a bundle of three.js that the `npm run viewer` script makes from
 //! `review/viewer.ts`. A print that does not sit on its plain part has its own shape there, and no
-//! grid or connection points (CHK-13). It holds the sampled joints too, each with both its parts'
-//! shapes and where the second is at each stop (VER-4), and what the build found that its rules for tubes
+//! grid or connection points (CHK-13). It holds the sampled joints too, each with where its
+//! second part is at each stop (VER-4), the pairs of tires and wheels, and of glass and frames, put together
+//! (PAG-1), the shape of each part of those once, and what the build found that its rules for tubes
 //! do not cover (TUB-5). Text from the sources reaches the page only inside its JSON,
 //! with every character that could end the script escaped, and the viewer writes it into the page as
 //! text, never as HTML. The page also lists the files the draft release must hold (RUN-5), so the
@@ -44,7 +45,9 @@ struct Data<'a> {
     assets: Vec<Asset>,
     colors: Value,
     parts: Vec<Part<'a>>,
-    joints: Vec<Joint<'a>>,
+    joints: Vec<&'a Drawn>,
+    /// The GLB of each part a joint draws, by name, gzipped, in base64: each once, however many joints draw it.
+    joint_shapes: BTreeMap<&'a str, String>,
     /// What the build found that its rules for tubes do not cover (TUB-5).
     tube_finds: Finds,
 }
@@ -53,15 +56,6 @@ struct Data<'a> {
 #[derive(Deserialize)]
 struct ListView {
     tube_finds: Finds,
-}
-
-/// A sampled joint, as the page holds it.
-#[derive(Serialize)]
-struct Joint<'a> {
-    #[serde(flatten)]
-    drawn: &'a Drawn,
-    /// Each half's GLB, gzipped, in base64, the first half's first.
-    shapes: Vec<String>,
 }
 
 /// A file the draft release must hold, with its SHA-256 when `SHA256SUMS` lists it.
@@ -161,20 +155,14 @@ pub fn write(
         .chain(outliers)
         .map(|part| (part.name.clone(), part))
         .collect();
-    let joints = joints
-        .iter()
-        .map(|drawn| {
-            let shape = |name: &String| {
-                let shape = by_name.get(name).and_then(|part| part.shape.as_ref());
-                read_packed(
-                    build,
-                    shape.with_context(|| format!("{name} is in a sampled joint, but has no shape"))?,
-                )
-            };
-            let shapes = drawn.parts.iter().map(shape).collect::<Result<_>>()?;
-            Ok(Joint { drawn, shapes })
-        })
-        .collect::<Result<_>>()?;
+    let mut joint_shapes = BTreeMap::new();
+    for name in joints.iter().flat_map(|drawn| &drawn.parts) {
+        if !joint_shapes.contains_key(name.as_str()) {
+            let shape = by_name.get(name).and_then(|part| part.shape.as_ref());
+            let shape = shape.with_context(|| format!("{name} is in a sampled joint, but has no shape"))?;
+            joint_shapes.insert(name.as_str(), read_packed(build, shape)?);
+        }
+    }
     let mut parts = Vec::with_capacity(sample.len());
     for sampled in sample {
         let part = by_name.remove(&sampled.name).with_context(|| {
@@ -219,7 +207,8 @@ pub fn write(
         assets,
         colors,
         parts,
-        joints,
+        joints: joints.iter().collect(),
+        joint_shapes,
         tube_finds: list.tube_finds,
     };
     let page = page(&serde_json::to_string(&data)?, viewer)?;

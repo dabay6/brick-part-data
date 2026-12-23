@@ -3,7 +3,7 @@
 //! checked against the part's shape, and a list of every part with its file or why it has none, and
 //! what became of its tubes (OUT-4, OUT-7, OUT-2a, CHK-4, CHK-4a, RUN-2, GTH-5 to GTH-8, TCK-3).
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::fs;
 use std::path::Path;
 
@@ -11,9 +11,10 @@ use anyhow::{Context, Result};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::connections::by_hand::Report;
-use crate::connections::check::{OffPart, off_part};
+use crate::connections::by_hand::{JointKind, Report};
+use crate::connections::check::{OffPart, off_part_but};
 use crate::connections::direction::point_out;
+use crate::connections::fits::{self, Fits};
 use crate::connections::inherit::{Connection, Inheritance};
 use crate::connections::tubes;
 use crate::joints::by_hand::Out;
@@ -81,6 +82,9 @@ pub struct Connections {
     pub content_sha256: String,
     /// How many points it holds.
     pub points: usize,
+    /// How many of them are fit points whose partner is in the part already (FUL-1).
+    #[serde(skip_serializing_if = "is_zero")]
+    pub filled: usize,
     /// The points that are not on the part's shape (CHK-4).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub off_part: Vec<OffPart>,
@@ -88,6 +92,12 @@ pub struct Connections {
     /// update the Shadow Library covers (CHK-4a).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub updated_after_shadow: Option<String>,
+}
+
+/// Whether a count is left out of the list: when it is none.
+#[expect(clippy::trivially_copy_pass_by_ref, reason = "serde calls it with a reference")]
+fn is_zero(count: &usize) -> bool {
+    *count == 0
 }
 
 /// One point as its file holds it: positions to the nearest 1/64 LDU, orientations to six decimals.
@@ -106,6 +116,10 @@ pub struct Written {
     /// (PNT-3).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub added: bool,
+    /// Whether it is a fit point whose partner is in the part already, so that it takes no other (FUL-1);
+    /// left out when it is not.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub filled: bool,
     /// For a ball or a socket that turns freely, the way the ball's stem leaves it or the socket opens, of
     /// length 1, in the part's coordinates; none when its shape gives no single way (JNT-3).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -128,6 +142,7 @@ impl Written {
             orientation: point.orientation.map(round_direction),
             values: point.values.clone(),
             added: point.added,
+            filled: false,
             out: None,
             up: None,
             out_by_hand: false,
@@ -214,9 +229,18 @@ pub fn content_checksum(points: &[Written]) -> String {
     sha256_bytes(text.as_bytes())
 }
 
+/// What is set by hand that a part's file takes besides the points added to it.
+#[derive(Clone, Copy, Debug)]
+pub struct ByHand<'a> {
+    /// The ball points whose `out` is corrected.
+    pub outs: &'a [Out],
+    /// The Shadow Library's groups whose points are fit points (HAN-6).
+    pub library_groups: &'a BTreeSet<String>,
+}
+
 /// Gathers the connection points of each part under `keys`, in parallel, writing each part's file to the
 /// connections folder in `out`. `added` holds the points placed by hand, by the key of the file each belongs
-/// to, and `outs` the ball points whose `out` is corrected by hand. `covers` is the last LDraw update the
+/// to, and `by_hand` what else is set by hand. `covers` is the last LDraw update the
 /// Shadow Library covers, as (year, number). A part with no points is kept with the reason (RUN-2). What
 /// the libraries hold that the rules for tubes do not cover is found on the way (TUB-5).
 ///
@@ -228,7 +252,7 @@ pub fn convert(
     library: &Library,
     shadow: &Library,
     added: BTreeMap<String, Vec<Connection>>,
-    outs: &[Out],
+    by_hand: ByHand,
     keys: &[String],
     covers: (u16, u16),
     out: &Path,
@@ -239,22 +263,23 @@ pub fn convert(
     let resolver = Resolver::new(library);
     let parts = keys
         .par_iter()
-        .map(|key| convert_part(library, &inheritance, &resolver, outs, key, covers, out))
+        .map(|key| convert_part(library, &inheritance, &resolver, by_hand, key, covers, out))
         .collect::<Result<_>>()?;
     let finds = tubes::finds(library, &inheritance, keys)?;
     Ok(Converted { parts, finds })
 }
 
 /// Writes the list of parts and their connection points, what became of the points placed by hand,
-/// `by_hand`, and what the rules for tubes do not cover, as JSON.
+/// `by_hand`, what the build knows of fit points, `fits`, and what the rules for tubes do not cover, as JSON.
 ///
 /// # Errors
 ///
 /// Fails when the file cannot be written.
-pub fn write_list(converted: &Converted, by_hand: &Report, out: &Path) -> Result<()> {
+pub fn write_list(converted: &Converted, by_hand: &Report, fits: &Fits, out: &Path) -> Result<()> {
     let path = out.join(LIST_FILE);
     let list = serde_json::json!({
         "by_hand": by_hand,
+        "fits": fits,
         "parts": converted.parts,
         "tube_finds": converted.finds,
     });
@@ -285,7 +310,7 @@ fn convert_part(
     library: &Library,
     inheritance: &Inheritance,
     resolver: &Resolver,
-    outs: &[Out],
+    by_hand: ByHand,
     key: &str,
     covers: (u16, u16),
     out: &Path,
@@ -310,8 +335,14 @@ fn convert_part(
         if points.is_empty() {
             return Ok((tubes, None));
         }
+        let filled = fits::fill(&mut points, by_hand.library_groups);
         let triangles = resolver.resolve(key)?;
-        point_out(&mut points, &part.name, &triangles.triangles, outs);
+        point_out(&mut points, &part.name, &triangles.triangles, by_hand.outs);
+        // A fit point placed by hand stands in the open middle of a tire, a wheel or a frame (CHE-3).
+        let in_the_open = |at: usize| {
+            let point = &points[at];
+            point.added && JointKind::of(&point.kind, &point.values).is_some_and(JointKind::is_fit)
+        };
         let mut text = serde_json::to_string_pretty(&serde_json::json!({ "points": points }))?;
         text.push('\n');
         let connections = Connections {
@@ -319,9 +350,11 @@ fn convert_part(
             sha256: sha256_bytes(text.as_bytes()),
             content_sha256: content_checksum(&points),
             points: points.len(),
-            off_part: off_part(
+            filled,
+            off_part: off_part_but(
                 &triangles.triangles,
                 &points.iter().map(|point| point.position).collect::<Vec<_>>(),
+                in_the_open,
             ),
             // A tube point comes from the LDraw files themselves, and cannot be out of step with them
             // (GTH-8).

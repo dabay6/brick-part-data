@@ -14,6 +14,7 @@ use flate2::write::GzEncoder;
 use serde::{Deserialize, Serialize};
 use zip::ZipArchive;
 
+use crate::checks::fits;
 use crate::checks::joints::{self, JointsReport};
 use crate::checks::overlap::{self, NoShape, Overlap};
 use crate::checks::prints;
@@ -78,6 +79,8 @@ pub struct RunReport {
     /// What became of the points placed by hand: the parts given them, and those stale, lost and no
     /// longer needed (PNT-4).
     pub by_hand: by_hand::Report,
+    /// What became of the fit points of tires, wheels, glass and frames (CHE-1 to CHE-4).
+    pub fits: fits::Report,
     /// What became of the tubes (TCK-3).
     pub tubes: Tubes,
     /// How many joints have stops, what became of what is set by hand about them, and those whose stops
@@ -460,6 +463,7 @@ pub fn build(build: &Path, previous: Option<&Previous>, run: Run, archive: &Path
         points_off_part: Vec::new(),
         updated_after_shadow: BTreeMap::new(),
         by_hand: list.by_hand,
+        fits: fits::read(build)?,
         tubes: Tubes {
             finds: list.tube_finds,
             ..Tubes::default()

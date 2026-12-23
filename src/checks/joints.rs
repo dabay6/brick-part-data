@@ -75,6 +75,9 @@ pub struct Drawn {
     pub why: String,
     /// The joint at each of its stops.
     pub poses: Vec<Pose>,
+    /// Whether the second half is drawn see-through, as a tire on its wheel is (PAG-1); left out when it is not.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub see_through: bool,
 }
 
 /// A joint with its second half turned.
@@ -262,6 +265,7 @@ pub fn draw(hinge: &Hinge, why: &str, rows: &BTreeMap<String, Vec<Row>>) -> Draw
         ),
         why: why.to_owned(),
         poses,
+        see_through: false,
     }
 }
 
@@ -300,5 +304,6 @@ pub fn draw_ball(joint: &Ball, why: &str, balls: &BTreeMap<String, Vec<BallPoint
         ),
         why: why.to_owned(),
         poses: tilts.into_iter().filter_map(pose).collect(),
+        see_through: false,
     }
 }

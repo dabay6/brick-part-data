@@ -231,13 +231,13 @@ fn drops_the_files_of_a_part_with_no_entry() {
 fn refuses_a_part_named_twice_and_a_point_that_is_no_joint() {
     let dir = tempfile::tempdir().unwrap();
     let mut stud = ball();
-    stud["values"] = json!({ "bounding": "box 8 8 8" });
+    stud["type"] = json!("cyl");
     let entry = |points: &[Value]| json!({ "part": "hinge", "note": "Measured.", "points": points });
     for (parts, wrong) in [
         (vec![entry(&[finger()]), entry(&[ball()])], "names hinge twice"),
         (
             vec![entry(&[finger(), stud])],
-            "point 1 of hinge is neither a finger, a ball nor a tube",
+            "point 1 of hinge is neither a finger, a ball, a tube nor a fit point",
         ),
     ] {
         let text = json!({ "parts": parts, "without": [] }).to_string();

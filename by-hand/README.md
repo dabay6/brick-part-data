@@ -3,10 +3,12 @@
 What a build takes from this folder, since no source gives it.
 
 - `points.json` holds connection points the LDCad Shadow Library lacks: the finger points of hinges,
-  the ball points of ball joints, and the tube points of tubes a part draws without a tube file. Each
-  entry under `parts` names a part, says in `note` how its points were placed, and gives them as a
-  connection-point file holds them. `without` lists the parts looked at and given no finger or ball
-  point, with why.
+  the ball points of ball joints, the tube points of tubes a part draws without a tube file, and the fit
+  points of tires, wheels, window glass and frames. Each entry under `parts` names a part, says in `note`
+  how its points were placed, and gives them as a connection-point file holds them. `without` lists the
+  parts looked at and given no finger, ball, tire or glass point, with why. `library_groups` names the
+  Shadow Library's own groups whose points are fit points too: a build refuses a name no point of that
+  library has, and the release's readme lists them.
 - `stops.json` holds what is known about joints. `checks` names pairs of hinge halves whose stops are known, with
   the lowest and the highest angle their one free range may start and end at: a build fails when one stops
   elsewhere. `corrections` replaces what a build works out for one hinge, one way of going together.
@@ -45,6 +47,52 @@ position as written here:
 
 The run report counts those too. Remove the point then. Nothing is printed when it is left out only in
 another part that holds this one: the entry is still needed.
+
+## Placing a fit point
+
+A tire joins its wheel, and glass its frame, where a fit point of each meet. `type` is `gen`, and all five
+`values` are needed:
+
+- `group` is a name shared by the parts that fit: for tires and wheels `rim`, the smallest radius on the
+  wheel where the tire touches it and the distance between the ridges that hold the tire, in whole LDU, as in
+  `rim65_76`; for glass and frames `glass` and the first glass by name, as in `glass60602`. When the Shadow
+  Library has a name for the fit, use that one, and list it under `library_groups`.
+- `gender` is `F` for a tire or a frame, and `M` for a wheel or glass.
+- `bounding` is the shape: `cyl` with a radius and half a length for a tire or a wheel, `box` with half its
+  size along x, y and z for glass or a frame, in LDU. The sizes describe the part, and nothing compares them.
+- `mirror` is `cor`, and `match` is `group`.
+
+A tire's point is at the middle of the part of its inside that sits on the wheel, and the wheel's is where
+that middle comes when the tire is on. The y direction, the second column of the `orientation`, lies along the
+axle. This is a tire whose axle is z:
+
+```json
+{ "type": "gen", "position": [0, 0, 0], "orientation": [1, 0, 0, 0, 0, -1, 0, 1, 0],
+  "values": { "bounding": "cyl 65 38", "gender": "F", "group": "rim65_76", "match": "group", "mirror": "cor" } }
+```
+
+Glass and its frame each have a point at the middle of the pane, the same place and the same three directions
+once the glass is in, with z square to the pane. This is glass in the x and y directions:
+
+```json
+{ "type": "gen", "position": [0, 33.5, -5], "orientation": [1, 0, 0, 0, 1, 0, 0, 0, 1],
+  "values": { "bounding": "box 16.5 31.5 2", "gender": "M", "group": "glass60602", "match": "group", "mirror": "cor" } }
+```
+
+A build refuses a fit point with one of these values missing or wrong, or whose three directions are not one
+unit long, square to each other and right-handed. The note says where the place came from: the LDraw assembly
+that has the two together, a tire with the same inside, or what the drawing shows.
+
+When the Shadow Library's own point of the same kind stands in a part, the entry's gives way to it. To keep
+both, give the entry `beside`, with the `group` of that library's point, or `null` when it has none:
+
+```json
+{ "part": "6014a", "beside": "rim8_6", "note": "...", "points": [] }
+```
+
+The build compares each pair with every LDraw assembly that has the two together, and prints one that is more
+than 1 LDU or 1 degree off, a point no part joins, and an assembly whose two parts are of different groups.
+None of these fails the build. The run report lists them under `fits`.
 
 ## Correcting a hinge
 
@@ -101,7 +149,9 @@ Every joint of the point is then worked out from it.
 The build's output and its run report say what became of the entries:
 
 - **No longer needed:** the Shadow Library now gives the part its own point of that kind, and the build
-  uses that one. Remove the entry's points of that kind.
+  uses that one. Remove the entry's points of that kind. When it was a fit point, the partners may be of
+  another group than the Shadow Library's: give them its name, and add the name to `library_groups`. The build
+  prints the part until then.
 - **Stale:** an LDraw file of the part has changed. The build still adds the points, and the part is on
   the review page. Look at it there, correct the points if they are off, then keep its files as they
   are now:

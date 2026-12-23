@@ -10,9 +10,10 @@ use std::time::Instant;
 use anyhow::{Context, Result, bail};
 use brick_part_data::checks::report::{self as run_report, Before, Run};
 use brick_part_data::checks::sample::{self, Candidates};
-use brick_part_data::checks::{joints as joints_check, overlap, prints, results, review};
+use brick_part_data::checks::{fits as fits_check, joints as joints_check, overlap, prints, results, review};
 use brick_part_data::connections::by_hand;
-use brick_part_data::connections::convert::{self as connections_convert, NO_POINTS};
+use brick_part_data::connections::convert::{self as connections_convert, ByHand, NO_POINTS};
+use brick_part_data::connections::fits;
 use brick_part_data::grids::convert as grids_convert;
 use brick_part_data::joints::{by_hand as stops_by_hand, convert as joints_convert, tilts};
 use brick_part_data::ldraw::library::Library;
@@ -297,6 +298,9 @@ enum ReferencesCommand {
         /// The folder of references.
         #[arg(long, default_value = "references")]
         references: PathBuf,
+        /// The folder of what is set by hand.
+        #[arg(long, default_value = BY_HAND)]
+        by_hand: PathBuf,
         /// A part whose references to remake, by name, such as 3001; repeat for more.
         #[arg(long = "part", required = true)]
         parts: Vec<String>,
@@ -505,6 +509,7 @@ fn build_release(args: &BuildArgs) -> Result<()> {
     let references = references_check(&build, &ldraw, &shadow, &args.references)?;
     let overlap = overlap_check(&build, &args.sources, &args.pins, &args.limits)?;
     let prints = prints_check(&build, &files)?;
+    check_fits(&build, &files)?;
     let unreached = package(
         &build,
         &ldraw,
@@ -517,7 +522,8 @@ fn build_release(args: &BuildArgs) -> Result<()> {
     let archive = args.out.join(release::file_name(version));
     let report = write_report(args, &build, previous.as_ref(), Run::measure(started), &archive, before)?;
     let sampled = sample::pick(&report.version, &Candidates::gather(&build, &report)?);
-    let drawn = joints_check::sample(&build, &report.version)?;
+    let mut drawn = joints_check::sample(&build, &report.version)?;
+    drawn.extend(fits_check::sample(&build)?);
     let page = review::write(&build, &report.version, &sampled, &drawn, &viewer, &args.out)?;
     println!(
         "{}: built in {:.0} s on {} threads, at most {}; the run report is {}",
@@ -616,6 +622,43 @@ fn overlap_check(build: &Path, models: &Path, pins_file: &Path, limits: &Path) -
     Ok(report)
 }
 
+/// Checks where the fit points of the build in `build` put tires and glass against the assemblies of
+/// `library`, and writes what it found there (CHE-1, CHE-2).
+fn check_fits(build: &Path, library: &Library) -> Result<()> {
+    let report = fits_check::check(build, library)?;
+    fits_check::write(&report, build)?;
+    for found in &report.out_of_place {
+        let ([first, second], [x, y, z], [px, py, pz]) = (&found.parts, found.is_at, found.put_at);
+        eprintln!(
+            "{}: has {second} at {x} {y} {z}, where the point of {first} puts it at {px} {py} {pz}, turned by {:.1} \
+             degrees",
+            found.assembly, found.turned
+        );
+    }
+    for alone in &report.alone {
+        eprintln!("{}: no part joins its point of the group {}", alone.part, alone.group);
+    }
+    for found in &report.other_groups {
+        let ([first, second], [one, other]) = (&found.parts, &found.groups);
+        eprintln!(
+            "{}: has {second}, of the group {other}, on {first}, of the group {one}",
+            found.assembly
+        );
+    }
+    for part in report.unlisted.keys() {
+        eprintln!("{part}: the Shadow Library's own point is used, but its group is not a library group");
+    }
+    println!(
+        "{} fit points placed by hand; {} pairs; {} assemblies checked, {} out of place; {} points filled",
+        report.placed.values().sum::<usize>(),
+        report.pairs,
+        report.checked,
+        report.out_of_place.len(),
+        report.filled
+    );
+    Ok(())
+}
+
 /// Compares the prints of `library` with their plain parts, by the build in `build`, and writes what it
 /// found there (CHK-13, TRN-4 to TRN-7).
 fn prints_check(build: &Path, library: &Library) -> Result<prints::Report> {
@@ -689,11 +732,12 @@ fn references(command: ReferencesCommand) -> Result<()> {
             ldraw,
             shadow,
             references,
+            by_hand,
             parts,
         } => {
             let (library, shadow) = (Library::open(&ldraw)?, Library::open(&shadow)?);
             for part in &parts {
-                let remade = references_check::remake(&library, &shadow, &references, part)?;
+                let remade = references_check::remake(&library, &shadow, &by_hand, &references, part)?;
                 println!("{part}: remade its {}", remade.join(" and "));
             }
         }
@@ -783,7 +827,7 @@ fn package(
     colors::write(&colors::read(ldraw)?, build)?;
     changes::write(&changes, build)?;
     credits::write_licenses(ldraw, shadow, build)?;
-    credits::write(build, version, &pins, &authors)?;
+    credits::write(build, version, &pins, &authors, &fits::read(build)?)?;
     let archive = release::write(build, version, &index, out)?;
     match &changes.previous {
         Some(before) => println!(
@@ -1020,17 +1064,16 @@ fn connections(
             .map(|part| part.key)
             .collect()
     };
-    let settled = by_hand::settle(
-        &by_hand::read_points(by_hand)?,
-        &by_hand::read_sources(by_hand)?,
-        &library,
-        &shadow,
-        &converted,
-    )?;
+    let points = by_hand::read_points(by_hand)?;
+    let settled = by_hand::settle(&points, &by_hand::read_sources(by_hand)?, &library, &shadow, &converted)?;
     print_by_hand(&settled.report);
-    let outs = stops_by_hand::read(by_hand)?.outs;
-    let converted = connections_convert::convert(&library, &shadow, settled.points, &outs, &keys, covers, out)?;
-    connections_convert::write_list(&converted, &settled.report, out)?;
+    let known = fits::gather(&points, &settled, &library, &shadow, &converted);
+    let set = ByHand {
+        outs: &stops_by_hand::read(by_hand)?.outs,
+        library_groups: &points.library_groups,
+    };
+    let converted = connections_convert::convert(&library, &shadow, settled.points, set, &keys, covers, out)?;
+    connections_convert::write_list(&converted, &settled.report, &known, out)?;
     let (mut with, mut without, mut off, mut updated) = (0, 0, 0, 0);
     for part in &converted.parts {
         match (&part.connections, &part.missing) {
