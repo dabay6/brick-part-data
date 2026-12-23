@@ -1,7 +1,8 @@
-//! CHK-2, CHK-5, CHK-6, TCK-2 and CHE-5: the committed references hold what the checks need. At least 50
-//! shape references, each with the checksums and credits of the files it was made from; the connection
-//! points the two-scenario demo's placements depend on; the tube points of four parts; the fit points of
-//! two pairs; and the demo's placements.
+//! CHK-2, CHK-5, CHK-6, TCK-2, CHE-5 and RND-5: the committed references hold what the checks need. At
+//! least 50 shape references, each with the checksums and credits of the files it was made from; the
+//! connection points the two-scenario demo's placements depend on; the tube points of four parts; the fit
+//! points of two pairs; the points of two parts whose pieces are turned with rounded numbers; and the
+//! demo's placements.
 
 use std::path::{Path, PathBuf};
 
@@ -208,6 +209,35 @@ fn two_pairs_have_their_fit_points() {
             "{part}"
         );
         assert!(!added[0].filled, "{part} holds no partner");
+    }
+}
+
+#[test]
+fn two_parts_have_the_points_of_their_pieces_turned_with_rounded_numbers() {
+    // A torso with 5 points, two arms with 3 each, a hand with 3 and a baseball glove with 1.
+    let torso = points("12896");
+    assert_eq!(torso.types, None, "it covers every type of point");
+    assert_eq!(torso.points.len(), 15);
+    // The hand's grip is the only clip among them.
+    assert_eq!(torso.points.iter().filter(|point| point.kind == "clp").count(), 1);
+
+    // A wheel with six pin holes in a ring, four of them turned by 60 degrees, 20 LDU from its axle.
+    let wheel = points("15038");
+    assert_eq!(wheel.points.len(), 8);
+    let holes: Vec<&Written> = wheel
+        .points
+        .iter()
+        .filter(|point| value(point, "id") == "connhole")
+        .collect();
+    assert_eq!(holes.len(), 6);
+    for hole in holes {
+        let [x, y, z] = hole.position;
+        let from_axle = (x * x + y * y).sqrt();
+        assert!(
+            (from_axle - 20.0).abs() < 0.05 && (z + 3.0).abs() < 1e-6,
+            "{:?}",
+            hole.position
+        );
     }
 }
 
