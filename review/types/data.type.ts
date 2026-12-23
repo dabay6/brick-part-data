@@ -18,5 +18,7 @@ export type Data = {
   colors: Color[];
   parts: Part[];
   joints: Joint[];
+  /** The shape of each part a joint draws, by name: each once. */
+  joint_shapes: Record<string, string>;
   tube_finds: TubeFinds;
 };

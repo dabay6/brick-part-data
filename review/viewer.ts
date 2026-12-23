@@ -3,8 +3,9 @@
  * groups that open and close (PGE-6), and draws the chosen one with three.js, its shape from its GLB, its
  * connection points as markers, a tube point's in a color of its own (PGE-1), and, when asked, its solid
  * grid. It lists the sampled joints after them, and draws the chosen one turned to each of its stops
- * (VER-4). Above the list it says what the build found that its rules for tubes do not cover (TUB-5). Every
- * text from the sources goes into the page as text, never as HTML.
+ * (VER-4), or put together, for a tire on its wheel and glass in its frame (PAG-1). Above the list it says
+ * what the build found that its rules for tubes do not cover (TUB-5). Every text from the sources goes into
+ * the page as text, never as HTML.
  * `npm run viewer` bundles this file and three.js into the one script the `build` command puts in the page.
  */
 
@@ -394,8 +395,8 @@ function placeOf(pose: Pose): Matrix4 {
 }
 
 /**
- * Shows `joint`: what it is and why it is in the sample, then its two halves, the second in blue, with a
- * button for each of its stops.
+ * Shows `joint`: what it is and why it is in the sample, then its two halves, the second in blue, and
+ * see-through when the joint says so, with a button for each of its stops.
  *
  * @param joint - The joint.
  */
@@ -403,13 +404,14 @@ async function showJoint(joint: Joint): Promise<void> {
   const showing = ++shows;
   clear();
   const header = element("part");
+  const color = joint.see_through ? "blue, see-through" : "blue";
   header.replaceChildren(
     text("h1", joint.parts.join(" with ")),
     text("p", joint.about),
-    text("p", `In the sample: ${joint.why}. The second part is drawn in blue.`),
+    text("p", `In the sample: ${joint.why}. The second part is drawn in ${color}.`),
   );
   try {
-    const [first, second] = await Promise.all(joint.shapes.map(load));
+    const [first, second] = await Promise.all(joint.parts.map((name) => load(data.joint_shapes[name])));
     if (showing !== shows) {
       return;
     }
@@ -418,6 +420,9 @@ async function showJoint(joint: Joint): Promise<void> {
         (object.material as MeshStandardMaterial).color.set(SECOND_HALF);
       }
     });
+    if (joint.see_through) {
+      seeThrough(second, true);
+    }
     const half = new Group();
     half.matrixAutoUpdate = false;
     half.add(second);

@@ -522,7 +522,8 @@ fn build_release(args: &BuildArgs) -> Result<()> {
     let archive = args.out.join(release::file_name(version));
     let report = write_report(args, &build, previous.as_ref(), Run::measure(started), &archive, before)?;
     let sampled = sample::pick(&report.version, &Candidates::gather(&build, &report)?);
-    let drawn = joints_check::sample(&build, &report.version)?;
+    let mut drawn = joints_check::sample(&build, &report.version)?;
+    drawn.extend(fits_check::sample(&build)?);
     let page = review::write(&build, &report.version, &sampled, &drawn, &viewer, &args.out)?;
     println!(
         "{}: built in {:.0} s on {} threads, at most {}; the run report is {}",

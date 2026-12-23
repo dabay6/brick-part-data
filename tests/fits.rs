@@ -1,6 +1,6 @@
-//! CHE-1, CHE-2 and CHE-4: every assembly that holds both halves of a pair is compared with
-//! where the points put them, a print in it taken for its plain part; and a point nothing joins and an
-//! assembly whose halves are of two groups are listed.
+//! CHE-1, CHE-2, CHE-4 and PAG-1 to PAG-3: every assembly that holds both halves of a pair is compared with
+//! where the points put them, a print in it taken for its plain part; a point nothing joins and an assembly
+//! whose halves are of two groups are listed; and the review page is given the pairs to draw, put together.
 
 use std::path::Path;
 
@@ -189,6 +189,14 @@ fn does_not_check_a_pair_with_no_point_placed_by_hand() {
     );
     assert_eq!((report.checked, report.pairs), (0, 1));
     assert!(report.out_of_place.is_empty() && report.alone.is_empty() && report.placed.is_empty());
+    // The page still says what the assembly shows, and draws the pair no more than any other.
+    let drawn = sample(dir.path(), None);
+    let about = "wheel tire: Group rim8_6. LDraw's apart has the two together, but elsewhere.";
+    assert_eq!(
+        drawn,
+        [(about.to_owned(), "one tire for each group of wheels".to_owned())]
+    );
+    assert_eq!(sample(dir.path(), Some(&[])), []);
 }
 
 #[test]
@@ -216,4 +224,70 @@ fn counts_the_points_and_lists_one_that_nothing_joins() {
         [alone("frame", JointKind::Frame), alone("lone", JointKind::Tire)],
         "the same group does not join a tire to a frame"
     );
+}
+
+/// What the page draws of the build in `dir`, whose parts in `changed` have changed points since the release
+/// before, or which has none before it: each pair and why.
+fn sample(dir: &Path, changed: Option<&[&str]>) -> Vec<(String, String)> {
+    let list = json!({ "previous": changed.map(|_| "2.0.3"), "added": [], "changed": changed.unwrap_or(&[]).iter()
+        .map(|name| json!({ "name": name, "outputs": ["connections"] })).collect::<Vec<_>>() });
+    write_files(dir, &[("changes.json", &list.to_string())]);
+    fits::sample(dir)
+        .unwrap()
+        .into_iter()
+        .map(|drawn| (drawn.parts.join(" ") + ": " + &drawn.about, drawn.why))
+        .collect()
+}
+
+#[test]
+fn draws_a_tire_for_each_group_all_glass_and_what_no_assembly_has() {
+    let dir = tempfile::tempdir().unwrap();
+    let points = json!({
+        "tire-1": tire("a"), "tire-2": tire("a"), "tire-3": tire("a"), "wheel-1": wheel("a"), "wheel-2": wheel("a"),
+        "frame": [point("F", "box", "g", 0.0, true)], "glass": [point("M", "box", "g", 0.0, true)],
+    });
+    check(
+        dir.path(),
+        &points,
+        &[
+            ("one", at("wheel-2", 0.0, 0.0) + &at("tire-2", 0.0, 0.0)),
+            ("two", at("wheel-2", 0.0, 0.0) + &at("tire-3", 0.0, 9.0)),
+        ],
+    );
+    let pair = |about: &str, why: &str| (about.to_owned(), why.to_owned());
+    let none = "no assembly has it with a partner";
+    let all = [
+        pair("frame glass: Group g. No LDraw assembly has the two together.", none),
+        pair("wheel-1 tire-1: Group a. No LDraw assembly has the two together.", none),
+        pair(
+            "wheel-2 tire-2: Group a. LDraw's one has the two together, and agrees.",
+            "one tire for each group of wheels",
+        ),
+        pair(
+            "wheel-2 tire-3: Group a. LDraw's two has the two together, but elsewhere.",
+            "an assembly has it elsewhere",
+        ),
+    ];
+    assert_eq!(sample(dir.path(), None), all, "the first release draws every one");
+    // Later, only what changed, and what an assembly has elsewhere.
+    assert_eq!(sample(dir.path(), Some(&["glass"])), [all[0].clone(), all[3].clone()]);
+    assert_eq!(sample(dir.path(), Some(&["wheel-2"])), [all[2].clone(), all[3].clone()]);
+    assert_eq!(sample(dir.path(), Some(&[])), [all[3].clone()]);
+}
+
+#[test]
+fn draws_a_pair_put_together_by_its_points() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut points = json!({ "tire": tire("a"), "wheel": wheel("a") });
+    points["tire"][0]["position"] = json!([0.0, 5.0, 0.0]);
+    points["tire"][0]["orientation"] = json!([1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]);
+    points["wheel"][0]["position"] = json!([1.0, 2.0, 3.0]);
+    check(dir.path(), &points, &[]);
+    sample(dir.path(), None);
+    let drawn = fits::sample(dir.path()).unwrap();
+    assert_eq!(drawn.len(), 1);
+    assert!(drawn[0].see_through);
+    // The tire's point, 5 along its own y, lands on the wheel's once y is turned to z.
+    assert_eq!(drawn[0].poses[0].position, [1.0, 2.0, -2.0]);
+    assert_eq!(drawn[0].poses[0].rotation, ALONG_Z);
 }

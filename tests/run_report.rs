@@ -302,6 +302,21 @@ fn samples_points_placed_by_hand_when_new_or_changed_and_when_stale() {
 }
 
 #[test]
+fn leaves_a_part_whose_only_points_by_hand_are_fit_points_to_the_pairs() {
+    let dir = tempfile::tempdir().unwrap();
+    build(dir.path());
+    let mut report = report::build(dir.path(), None, run(), &archive(dir.path()), Before::default()).unwrap();
+    write_files(
+        dir.path(),
+        &[("changes.json", r#"{ "previous": null, "added": [], "changed": [] }"#)],
+    );
+    report.by_hand.given = names(&["3001", "3002"]);
+    report.by_hand.only_fits = names(&["3002"]);
+    let candidates = Candidates::gather(dir.path(), &report).unwrap();
+    assert_eq!(candidates.by_hand, ["3001"]);
+}
+
+#[test]
 fn samples_parts_with_tube_points_when_their_points_are_new_or_changed() {
     let dir = tempfile::tempdir().unwrap();
     build(dir.path());

@@ -1,6 +1,6 @@
 //! Whether tires sit on their wheels, and glass in its frames, where LDraw's assemblies have them, going by
-//! the parts' fit points (CHE-1), and the points nothing joins (CHE-2). Nothing here fails a build: a sources
-//! update can move an assembly.
+//! the parts' fit points (CHE-1), the points nothing joins (CHE-2), and the pairs the review page draws put
+//! together (PAG-1 to PAG-3). Nothing here fails a build: a sources update can move an assembly.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
@@ -10,14 +10,17 @@ use std::sync::Arc;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 
+use crate::checks::joints::{Drawn, Pose};
 use crate::connections::by_hand::{self, JointKind};
 use crate::connections::convert::{LIST_FILE, Written};
 use crate::connections::fits::{
     Fits, ON_AXLE, SEAT, TOGETHER, TURNED, apart, from_axle, group, kind, length, line_turned, turned,
 };
 use crate::connections::inherit::{Connection, through};
+use crate::connections::meta::{multiply, turn};
 use crate::ldraw::file::{Line, Point};
 use crate::ldraw::library::{Library, part_name};
+use crate::package::changes::CHANGES_FILE;
 use crate::tables::names::{self, End, NAMES_FILE};
 
 /// What the check found, inside the build's folder.
@@ -117,6 +120,20 @@ struct PartView {
 struct FilledView {
     #[serde(default)]
     filled: usize,
+}
+
+/// The change list as the page's pairs read it.
+#[derive(Deserialize)]
+struct ChangesView {
+    previous: Option<String>,
+    added: Vec<String>,
+    changed: Vec<ChangedView>,
+}
+
+#[derive(Deserialize)]
+struct ChangedView {
+    name: String,
+    outputs: Vec<String>,
 }
 
 /// A part's fit point, where a file that holds the part has it.
@@ -335,18 +352,125 @@ fn each(fits: &Fits) -> impl Iterator<Item = (&String, &Written, JointKind)> {
     })
 }
 
+/// Two parts whose fit points join, the wheel or frame first, with those points.
+struct Pair<'a> {
+    kind: JointKind,
+    points: [&'a Written; 2],
+}
+
 /// Every pair of parts the points of `fits` join, by the two parts' names, the wheel or frame first. Two
-/// parts that can join in several ways are one pair.
-fn pairs(fits: &Fits) -> BTreeSet<[&str; 2]> {
-    let mut pairs = BTreeSet::new();
+/// parts that can join in several ways are one pair, by the first point of each.
+fn pairs(fits: &Fits) -> BTreeMap<[&str; 2], Pair<'_>> {
+    let mut pairs = BTreeMap::new();
     for (first, socket, kind) in each(fits).filter(|(.., kind)| matches!(kind, JointKind::Wheel | JointKind::Frame)) {
-        for (second, ..) in
+        for (second, half, _) in
             each(fits).filter(|(_, half, other)| kind.partner() == Some(*other) && group(half) == group(socket))
         {
-            pairs.insert([first.as_str(), second.as_str()]);
+            pairs.entry([first.as_str(), second.as_str()]).or_insert(Pair {
+                kind,
+                points: [socket, half],
+            });
         }
     }
     pairs
+}
+
+/// The pairs the review page draws of the build in `build`: every glass in its frame, one tire for each
+/// group of wheels, and every tire, wheel and frame that no assembly has with a partner, each when a point of
+/// either part is new, changed or stale; and every pair that an assembly has elsewhere (PAG-1, PAG-3). A
+/// part with several partners is drawn with the first by name that an assembly has it with, or else the
+/// first by name (PAG-2).
+///
+/// # Errors
+///
+/// Fails when the connections list, the change list, the names' ends or what [`check`] wrote cannot be read.
+pub fn sample(build: &Path) -> Result<Vec<Drawn>> {
+    let list: ListView = read_json(&build.join(LIST_FILE))?;
+    let changes: ChangesView = read_json(&build.join(CHANGES_FILE))?;
+    let ends = names::read(&build.join(NAMES_FILE))?;
+    let report: Report = read(build)?;
+    let drawable = |part: &str| matches!(ends.get(part), Some(End::Exact));
+    let mut pairs = pairs(&list.fits);
+    pairs.retain(|parts, _| parts.iter().all(|part| drawable(part)));
+    let mut seen: BTreeMap<[&str; 2], (&str, bool)> = BTreeMap::new();
+    for together in &report.together {
+        let parts = together.parts.each_ref().map(String::as_str);
+        let known = seen.entry(parts).or_insert((&together.assembly, together.agrees));
+        if known.1 && !together.agrees {
+            *known = (&together.assembly, false);
+        }
+    }
+    let first = |chosen: &dyn Fn(&[&str; 2]) -> bool| {
+        let known = pairs.keys().find(|parts| chosen(parts) && seen.contains_key(*parts));
+        known.or_else(|| pairs.keys().find(|parts| chosen(parts))).copied()
+    };
+    let mut wanted: BTreeMap<[&str; 2], &str> = BTreeMap::new();
+    let mut want = |parts, why| {
+        if let Some(parts) = parts {
+            wanted.entry(parts).or_insert(why);
+        }
+    };
+    let mut groups = BTreeSet::new();
+    let mut tires: Vec<_> = pairs.iter().filter(|(_, pair)| pair.kind == JointKind::Wheel).collect();
+    tires.sort_by_key(|(parts, _)| (parts[1], parts[0]));
+    for (parts, pair) in tires {
+        if seen.contains_key(parts) && groups.insert(group(pair.points[0])) {
+            want(Some(*parts), "one tire for each group of wheels");
+        }
+    }
+    for (part, _, kind) in each(&list.fits) {
+        let half = usize::from(matches!(kind, JointKind::Tire | JointKind::Glass));
+        let of_part = |parts: &[&str; 2]| parts[half] == part;
+        if kind == JointKind::Glass {
+            want(first(&of_part), "every glass in its frame");
+        } else if !seen.keys().any(of_part) {
+            want(first(&of_part), "no assembly has it with a partner");
+        }
+    }
+    let stale = &list.by_hand.stale;
+    let fresh: BTreeSet<&str> = changes
+        .changed
+        .iter()
+        .filter(|part| part.outputs.iter().any(|output| output == "connections"))
+        .map(|part| &part.name)
+        .chain(&changes.added)
+        .chain(stale.keys())
+        .map(String::as_str)
+        .collect();
+    wanted.retain(|parts, _| changes.previous.is_none() || parts.iter().any(|part| fresh.contains(part)));
+    for found in &report.out_of_place {
+        if let Some((parts, _)) = pairs.get_key_value(&found.parts.each_ref().map(String::as_str)) {
+            wanted.insert(*parts, "an assembly has it elsewhere");
+        }
+    }
+    Ok(wanted
+        .into_iter()
+        .map(|(parts, why)| draw(parts, &pairs[&parts], seen.get(&parts).copied(), why))
+        .collect())
+}
+
+/// `pair` put together by its points, the second part see-through. `seen` names an assembly that has the
+/// two together, when one does, and says whether it agrees.
+fn draw(parts: [&str; 2], pair: &Pair, seen: Option<(&str, bool)>, why: &str) -> Drawn {
+    let [socket, half] = pair.points;
+    let back = [0, 3, 6, 1, 4, 7, 2, 5, 8].map(|at| half.orientation[at]);
+    let rotation = multiply(&socket.orientation, &back);
+    let status = match seen {
+        Some((assembly, true)) => format!("LDraw's {assembly} has the two together, and agrees"),
+        Some((assembly, false)) => format!("LDraw's {assembly} has the two together, but elsewhere"),
+        None => "No LDraw assembly has the two together".to_owned(),
+    };
+    Drawn {
+        parts: parts.map(str::to_owned),
+        about: format!("Group {}. {status}.", group(socket)),
+        why: why.to_owned(),
+        poses: vec![Pose {
+            label: "together".to_owned(),
+            position: apart(&socket.position, &turn(&rotation, &half.position)),
+            rotation,
+        }],
+        see_through: true,
+    }
 }
 
 /// Writes what the check found into the build's folder.
