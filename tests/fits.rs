@@ -276,6 +276,45 @@ fn draws_a_tire_for_each_group_all_glass_and_what_no_assembly_has() {
 }
 
 #[test]
+fn draws_one_pair_across_groups_made_one() {
+    let dir = tempfile::tempdir().unwrap();
+    // No assembly joins the first two tires' wheels to the other's: the group was made of two by hand.
+    let points = json!({
+        "tire-1": tire("a"), "tire-2": tire("a"), "tire-3": tire("a"), "tire-4": tire("b"),
+        "wheel-1": wheel("a"), "wheel-2": wheel("a"), "wheel-3": wheel("a"), "wheel-4": wheel("b"),
+    });
+    let on = |wheel: &str, tire: &str| at(wheel, 0.0, 0.0) + &at(tire, 0.0, 0.0);
+    check(
+        dir.path(),
+        &points,
+        &[
+            ("one", on("wheel-3", "tire-1")),
+            ("other", on("wheel-1", "tire-3")),
+            // Found last, it joins the wheels of the first two tires.
+            (
+                "shared",
+                on("wheel-2", "tire-1") + &at("wheel-3", 0.0, 90.0) + &at("tire-2", 0.0, 90.0),
+            ),
+            ("whole", on("wheel-4", "tire-4")),
+        ],
+    );
+    let across: Vec<String> = sample(dir.path(), None)
+        .into_iter()
+        .filter(|(_, why)| why == "one tire across groups made one")
+        .map(|(about, _)| about)
+        .collect();
+    assert_eq!(
+        across,
+        ["wheel-2 tire-3: Group a. No LDraw assembly has the two together."]
+    );
+    assert_eq!(
+        sample(dir.path(), Some(&[])),
+        [],
+        "a later release draws only what changed"
+    );
+}
+
+#[test]
 fn draws_a_pair_put_together_by_its_points() {
     let dir = tempfile::tempdir().unwrap();
     let mut points = json!({ "tire": tire("a"), "wheel": wheel("a") });
