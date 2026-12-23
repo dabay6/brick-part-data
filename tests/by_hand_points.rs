@@ -1,12 +1,13 @@
 //! PNT-2, PNT-2a and PNT-3: the committed points placed by hand cover the parts the spec lists, each
 //! with a note, with values that pair with its mates and pass a mirrored reference, and with the files
 //! it was made from. TIR-1, GLS-1, HAN-2 and CHE-5: so do the first tires, wheels, glass and frames, each
-//! with the points of its partner.
+//! with the points of its partner. TIR-2 to TIR-6: every tire the spec counts is placed or left out by name, in
+//! a group that has a wheel.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use brick_part_data::connections::by_hand::{Entry, JointKind, read_points, read_sources};
+use brick_part_data::connections::by_hand::{Beside, Entry, JointKind, read_points, read_sources};
 use brick_part_data::connections::convert::Written;
 
 const FINGERS: [&str; 7] = ["44568", "50337", "51482", "53923", "65132", "65133", "95120"];
@@ -37,8 +38,12 @@ fn every_part_the_spec_lists_has_its_points() {
     let points = read_points(&folder()).unwrap();
     assert_eq!(with(&points.parts, JointKind::Finger), FINGERS.into());
     assert_eq!(with(&points.parts, JointKind::Ball), BALLS.into());
-    assert_eq!(points.without.len(), 1);
-    assert_eq!(points.without[0].part, "19086");
+    let without: Vec<(&str, JointKind)> = points
+        .without
+        .iter()
+        .map(|entry| (entry.part.as_str(), entry.kind))
+        .collect();
+    assert_eq!(without, [("19086", JointKind::Finger), ("46335", JointKind::Tire)]);
 }
 
 #[test]
@@ -105,6 +110,78 @@ fn the_tires_and_glass_the_set_models_use_have_the_points_of_their_partners() {
             if kind.is_rim() { along_z } else { as_drawn },
             "{part}"
         );
+    }
+}
+
+/// The parts with a point of each of the two kinds `kinds`, by the group of the point.
+fn groups(parts: &[Entry], kinds: [JointKind; 2]) -> BTreeMap<&str, [BTreeSet<&str>; 2]> {
+    let mut groups: BTreeMap<&str, [BTreeSet<&str>; 2]> = BTreeMap::new();
+    for entry in parts {
+        for point in &entry.points {
+            let kind = JointKind::of(&point.kind, &point.values);
+            if let Some(half) = kinds.iter().position(|of| Some(*of) == kind) {
+                groups.entry(&point.values["group"]).or_default()[half].insert(&entry.part);
+            }
+        }
+    }
+    groups
+}
+
+#[test]
+fn every_tire_has_a_wheel_of_its_group() {
+    let points = read_points(&folder()).unwrap();
+    // The 89 with no connection file in release 2.0.3, without 46335, and 4267, which had one but no fit point.
+    assert_eq!(with(&points.parts, JointKind::Tire).len(), 89);
+    for (group, [tires, wheels]) in groups(&points.parts, [JointKind::Tire, JointKind::Wheel]) {
+        let sizes = group.strip_prefix("rim").and_then(|sizes| sizes.split_once('_'));
+        let whole = sizes.is_some_and(|(radius, width)| radius.parse::<u32>().is_ok() && width.parse::<u32>().is_ok());
+        assert!(whole, "{group}");
+        // The Shadow Library gives the partners in its own groups.
+        let library = points.library_groups.contains(group);
+        assert!(library || !(tires.is_empty() || wheels.is_empty()), "{group}");
+    }
+}
+
+#[test]
+fn a_wheel_has_its_point_where_its_tire_goes() {
+    let parts = read_points(&folder()).unwrap().parts;
+    for (part, z, group) in [
+        // Between the places two assemblies have its tires in, 2 LDU apart.
+        ("20", 1.0, "rim8_6"),
+        ("30027a", 0.0, "rim8_6"),
+        ("32004a", -1.5, "rim47_31"),
+        ("4489a", -6.5, "rim42_7"),
+        ("49294", 0.0, "rim65_76"),
+        ("5428", 30.0, "rim89_92"),
+        ("6014a", -6.0, "rim12_6"),
+        ("6527", 3.0, "rim24_18"),
+        ("7039", -2.0, "rim19_13"),
+        ("867", -16.0, "rim20_12"),
+    ] {
+        let point = fit(&parts, part);
+        assert_eq!(
+            JointKind::of(&point.kind, &point.values),
+            Some(JointKind::Wheel),
+            "{part}"
+        );
+        assert_eq!(point.position, [0.0, 0.0, z], "{part}");
+        assert_eq!(point.values["group"], group, "{part}");
+    }
+    // An axle along x, and a brick with two wheels on one.
+    let along_x = [0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0];
+    let wheel = fit(&parts, "3739");
+    assert_eq!((wheel.position, wheel.orientation), ([-30.0, 0.0, 0.0], along_x));
+    let brick = parts.iter().find(|entry| entry.part == "3137c02").unwrap();
+    let places: Vec<_> = brick
+        .points
+        .iter()
+        .map(|point| (point.position, point.orientation))
+        .collect();
+    assert_eq!(places, [([-31.0, 22.0, 0.0], along_x), ([31.0, 22.0, 0.0], along_x)]);
+    // The Shadow Library's own points of these two are elsewhere, and theirs stand beside them on purpose.
+    for part in ["30027a", "6014a"] {
+        let entry = parts.iter().find(|entry| entry.part == part).unwrap();
+        assert_eq!(entry.beside, Some(Beside(Some("rim8_6".to_owned()))), "{part}");
     }
 }
 

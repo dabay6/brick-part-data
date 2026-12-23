@@ -9,10 +9,108 @@
       ]
     },
     {
+      "part": "11208",
+      "note": "A wheel, with the middle of its rim where LDraw's 11208c01 has the middle of its tire 11209. The group is named for the rim: 18 LDU in radius where the tire touches it lowest, in a groove 5 wide.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 18 5", "gender": "M", "group": "rim18_5", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "11209",
+      "note": "A tire, at the middle of its inside. LDraw's 11208c01 has it on the wheel 11208.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 18 2.5", "gender": "F", "group": "rim18_5", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "11957",
+      "note": "A tire, at the middle of its inside. LDraw's 88517c01 has it on the wheel 88517.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 86 17.5", "gender": "F", "group": "rim86_35", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "13971",
+      "note": "A wheel, with the middle of its rim where LDraw's 13971c01 has the middle of its tire 61254. The group is named for the rim: 19 LDU in radius where the tire touches it lowest, in a groove 8 wide.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 21 3", "gender": "M", "group": "rim19_8", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
       "part": "15038",
       "note": "A wheel, with the middle of its rim where LDraw's 15038c01 has the middle of its tire 23798. The group is named for the rim: 65 LDU in radius under the tire, with 76 between its outer ridges.",
       "points": [
         {"type": "gen", "position": [0.0, 0.0, -3.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 70 42", "gender": "M", "group": "rim65_76", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "15413",
+      "note": "A tire, at the middle of its inside. LDraw's 42716c01 has it on the wheel 42716. The rim of that wheel is that of 56145, so its group and that of the tire 44309 are one.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 34 21", "gender": "F", "group": "rim34_42", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "18450",
+      "note": "A tire, at the middle of its inside. LDraw's 56908c02 has it on the wheel 56908.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 50 29", "gender": "F", "group": "rim50_58", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "18976",
+      "note": "A wheel, with the middle of its rim where LDraw's 18976c01 has the middle of its tire 18977. The group is named for the rim: 19 LDU in radius where the tire touches it lowest, in a groove 7 wide.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, -6.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 22 6", "gender": "M", "group": "rim19_7", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "18977",
+      "note": "A tire, at the middle of its inside. LDraw's 18976c01 has it on the wheel 18976.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 19 3.5", "gender": "F", "group": "rim19_7", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "20",
+      "note": "A wheel center. LDraw's 122c05 has its tire 4084 2 LDU along the axle, and its 3137c03 the tire 3139b at the origin, so the point is halfway, within 1 LDU of both.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 1.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 10 2", "gender": "M", "group": "rim8_6", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "22253",
+      "note": "A wheel, with the middle of its rim where LDraw's 22253c01 has the middle of its tire 32180. The group is named for the rim: 32 LDU in radius under the tire, with 56 between its outer ridges.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 45 31", "gender": "M", "group": "rim32_56", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "22969",
+      "note": "A wheel, with the middle of its rim where LDraw's 22969c01 has the middle of its tire 32298. The group is named for the rim: 64 LDU in radius under the tire, with 106 between its outer ridges.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 76 32", "gender": "M", "group": "rim64_106", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "22969a",
+      "note": "A wheel, with the middle of its rim where LDraw's 22969ac01 has the middle of its tire 32298.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 76 31.5", "gender": "M", "group": "rim64_106", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "2346",
+      "note": "A tire, at the middle of its inside. LDraw's 30155c01 has it on the wheel 30155.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 19 6.5", "gender": "F", "group": "rim19_13", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "23798",
+      "note": "A tire, at the middle of its inside. LDraw's 44772c02 has it on the wheel 44772.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 65 38", "gender": "F", "group": "rim65_76", "match": "group", "mirror": "cor"}}
       ]
     },
     {
@@ -30,10 +128,179 @@
       ]
     },
     {
+      "part": "242c01",
+      "note": "A wheel. No LDraw assembly has it with a tire. Its rim is that of 7039, and has the tires of that one. The group is named for the rim: 19 LDU in radius where the tire touches it lowest, in a groove 13 wide.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, -2.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 22 10", "gender": "M", "group": "rim19_13", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "243c01",
+      "note": "A train wheel. No LDraw assembly has it with a tire. Drawn with the tire 458, the tire fills its rim from the end to the flange, as it does on the wheel 867. The group is named for the rim: 20 LDU in radius under the tire and 12 wide up to its flange.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, -3.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 28 10", "gender": "M", "group": "rim20_12", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "244",
+      "note": "A wheel, with the middle of its rim where LDraw's 244c02 has the middle of its tire 458c01. The group is named for the rim: a cone, 18 LDU in radius at its thin end under the tire and 16 long up to its flange.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, -1.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 28 10", "gender": "M", "group": "rim18_16", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "245c01",
+      "note": "A wheel, with the middle of its rim where LDraw's 245c02 has the middle of its tire 458c01.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, -2.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 28 12", "gender": "M", "group": "rim18_16", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
       "part": "2578a",
       "note": "Midway between the two plates that grip the ball, on the line of their holes.",
       "points": [
         {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 8", "gender": "F", "match": "size", "mirror": "cor", "placement": "free"}}
+      ]
+    },
+    {
+      "part": "2695",
+      "note": "A wheel, with the middle of its rim where LDraw's 2695c01 has the middle of its tire 2696. The group is named for the rim: 30 LDU in radius where the tire touches it lowest, in a groove 10 wide.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 38 16", "gender": "M", "group": "rim30_10", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "2696",
+      "note": "A tire, at the middle of its inside. LDraw's 2695c01 has it on the wheel 2695.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 30 5", "gender": "F", "group": "rim30_10", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "2807",
+      "note": "A tire, at the middle of its inside. LDraw's 4719c01 has it on the wheel 4720.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 17 1.5", "gender": "F", "group": "rim17_3", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "2857",
+      "note": "A tire, at the middle of its inside. LDraw's 4266c02 has it on the wheel 4266.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 38 25", "gender": "F", "group": "rim38_50", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "2902",
+      "note": "A tire, at the middle of its inside. LDraw's 2903c01 has it on the wheel 2903.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 73 14", "gender": "F", "group": "rim73_28", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "2903",
+      "note": "A wheel, with the middle of its rim where LDraw's 2903c01 has the middle of its tire 2902. The group is named for the rim: 73 LDU in radius under the tire, with 28 between its outer ridges.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 79.5 17", "gender": "M", "group": "rim73_28", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "2994",
+      "note": "A wheel. No LDraw assembly has it with a tire. Its point is where the middle of the tire 6578 comes when the two are drawn together. The group is named for the rim: 23 LDU in radius under the tire, with 25 between its outer ridges.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 30 15", "gender": "M", "group": "rim23_25", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "2995",
+      "note": "A tire, halfway between its two beads, which are of two sizes and sit on ridges of two sizes. LDraw's 2996c01 has it on the wheel 2996.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 34 33", "gender": "F", "group": "rim34_66", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "2996",
+      "note": "A wheel, with the middle of its rim where LDraw's 2996c01 has the middle of its tire 2995. The group is named for the rim: 34 LDU in radius under the tire, with 66 between its outer ridges.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 54 37", "gender": "M", "group": "rim34_66", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "2997",
+      "note": "A tire, at the middle of its inside. No LDraw assembly has it on a wheel. Drawn with the wheel 2998 at the same origin, its two beads sit on that rim, between its ridges.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 66 36", "gender": "F", "group": "rim66_72", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "2998",
+      "note": "A wheel. No LDraw assembly has it with a tire. Its point is where the middle of the tire 2997 comes when the two are drawn together. The group is named for the rim: 66 LDU in radius under the tire, with 72 between its outer ridges.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 80 14.5", "gender": "M", "group": "rim66_72", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "30027a",
+      "note": "A wheel, with the middle of its rim where LDraw's 30027ac01 has the middle of its tire 30028b. The Shadow Library's own point is 2 LDU along the axle from there, so this one stands beside it.",
+      "beside": "rim8_6",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 10 10", "gender": "M", "group": "rim8_6", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "30027b",
+      "note": "A wheel, with the middle of its rim where LDraw's 30027bc01 has the middle of its tire 30028b.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 10 10", "gender": "M", "group": "rim8_6", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "30027c",
+      "note": "A wheel. No LDraw assembly has it with a tire. Its rim is that of 30027b, and has the tires of that one.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 10 10", "gender": "M", "group": "rim8_6", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "30027d",
+      "note": "A wheel. No LDraw assembly has it with a tire. Its rim is that of 30027b, and has the tires of that one.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 10 10", "gender": "M", "group": "rim8_6", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "30028b",
+      "note": "A tire, at the middle of its inside. LDraw's 30027ac01 has it on the wheel 30027a. The rims of its wheels are that of 4624, so its group and rim8_6 are one.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 8 3", "gender": "F", "group": "rim8_6", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "30155",
+      "note": "A wheel, with the middle of its rim where LDraw's 30155c01 has the middle of its tire 2346.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 22 8", "gender": "M", "group": "rim19_13", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "30190",
+      "note": "A wheel, with the middle of its rim where LDraw's 30187c01 has the middle of its tire 6015. The group is named for the rim: 12 LDU in radius where the tire touches it lowest, in a groove 6 wide.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 13 6", "gender": "M", "group": "rim12_6", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "30285",
+      "note": "A wheel. No LDraw assembly has it with a tire. Its rim is that of 51377, and has the tires of that one. The group is named for the rim: 18 LDU in radius where the tire touches it lowest, in a groove 8 wide.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 21 7", "gender": "M", "group": "rim18_8", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "30391",
+      "note": "A tire, at the middle of its inside. LDraw's 51377c02 has it on the wheel 51377.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 18 4", "gender": "F", "group": "rim18_8", "match": "group", "mirror": "cor"}}
       ]
     },
     {
@@ -44,10 +311,186 @@
       ]
     },
     {
+      "part": "30648",
+      "note": "A tire, at the middle of its inside. LDraw's 51377c01 has it on the wheel 51377.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 18 4", "gender": "F", "group": "rim18_8", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "30699",
+      "note": "A tire, at the middle of its inside. No LDraw assembly has it on a wheel. Its inside is that of the tire 56898, so it goes on the wheels of that tire.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 34 14", "gender": "F", "group": "rim34_28", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "30838",
+      "note": "A wheel. No LDraw assembly has it with a tire. Its rim is that of 50944, and has the tires of that one. The group is named for the rim: 12 LDU in radius where the tire touches it lowest, in a groove 5 wide.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 14 8", "gender": "M", "group": "rim12_5", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "3137c02",
+      "note": "A brick with two wheels, with the middle of each rim where LDraw's 3137c04 has the middle of its tire 451b. The group is named for the rim: 6 LDU in radius where the tire touches it lowest, in a groove 6 wide.",
+      "points": [
+        {"type": "gen", "position": [-31.0, 22.0, 0.0], "orientation": [0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "cyl 10 8", "gender": "M", "group": "rim6_6", "match": "group", "mirror": "cor"}},
+        {"type": "gen", "position": [31.0, 22.0, 0.0], "orientation": [0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "cyl 10 8", "gender": "M", "group": "rim6_6", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "3139b",
+      "note": "A tire, at the middle of its inside. LDraw's 2415c01 has it on the wheel 3464b.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 8 3", "gender": "F", "group": "rim8_6", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "32004a",
+      "note": "A wheel. No LDraw assembly has it with a tire. Its rim is that of 32004b, so the point is where LDraw's 32004bc01 has the tire 32003 on that wheel.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, -1.5], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 54 8", "gender": "M", "group": "rim47_31", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "32057",
+      "note": "A wheel, with the middle of its rim where LDraw's 32057c01 has the middle of its tire 32076. The group is named for the rim: 71 LDU in radius under the tire, with 28 between its outer ridges.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 74 17.5", "gender": "M", "group": "rim71_28", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "32076",
+      "note": "A tire, at the middle of its inside. LDraw's 32057c01 has it on the wheel 32057.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 71 14", "gender": "F", "group": "rim71_28", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "32077",
+      "note": "A wheel. No LDraw assembly has it with a tire. Its point is where the middle of the tire 32078 comes when the two are drawn together. The group is named for the rim: 71 LDU in radius under the tire, with 64 between its outer ridges.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 75 35.5", "gender": "M", "group": "rim71_64", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "32078",
+      "note": "A tire, at the middle of its inside. No LDraw assembly has it on a wheel. Drawn with the wheel 32077 at the same origin, its inside sits on that rim, between its ridges.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 71 32", "gender": "F", "group": "rim71_64", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "32123a",
+      "note": "A bush, with the middle of its rim where LDraw's 32123ac01 has the middle of its tire 59895.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 9 2", "gender": "M", "group": "rim8_6", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "32123b",
+      "note": "A bush. No LDraw assembly has it with a tire. Its rim is that of 32123a, and has the tires of that one.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 9 2", "gender": "M", "group": "rim8_6", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "32180",
+      "note": "A tire, halfway between its two beads, which are of two sizes and sit on ridges of two sizes. LDraw's 22253c01 has it on the wheel 22253.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 32 28", "gender": "F", "group": "rim32_56", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "32196",
+      "note": "A tire, at the middle of its inside. No LDraw assembly has it on a wheel. Drawn with the wheel 32197 at the same origin, its beads sit inside the ridges of that rim.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 76 37", "gender": "F", "group": "rim76_74", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "32197",
+      "note": "A wheel. No LDraw assembly has it with a tire. Its point is where the middle of the tire 32196 comes when the two are drawn together. The group is named for the rim: 76 LDU in radius under the tire, with 74 between its outer ridges.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 86 37", "gender": "M", "group": "rim76_74", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "32247",
+      "note": "A wheel, with the middle of its rim where LDraw's 32248 has the middle of its tire 539. The group is named for the rim: 53 LDU in radius under the tire and 42 wide, with no ridge.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 54 21", "gender": "M", "group": "rim53_42", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "32296",
+      "note": "A tire, at the middle of its inside. No LDraw assembly has it on a wheel. Its inside is that of the tire 32298, so it goes on the wheels of that tire.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 64 53", "gender": "F", "group": "rim64_106", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "32298",
+      "note": "A tire, at the middle of its inside. LDraw's 22969ac01 has it on the wheel 22969a.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 64 53", "gender": "F", "group": "rim64_106", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
       "part": "32476",
       "note": "At the center of the sphere its shape draws.",
       "points": [
         {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 12.7", "gender": "M", "group": "techBallJnt", "match": "size", "mirror": "cor", "placement": "free"}}
+      ]
+    },
+    {
+      "part": "34337",
+      "note": "A wheel. No LDraw assembly has it with a tire. Its rim is that of 4624, and has the tires of that one.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 10 8", "gender": "M", "group": "rim8_6", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "3464b",
+      "note": "A wheel, with the middle of its rim where LDraw's 15396c01 has the middle of its tire 59895.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 10 1", "gender": "M", "group": "rim8_6", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "3482",
+      "note": "A wheel, with the middle of its rim where LDraw's 3482c01 has the middle of its tire 3483.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 22 9", "gender": "M", "group": "rim19_13", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "3483",
+      "note": "A tire, at the middle of its inside. LDraw's 3482c01 has it on the wheel 3482.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 19 6.5", "gender": "F", "group": "rim19_13", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "35578",
+      "note": "A tire, at the middle of its inside. LDraw's 55981c02 has it on the wheel 55981.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 18 4", "gender": "F", "group": "rim18_8", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "36",
+      "note": "A tire, at the middle of its inside. LDraw's 35c01 has it on the wheel u9049.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 42 6.5", "gender": "F", "group": "rim42_13", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "3634",
+      "note": "A tire, at the middle of its inside. LDraw's 3482c02 has it on the wheel 3482.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 19 6.5", "gender": "F", "group": "rim19_13", "match": "group", "mirror": "cor"}}
       ]
     },
     {
@@ -58,6 +501,20 @@
       ]
     },
     {
+      "part": "3739",
+      "note": "A wheel, with the middle of its rim where LDraw's 3739c01 has the middle of its tire 3740. The group is named for the rim: 54 LDU in radius under the tire and 60 wide, with no ridge.",
+      "points": [
+        {"type": "gen", "position": [-30.0, 0.0, 0.0], "orientation": [0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "cyl 54 30", "gender": "M", "group": "rim54_60", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "3740",
+      "note": "A tire, at the middle of its inside. LDraw's 3739c01 has it on the wheel 3739.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 54 30", "gender": "F", "group": "rim54_60", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
       "part": "3779",
       "note": "Where a ball of radius 8 touches the back rib, the floor and both walls.",
       "points": [
@@ -65,10 +522,115 @@
       ]
     },
     {
+      "part": "4084",
+      "note": "A tire, at the middle of its inside. LDraw's 122c05 has it on the wheel 20.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 8 3", "gender": "F", "group": "rim8_6", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
       "part": "41668",
       "note": "Where a ball fits its socket best, at the origin as the Shadow Library places that of 32475.",
       "points": [
         {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 12.7", "gender": "F", "group": "techBallJnt", "match": "size", "mirror": "cor", "placement": "free"}}
+      ]
+    },
+    {
+      "part": "41893",
+      "note": "A tire, at the middle of its inside. No LDraw assembly has it on a wheel. Its inside is that of the tire 41897, so it goes on the wheels of that tire.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 50 29", "gender": "F", "group": "rim50_58", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "41896",
+      "note": "A wheel, with the middle of its rim where LDraw's 41896c01 has the middle of its tire 41897. The group is named for the rim: 50 LDU in radius under the tire, with 58 between its outer ridges.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 54 16", "gender": "M", "group": "rim50_58", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "41897",
+      "note": "A tire, at the middle of its inside. LDraw's 41896c01 has it on the wheel 41896.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 50 29", "gender": "F", "group": "rim50_58", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "4259",
+      "note": "A wheel. No LDraw assembly has it with a tire. Its rim is that of 3482, and has the tires of that one.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 22 11.5", "gender": "M", "group": "rim19_13", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "42610",
+      "note": "A wheel, with the middle of its rim where LDraw's 42610c01 has the middle of its tire 51011.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 14 3", "gender": "M", "group": "rim12_5", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "4265a",
+      "note": "A bush, with the middle of its rim where LDraw's 4265ac01 has the middle of its tire 4084.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 9 2", "gender": "M", "group": "rim8_6", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "4266",
+      "note": "A wheel, with the middle of its rim where LDraw's 4266c01 has the middle of its tire 4267. The group is named for the rim: 38 LDU in radius under the tire and 50 wide, with no ridge.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 38 25", "gender": "M", "group": "rim38_50", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "4267",
+      "note": "A tire, at the middle of its inside. LDraw's 4266c01 has it on the wheel 4266.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 38 25", "gender": "F", "group": "rim38_50", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "42716",
+      "note": "A wheel, with the middle of its rim where LDraw's 42716c01 has the middle of its tire 15413. The group is named for the rim: 34 LDU in radius under the tire, with 42 between its outer ridges.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 38 25", "gender": "M", "group": "rim34_42", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "4410",
+      "note": "A tire, at the middle of its inside. No LDraw assembly has it on a wheel. Its inside is that of the tire 23798, so it goes on the wheels of that tire.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 65 38", "gender": "F", "group": "rim65_76", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "44292",
+      "note": "A wheel. No LDraw assembly has it with a tire. Its rim is that of 42716, and has the tires of that one.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 38 25", "gender": "M", "group": "rim34_42", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "44308",
+      "note": "A tire, at the middle of its inside. No LDraw assembly has it on a wheel. Its inside is that of the tire 44309, so it goes on the wheels of that tire.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 34 21", "gender": "F", "group": "rim34_42", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "44309",
+      "note": "A tire, at the middle of its inside. LDraw's 56145c02 has it on the wheel 56145.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 34 21", "gender": "F", "group": "rim34_42", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "4455",
+      "note": "A tire, at the middle of its inside. No LDraw assembly has it on a wheel. Its inside is that of the tire 23798, so it goes on the wheels of that tire.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 65 38", "gender": "F", "group": "rim65_76", "match": "group", "mirror": "cor"}}
       ]
     },
     {
@@ -87,6 +649,76 @@
       ]
     },
     {
+      "part": "44772",
+      "note": "A wheel, with the middle of its rim where LDraw's 44772c01 has the middle of its tire 54120.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, -3.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 70 16", "gender": "M", "group": "rim65_76", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "44799",
+      "note": "A tire, at the middle of its inside. LDraw's 3482c03 has it on the wheel 3482.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 19 6.5", "gender": "F", "group": "rim19_13", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "4489a",
+      "note": "A wheel. No LDraw assembly has it with a tire. Its point is where the middle of the tire 6578c01 comes when the two are drawn together. The group is named for the rim: its rim is 42 LDU in radius and 7 wide, and the tire closes round it.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, -6.5], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 42 4.5", "gender": "M", "group": "rim42_7", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "4489b",
+      "note": "A wheel. No LDraw assembly has it with a tire. Its point is where the middle of the tire 6578c01 comes when the two are drawn together.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, -6.5], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 42 4.5", "gender": "M", "group": "rim42_7", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "451b",
+      "note": "A tire, at the middle of its inside. LDraw's 3137c04 has one on each of its two wheels.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 6 3", "gender": "F", "group": "rim6_6", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "458",
+      "note": "A tire, at the middle of its inside. LDraw's 501ac01 has it on the wheel 867.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 20 6", "gender": "F", "group": "rim20_12", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "458c01",
+      "note": "A tire, at the middle of its inside. LDraw's 245c02 has it on the wheel 245c01.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 18 8", "gender": "F", "group": "rim18_16", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "45982",
+      "note": "A tire, at the middle of its inside. LDraw's 56908c01 has it on the wheel 56908.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 50 29", "gender": "F", "group": "rim50_58", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "46334",
+      "note": "A wheel, with the middle of its rim where LDraw's 46334c01 has the middle of its tire 88516. The group is named for the rim: 86 LDU in radius under the tire, with 35 between its outer ridges.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 94 20", "gender": "M", "group": "rim86_35", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "4720",
+      "note": "A wheel, with the middle of its rim where LDraw's 4719c01 has the middle of its tire 2807. The group is named for the rim: 17 LDU in radius where the tire touches it lowest, in a groove 3 wide.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 18 2", "gender": "M", "group": "rim17_3", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
       "part": "47297",
       "note": "Each at the center of the sphere its shape draws.",
       "points": [
@@ -102,6 +734,20 @@
       ]
     },
     {
+      "part": "49294",
+      "note": "A wheel, with the middle of its rim where LDraw's 49294c01 has the middle of its tire 56907.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 70 43", "gender": "M", "group": "rim65_76", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "497c01",
+      "note": "A wheel. No LDraw assembly has it with a tire. Its rim is that of 7039, and has the tires of that one.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, -2.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 22 12", "gender": "M", "group": "rim19_13", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
       "part": "50337",
       "note": "On the fingers of clh10.dat, as the Shadow Library places those of 54672; their widths measured.",
       "points": [
@@ -110,10 +756,52 @@
       ]
     },
     {
+      "part": "50861",
+      "note": "A tire, at the middle of its inside. LDraw's 18895c01 has it on the wheel 50862.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 17 2.5", "gender": "F", "group": "rim17_5", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "50862",
+      "note": "A wheel, with the middle of its rim where LDraw's 18895c01 has the middle of its tire 50861. The group is named for the rim: 17 LDU in radius where the tire touches it lowest, in a groove 5 wide.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 18 7.5", "gender": "M", "group": "rim17_5", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
       "part": "50922",
       "note": "At the center of the sphere its shape draws.",
       "points": [
         {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 12.7", "gender": "M", "group": "techBallJnt", "match": "size", "mirror": "cor", "placement": "free"}}
+      ]
+    },
+    {
+      "part": "50944",
+      "note": "A wheel, with the middle of its rim where LDraw's 50944c01 has the middle of its tire 51011.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 14 8", "gender": "M", "group": "rim12_5", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "50951",
+      "note": "A tire, at the middle of its inside. LDraw's 116980 has it on the wheel 6683.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 12 2.5", "gender": "F", "group": "rim12_5", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "51011",
+      "note": "A tire, at the middle of its inside. LDraw's 42610c01 has it on the wheel 42610.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 12 2.5", "gender": "F", "group": "rim12_5", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "51377",
+      "note": "A wheel, with the middle of its rim where LDraw's 51377c01 has the middle of its tire 30648.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 21 7", "gender": "M", "group": "rim18_8", "match": "group", "mirror": "cor"}}
       ]
     },
     {
@@ -125,10 +813,200 @@
       ]
     },
     {
+      "part": "52985",
+      "note": "A tire, at the middle of its inside. No LDraw assembly has it on a wheel. Its inside is that of the tire 41897, so it goes on the wheels of that tire.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 50 29", "gender": "F", "group": "rim50_58", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "539",
+      "note": "A tire, at the middle of its inside. LDraw's 32248 has it on the wheel 32247.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 53 21", "gender": "F", "group": "rim53_42", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
       "part": "53923",
       "note": "On the finger of clh15.dat, whose sides are 4 LDU from its middle.",
       "points": [
         {"type": "fgr", "position": [0.0, 0.0, -10.0], "orientation": [0.0, -1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0], "values": {"genderofs": "M", "group": "lckHng", "mirror": "cor", "seq": "8"}}
+      ]
+    },
+    {
+      "part": "54087",
+      "note": "A wheel. No LDraw assembly has it with a tire. Its rim is that of 42716, and has the tires of that one.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 38 25", "gender": "M", "group": "rim34_42", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "54120",
+      "note": "A tire, at the middle of its inside. LDraw's 44772c01 has it on the wheel 44772.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 65 38", "gender": "F", "group": "rim65_76", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "5428",
+      "note": "A wheel. No LDraw assembly has it with a tire. Its point is where the middle of the tire 80279 comes when the two are drawn together. The group is named for the rim: 89 LDU in radius under the tire, with 92 between its outer ridges.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 30.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 94 50.5", "gender": "M", "group": "rim89_92", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "55976",
+      "note": "A tire, at the middle of its inside. LDraw's 56145c03 has it on the wheel 56145.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 34 21", "gender": "F", "group": "rim34_42", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "55978",
+      "note": "A tire, at the middle of its inside. No LDraw assembly has it on a wheel. Its inside is that of the tire 44309, so it goes on the wheels of that tire.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 34 21", "gender": "F", "group": "rim34_42", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "55981",
+      "note": "A wheel, with the middle of its rim where LDraw's 55981c01 has the middle of its tire 92402.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 21 7", "gender": "M", "group": "rim18_8", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "55982",
+      "note": "A wheel. No LDraw assembly has it with a tire. Its rim is that of 55981, and has the tires of that one.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 21 7", "gender": "M", "group": "rim18_8", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "56145",
+      "note": "A wheel, with the middle of its rim where LDraw's 56145c01 has the middle of its tire 61481.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 38 25", "gender": "M", "group": "rim34_42", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "5650",
+      "note": "A wheel. No LDraw assembly has it with a tire. Its rim is that of 56145, and has the tires of that one.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 38 25", "gender": "M", "group": "rim34_42", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "56890",
+      "note": "A tire, at the middle of its inside. LDraw's 6014bc03 has it on the wheel 6014b.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 12 3", "gender": "F", "group": "rim12_6", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "56891",
+      "note": "A tire, at the middle of its inside. LDraw's 55981c04 has it on the wheel 55981.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 18 4", "gender": "F", "group": "rim18_8", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "56897",
+      "note": "A tire, at the middle of its inside. No LDraw assembly has it on a wheel. Its inside is that of the tire 30391, so it goes on the wheels of that tire.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 18 4", "gender": "F", "group": "rim18_8", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "56898",
+      "note": "A tire, at the middle of its inside. LDraw's 56904c01 has it on the wheel 56904.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 34 14", "gender": "F", "group": "rim34_28", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "569",
+      "note": "A gear. No LDraw assembly has it with a tire. Its point is where the middle of the tire 574 comes when the two are drawn together. The group is named for the rim: its teeth reach 38 LDU, and are 12 wide.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 38 6", "gender": "M", "group": "rim38_12", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "56902",
+      "note": "A wheel, with the middle of its rim where LDraw's 56902c01 has the middle of its tire 61254.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 21 3", "gender": "M", "group": "rim19_8", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "56903",
+      "note": "A wheel, with the middle of its rim where LDraw's 56903c01 has the middle of its tire 61254.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 21 3", "gender": "M", "group": "rim19_8", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "56904",
+      "note": "A wheel, with the middle of its rim where LDraw's 56904c01 has the middle of its tire 56898. The group is named for the rim: 34 LDU in radius under the tire, with 28 between its outer ridges.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 38 18", "gender": "M", "group": "rim34_28", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "56907",
+      "note": "A tire, at the middle of its inside. LDraw's 49294c01 has it on the wheel 49294. The rim of that wheel is that of 15038, so its group and that of the tire 23798 are one.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 65 38", "gender": "F", "group": "rim65_76", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "56908",
+      "note": "A wheel, with the middle of its rim where LDraw's 56908c01 has the middle of its tire 45982.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 54 33", "gender": "M", "group": "rim50_58", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "574",
+      "note": "A tire, at the middle of its inside. No LDraw assembly has it on a wheel. Drawn with the gear 569 at the same origin, its nine inner blocks sit between the nine teeth of that gear.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 38 6", "gender": "F", "group": "rim38_12", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "58090",
+      "note": "A tire, at the middle of its inside. LDraw's 55981c03 has it on the wheel 55981.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 18 4", "gender": "F", "group": "rim18_8", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "59895",
+      "note": "A tire, at the middle of its inside. LDraw's 15396c01 has it on the wheel 3464b.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 8 3", "gender": "F", "group": "rim8_6", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "6014a",
+      "note": "A wheel, with the middle of its rim where LDraw's 6014ac01 has the middle of its tire 6015. The Shadow Library's own point is copied from a smaller wheel, and no tire of this one fits it, so this one stands beside it.",
+      "beside": "rim8_6",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, -6.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 13 6", "gender": "M", "group": "rim12_6", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "6014b",
+      "note": "A wheel, with the middle of its rim where LDraw's 30187c01 has the middle of its tire 6015.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, -6.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 13 6", "gender": "M", "group": "rim12_6", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "6015",
+      "note": "A tire, at the middle of its inside. LDraw's 30187c01 has it on the wheel 30190.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 12 3", "gender": "F", "group": "rim12_6", "match": "group", "mirror": "cor"}}
       ]
     },
     {
@@ -169,10 +1047,45 @@
       ]
     },
     {
+      "part": "61254",
+      "note": "A tire, at the middle of its inside. LDraw's 13971c01 has it on the wheel 13971.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 19 4", "gender": "F", "group": "rim19_8", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "61480",
+      "note": "A tire, at the middle of its inside. No LDraw assembly has it on a wheel. Its inside is that of the tire 41897, so it goes on the wheels of that tire.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 50 29", "gender": "F", "group": "rim50_58", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "61481",
+      "note": "A tire, at the middle of its inside. LDraw's 56145c01 has it on the wheel 56145.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 34 21", "gender": "F", "group": "rim34_42", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
       "part": "62386",
       "note": "Where a ball fits its socket best, at the origin as the Shadow Library places that of 32475.",
       "points": [
         {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 12.7", "gender": "F", "group": "techBallJnt", "match": "size", "mirror": "cor", "placement": "free"}}
+      ]
+    },
+    {
+      "part": "6248",
+      "note": "A wheel. No LDraw assembly has it with a tire. Its rim is that of 3482, and has the tires of that one.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 22 11", "gender": "M", "group": "rim19_13", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "6292",
+      "note": "A tire, at the middle of the part of its inside that is on the wheel. No LDraw assembly has it on a wheel. Drawn 12 LDU along the axle of the wheel 6527, its lip sits on the hub against the wheel's flange, and the flange fills the rest of its inside.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, -9.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 24 9", "gender": "F", "group": "rim24_18", "match": "group", "mirror": "cor"}}
       ]
     },
     {
@@ -194,6 +1107,118 @@
       ]
     },
     {
+      "part": "6527",
+      "note": "A wheel. No LDraw assembly has it with a tire. Its point is where the middle of the tire 6292 comes when the two are drawn together. The group is named for the rim: 24 LDU in radius under the tire's lip, beside a flange 18 wide that fills the tire.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 3.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 41 13", "gender": "M", "group": "rim24_18", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "6577",
+      "note": "A bush, with the middle of its rim where LDraw's 6577c01 has the middle of its tire 3641.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 9 2", "gender": "M", "group": "rim8_6", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "6578",
+      "note": "A tire, at the middle of its inside. No LDraw assembly has it on a wheel. Drawn with the wheel 2994 at the same origin, its two beads sit in the two grooves of that rim.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 23 12.5", "gender": "F", "group": "rim23_25", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "6578c01",
+      "note": "A tire, at the middle of its inside. No LDraw assembly has it on a wheel. It is the tire 6578, drawn as it stretches over the wheel 4489, as its LDraw file says, and the rim of that wheel fills its inside.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 42 3.5", "gender": "F", "group": "rim42_7", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "6579",
+      "note": "A tire, halfway between its two beads, which are of two sizes and sit on ridges of two sizes. LDraw's 6580ac01 has it on the wheel 6580a.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 23 26", "gender": "F", "group": "rim23_52", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "6580a",
+      "note": "A wheel, with the middle of its rim where LDraw's 6580ac01 has the middle of its tire 6579. The group is named for the rim: 23 LDU in radius under the tire, with 52 between its outer ridges.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 38 29", "gender": "M", "group": "rim23_52", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "6580b",
+      "note": "A wheel, with the middle of its rim where LDraw's 6580bc01 has the middle of its tire 6579.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 38 29", "gender": "M", "group": "rim23_52", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "6581",
+      "note": "A tire, at the middle of its inside. LDraw's 6582c01 has it on the wheel 6582.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 37 22", "gender": "F", "group": "rim37_44", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "6582",
+      "note": "A wheel, with the middle of its rim where LDraw's 6582c01 has the middle of its tire 6581. The group is named for the rim: 37 LDU in radius under the tire, with 44 between its outer ridges.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 46 25", "gender": "M", "group": "rim37_44", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "6594",
+      "note": "A tire, halfway between its two beads, which are of two sizes and sit on ridges of two sizes. LDraw's 22253c02 has it on the wheel 22253.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 32 28", "gender": "F", "group": "rim32_56", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "6595",
+      "note": "A wheel, with the middle of its rim where LDraw's 6595c01 has the middle of its tire 32180.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 45 31", "gender": "M", "group": "rim32_56", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "6596",
+      "note": "A tire, at the middle of its inside. LDraw's 2903c02 has it on the wheel 2903.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 73 14", "gender": "F", "group": "rim73_28", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "66155",
+      "note": "A wheel, with the middle of its rim where LDraw's 66155c01 has the middle of its tire 61481.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 36 15", "gender": "M", "group": "rim34_42", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "66727",
+      "note": "A wheel, with the middle of its rim where LDraw's 66727c01 has the middle of its tire 18977.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, -6.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 22 6", "gender": "M", "group": "rim19_7", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "6683",
+      "note": "A wheel, with the middle of its rim where LDraw's 116980 has the middle of its tire 50951.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 14 4", "gender": "M", "group": "rim12_5", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "67140",
+      "note": "A tire, at the middle of its inside. LDraw's 88517c02 has it on the wheel 88517.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 86 17.5", "gender": "F", "group": "rim86_35", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
       "part": "67695",
       "note": "Where a ball fits its socket best, the same fit as the Shadow Library gives 32174.",
       "points": [
@@ -212,6 +1237,167 @@
       "note": "A wheel, with the middle of its rim where LDraw's 68577c01 has the middle of its tire 23799.",
       "points": [
         {"type": "gen", "position": [0.0, 0.0, 26.4], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 78 52", "gender": "M", "group": "rim74_96", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "69909",
+      "note": "A tire, at the middle of its inside. No LDraw assembly has it on a wheel. Its inside is that of the tire 41897, so it goes on the wheels of that tire.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 50 29", "gender": "F", "group": "rim50_58", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "69912",
+      "note": "A tire, at the middle of its inside. No LDraw assembly has it on a wheel. Its inside is that of the tire 41897, so it goes on the wheels of that tire.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 50 29", "gender": "F", "group": "rim50_58", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "7039",
+      "note": "A wheel, with the middle of its rim where LDraw's 7039c01 has the middle of its tire u9131.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, -2.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 22 12", "gender": "M", "group": "rim19_13", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "70490",
+      "note": "A tire, at the middle of its inside. No LDraw assembly has it on a wheel. Drawn with the wheel 56904 at the same origin, its two beads sit in the outer grooves of that rim, beside those the tire 56898 uses.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 34 14", "gender": "F", "group": "rim34_28", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "70695",
+      "note": "A tire, at the middle of its inside. No LDraw assembly has it on a wheel. Its inside is that of the tire 44309, so it goes on the wheels of that tire.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 34 21", "gender": "F", "group": "rim34_42", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "715",
+      "note": "A wheel, with the middle of its rim where LDraw's 715c01 has the middle of its tire 36. The group is named for the rim: 42 LDU in radius where the tire touches it lowest, in a groove 13 wide.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, -2.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 44 10", "gender": "M", "group": "rim42_13", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "71720",
+      "note": "A wheel, with the middle of its rim where LDraw's 71720c01 has the middle of its tire 71721. The group is named for the rim: 129 LDU in radius under the tire, with 50 between its outer ridges.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 134 29", "gender": "M", "group": "rim129_50", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "71721",
+      "note": "A tire, at the middle of its inside. LDraw's 71720c01 has it on the wheel 71720.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 129 25", "gender": "F", "group": "rim129_50", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "71722",
+      "note": "A tire, at the middle of its inside. LDraw's 71720c02 has it on the wheel 71720.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 129 25", "gender": "F", "group": "rim129_50", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "73389",
+      "note": "A wheel. No LDraw assembly has it with a tire. Its point is where the middle of the tire 80279 comes when the two are drawn together.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 30.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 94 50.5", "gender": "M", "group": "rim89_92", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "73398",
+      "note": "A wheel. No LDraw assembly has it with a tire. Its point is where the middle of the tire 80279 comes when the two are drawn together.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 30.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 94 50.5", "gender": "M", "group": "rim89_92", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "74967",
+      "note": "A wheel, with the middle of its rim where LDraw's 74967c01 has the middle of its tire 30028b.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 10 10", "gender": "M", "group": "rim8_6", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "7860",
+      "note": "A tire, at the middle of its inside. No LDraw assembly has it on a wheel. Drawn with the wheel 7877 at the same origin, its inside sits on that rim, between its ridges.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 65 12.5", "gender": "F", "group": "rim65_25", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "7877",
+      "note": "A wheel. No LDraw assembly has it with a tire. Its point is where the middle of the tire 7860 comes when the two are drawn together. The group is named for the rim: 65 LDU in radius under the tire, with 25 between its outer ridges.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 70 16", "gender": "M", "group": "rim65_25", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "80279",
+      "note": "A tire, at the middle of its inside. No LDraw assembly has it on a wheel. Drawn 30 LDU along the axle of the wheel 5428, its two beads sit in the two grooves of that rim.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 89 46", "gender": "F", "group": "rim89_92", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "80542",
+      "note": "A tire, at the middle of its inside. LDraw's 84772p01c01 has it on the wheel 84772.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 72 22", "gender": "F", "group": "rim72_44", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "84772",
+      "note": "A wheel, with the middle of its rim where LDraw's 84772p01c01 has the middle of its tire 80542. The group is named for the rim: 72 LDU in radius under the tire, with 44 between its outer ridges.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 78 25", "gender": "M", "group": "rim72_44", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "867",
+      "note": "A wheel, with the middle of its rim where LDraw's 501ac01 has the middle of its tire 458.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, -16.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 28 9", "gender": "M", "group": "rim20_12", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "87414",
+      "note": "A tire, at the middle of its inside. LDraw's 4624c02 has it on the wheel 4624.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 8 3", "gender": "F", "group": "rim8_6", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "87697",
+      "note": "A tire, at the middle of its inside. LDraw's 6014bc02 has it on the wheel 6014b.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 12 3", "gender": "F", "group": "rim12_6", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "88516",
+      "note": "A tire, at the middle of its inside. LDraw's 46334c01 has it on the wheel 46334.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 86 17.5", "gender": "F", "group": "rim86_35", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "88517",
+      "note": "A wheel, with the middle of its rim where LDraw's 88517c01 has the middle of its tire 11957.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 94.5 21", "gender": "M", "group": "rim86_35", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "89201",
+      "note": "A tire, at the middle of its inside. LDraw's 55981c05 has it on the wheel 55981.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 18 4", "gender": "F", "group": "rim18_8", "match": "group", "mirror": "cor"}}
       ]
     },
     {
@@ -278,10 +1464,52 @@
       ]
     },
     {
+      "part": "92402",
+      "note": "A tire, at the middle of its inside. LDraw's 55981c01 has it on the wheel 55981.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 18 4", "gender": "F", "group": "rim18_8", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "92409",
+      "note": "A tire, at the middle of its inside. LDraw's 42610c03 has it on the wheel 42610.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 12 2.5", "gender": "F", "group": "rim12_5", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "92912",
+      "note": "A tire, at the middle of its inside. No LDraw assembly has it on a wheel. Its inside is that of the tire 23798, so it goes on the wheels of that tire.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 65 38", "gender": "F", "group": "rim65_76", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
       "part": "93571",
       "note": "Where a ball fits its socket best, the same fit as the Shadow Library gives 32174.",
       "points": [
         {"type": "gen", "position": [0.0, 0.0, -20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 12.7", "gender": "F", "group": "techBallJnt", "match": "size", "mirror": "cor", "placement": "free"}}
+      ]
+    },
+    {
+      "part": "93593",
+      "note": "A wheel. No LDraw assembly has it with a tire. Its rim is that of 93595, and has the tires of that one.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 14 8", "gender": "M", "group": "rim12_5", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "93594",
+      "note": "A wheel. No LDraw assembly has it with a tire. Its rim is that of 93595, and has the tires of that one.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 14 8", "gender": "M", "group": "rim12_5", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "93595",
+      "note": "A wheel, with the middle of its rim where LDraw's 93595c01 has the middle of its tire 92409.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 14 8", "gender": "M", "group": "rim12_5", "match": "group", "mirror": "cor"}}
       ]
     },
     {
@@ -291,6 +1519,27 @@
         {"type": "fgr", "position": [-20.0, -6.0, 0.0], "orientation": [0.0, -1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0], "values": {"genderofs": "M", "group": "lckHng", "mirror": "cor", "seq": "8"}},
         {"type": "fgr", "position": [20.0, -6.0, 0.0], "orientation": [0.0, -1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0], "values": {"genderofs": "M", "group": "lckHng", "mirror": "cor", "seq": "8"}}
       ]
+    },
+    {
+      "part": "996",
+      "note": "A train wheel. No LDraw assembly has it with a tire. Drawn with the tire 458, the tire fills its rim from the end to the flange, as it does on the wheel 867.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, -4.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 28 9", "gender": "M", "group": "rim20_12", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "u9049",
+      "note": "A wheel, with the middle of its rim where LDraw's 35c01 has the middle of its tire 36.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 44 10", "gender": "M", "group": "rim42_13", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "u9131",
+      "note": "A tire, at the middle of its inside. LDraw's 7039c01 has it on the wheel 7039.",
+      "points": [
+        {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 19 6.5", "gender": "F", "group": "rim19_13", "match": "group", "mirror": "cor"}}
+      ]
     }
   ],
   "without": [
@@ -298,6 +1547,11 @@
       "part": "19086",
       "kind": "finger",
       "why": "Its three fingers are beams with pin holes, and none turns on another part's fingers."
+    },
+    {
+      "part": "46335",
+      "kind": "tire",
+      "why": "No one wheel fits it. It is 74 LDU wide inside, and each of its two beads would need a wheel 46334 of its own, side by side."
     }
   ],
   "library_groups": ["rim42_31", "rim47_31", "rim8_6"]
