@@ -395,6 +395,44 @@ function placeOf(pose: Pose): Matrix4 {
 }
 
 /**
+ * A joint's second half, in blue where it has the main color, in a group that a pose moves.
+ *
+ * @param joint - The joint, which says whether the half is see-through.
+ * @param shape - The half's shape.
+ * @returns The group.
+ */
+function secondHalf(joint: Joint, shape: Object3D): Group {
+  shape.traverse((object) => {
+    if (object instanceof Mesh && (object.material as Material).name === `ldraw:${MAIN}`) {
+      (object.material as MeshStandardMaterial).color.set(SECOND_HALF);
+    }
+  });
+  if (joint.see_through) {
+    seeThrough(shape, true);
+  }
+  const half = new Group();
+  half.matrixAutoUpdate = false;
+  half.add(shape);
+  return half;
+}
+
+/**
+ * What the page says of a joint: its parts, what it is, why it is in the sample and how its second half is
+ * drawn.
+ *
+ * @param joint - The joint.
+ * @returns The heading and its lines.
+ */
+function aboutJoint(joint: Joint): HTMLElement[] {
+  const color = joint.see_through ? "blue, see-through" : "blue";
+  return [
+    text("h1", joint.parts.join(" with ")),
+    text("p", joint.about),
+    text("p", `In the sample: ${joint.why}. The second part is drawn in ${color}.`),
+  ];
+}
+
+/**
  * Shows `joint`: what it is and why it is in the sample, then its two halves, the second in blue, and
  * see-through when the joint says so, with a button for each of its stops.
  *
@@ -404,28 +442,13 @@ async function showJoint(joint: Joint): Promise<void> {
   const showing = ++shows;
   clear();
   const header = element("part");
-  const color = joint.see_through ? "blue, see-through" : "blue";
-  header.replaceChildren(
-    text("h1", joint.parts.join(" with ")),
-    text("p", joint.about),
-    text("p", `In the sample: ${joint.why}. The second part is drawn in ${color}.`),
-  );
+  header.replaceChildren(...aboutJoint(joint));
   try {
     const [first, second] = await Promise.all(joint.parts.map((name) => load(data.joint_shapes[name])));
     if (showing !== shows) {
       return;
     }
-    second.traverse((object) => {
-      if (object instanceof Mesh && (object.material as Material).name === `ldraw:${MAIN}`) {
-        (object.material as MeshStandardMaterial).color.set(SECOND_HALF);
-      }
-    });
-    if (joint.see_through) {
-      seeThrough(second, true);
-    }
-    const half = new Group();
-    half.matrixAutoUpdate = false;
-    half.add(second);
+    const half = secondHalf(joint, second);
     shown.add(first, half);
     const buttons = joint.poses.map((pose) => {
       const button = text("button", pose.label);
