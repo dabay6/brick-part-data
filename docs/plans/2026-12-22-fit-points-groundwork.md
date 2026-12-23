@@ -77,6 +77,7 @@ Each is the session's call.
 //! Library's of its own kind, unless it is placed beside it on purpose; and the list of library groups names
 //! groups the Shadow Library has.
 
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use brick_part_data::connections::by_hand::{JointKind, Settled, read_points, read_sources, record, settle};
@@ -149,10 +150,9 @@ fn takes_a_fit_point_and_says_the_part_has_no_other() {
 #[test]
 fn tells_the_four_halves_of_a_fit_and_a_ball_apart() {
     let kind = |bounding: &str, gender: Option<&str>| {
-        let mut values = [("bounding".to_owned(), bounding.to_owned())];
-        let mut all: std::collections::BTreeMap<String, String> = std::mem::take(&mut values).into();
-        all.extend(gender.map(|gender| ("gender".to_owned(), gender.to_owned())));
-        JointKind::of("gen", &all)
+        let mut values = BTreeMap::from([("bounding".to_owned(), bounding.to_owned())]);
+        values.extend(gender.map(|gender| ("gender".to_owned(), gender.to_owned())));
+        JointKind::of("gen", &values)
     };
     assert_eq!(kind("cyl 8 3", Some("F")), Some(JointKind::Tire));
     assert_eq!(kind("cyl 8 3", Some("M")), Some(JointKind::Wheel));
@@ -771,8 +771,12 @@ pub fn gather(
 ```rust edit path=src/connections.rs
 <<<<<<< find
 //! the part references, and those placed by hand where it has none, checked against its shape, each ball
+//! point with the way it points out of the part, and written apart from the shapes (OUT-4, OUT-7, OUT-2a,
+//! CHK-4, CHK-4a, PNT-2, JNT-3).
 =======
-//! the part references, and those placed by hand where it has none, the points of tires, wheels, glass and frames among them, checked against its shape, each ball
+//! the part references, and those placed by hand where it has none, the points of tires, wheels, glass and
+//! frames among them, checked against its shape, each ball point with the way it points out of the part, and
+//! written apart from the shapes (OUT-4, OUT-7, OUT-2a, CHK-4, CHK-4a, PNT-2, JNT-3).
 >>>>>>> replace
 <<<<<<< find
 mod direction;
@@ -792,9 +796,10 @@ pub mod inherit;
 //! a finger or ball point gives way to them, by kind (PNT-4).
 =======
 //! Connection points placed by hand: the finger and ball points the Shadow Library lacks, the tube points
-//! of tubes a part draws without a tube file, and the fit points of tires, wheels, glass and frames, committed to this repository, each part's with the
-//! SHA-256 of every LDraw file it is made from (PNT-2, HND-1). The Shadow Library's own points come first:
-//! any but a tube point gives way to them, by kind (PNT-4, HAN-3).
+//! of tubes a part draws without a tube file, and the fit points of tires, wheels, glass and frames,
+//! committed to this repository, each part's with the SHA-256 of every LDraw file it is made from (PNT-2,
+//! HND-1). The Shadow Library's own points come first: any but a tube point gives way to them, by kind
+//! (PNT-4, HAN-3).
 >>>>>>> replace
 <<<<<<< find
 use serde::{Deserialize, Serialize};
@@ -968,8 +973,10 @@ fn beside<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<Beside>, 
 >>>>>>> replace
 <<<<<<< find
 /// Fails when a part has no files in `sources`, when one is not converted though its files are
+/// unchanged, or when a file cannot be read.
 =======
-/// Fails when a library group is no group of the Shadow Library's, when a part has no files in `sources`, when one is not converted though its files are
+/// Fails when a library group is no group of the Shadow Library's, when a part has no files in `sources`,
+/// when one is not converted though its files are unchanged, or when a file cannot be read.
 >>>>>>> replace
 <<<<<<< find
     let mut settled = Settled::default();
@@ -1467,8 +1474,8 @@ pub fn remake(library: &Library, shadow: &Library, references: &Path, name: &str
 ///
 /// # Errors
 ///
-/// Fails when the part has no reference, or it cannot be resolved, the points placed by hand are refused, or a file cannot be read or
-/// written.
+/// Fails when the part has no reference, or it cannot be resolved, the points placed by hand are refused, or
+/// a file cannot be read or written.
 pub fn remake(
     library: &Library,
     shadow: &Library,
@@ -1505,8 +1512,10 @@ the folder `--by-hand` names, then the tube points, each tube once. It names no 
 >>>>>>> replace
 <<<<<<< find
 under CC BY-SA 4.0 with the rest of its file. `placements.json` is this repository's, under its MIT
+license.
 =======
-under CC BY-SA 4.0 with the rest of its file, and so is a point marked `added`, placed by hand. `placements.json` is this repository's, under its MIT
+under CC BY-SA 4.0 with the rest of its file, and so is a point marked `added`, placed by hand.
+`placements.json` is this repository's, under its MIT license.
 >>>>>>> replace
 ````
 
@@ -3183,8 +3192,11 @@ struct Joint<'a> {
 ```ts edit path=review/viewer.ts
 <<<<<<< find
  * (VER-4). Above the list it says what the build found that its rules for tubes do not cover (TUB-5). Every
+ * text from the sources goes into the page as text, never as HTML.
 =======
- * (VER-4), or put together, for a tire on its wheel and glass in its frame (PAG-1). Above the list it says what the build found that its rules for tubes do not cover (TUB-5). Every
+ * (VER-4), or put together, for a tire on its wheel and glass in its frame (PAG-1). Above the list it says
+ * what the build found that its rules for tubes do not cover (TUB-5). Every text from the sources goes into
+ * the page as text, never as HTML.
 >>>>>>> replace
 <<<<<<< find
  * Shows `joint`: what it is and why it is in the sample, then its two halves, the second in blue, with a
@@ -3194,12 +3206,19 @@ struct Joint<'a> {
  * see-through when the joint says so, with a button for each of its stops.
 >>>>>>> replace
 <<<<<<< find
+  header.replaceChildren(
+    text("h1", joint.parts.join(" with ")),
+    text("p", joint.about),
     text("p", `In the sample: ${joint.why}. The second part is drawn in blue.`),
   );
   try {
     const [first, second] = await Promise.all(joint.shapes.map(load));
 =======
-    text("p", `In the sample: ${joint.why}. The second part is drawn in blue${joint.see_through ? ", see-through" : ""}.`),
+  const color = joint.see_through ? "blue, see-through" : "blue";
+  header.replaceChildren(
+    text("h1", joint.parts.join(" with ")),
+    text("p", joint.about),
+    text("p", `In the sample: ${joint.why}. The second part is drawn in ${color}.`),
   );
   try {
     const [first, second] = await Promise.all(joint.parts.map((name) => load(data.joint_shapes[name])));
@@ -3452,7 +3471,8 @@ fn fit_points(fits: &Fits) -> String {
 /// The readme: what is where in the release, which license covers each file and folder, how a reader treats
 /// the format version and what it does not know, how a reader opening a design goes through the lookup, what
 /// the entries of a hinge and a ball hold, what a tube point is, how tires, wheels, glass and frames join by the
-/// points `fits` tells of, and what a suspect grid is, with the threshold this release used (PKG-2, OUT-8, OUT-9, OUT-10, NAM-4, NAM-5, LKP-5, LKP-6, FMT-2, FIL-6, TRL-2).
+/// points `fits` tells of, and what a suspect grid is, with the threshold this release used (PKG-2, OUT-8,
+/// OUT-9, OUT-10, NAM-4, NAM-5, LKP-5, LKP-6, FMT-2, FIL-6, TRL-2).
 #[must_use]
 pub fn readme(version: Version, fits: &Fits) -> String {
     let fit_points = fit_points(fits);
@@ -3460,7 +3480,8 @@ pub fn readme(version: Version, fits: &Fits) -> String {
 <<<<<<< find
   LDCad Shadow Library's. `out` and `up` say which way a ball or a socket points (see below).
 =======
-  LDCad Shadow Library's. `filled` marks a point that takes no partner (see below). `out` and `up` say which way a ball or a socket points (see below).
+  LDCad Shadow Library's. `filled` marks a point that takes no partner (see below). `out` and `up` say which
+  way a ball or a socket points (see below).
 >>>>>>> replace
 <<<<<<< find
 
@@ -3492,18 +3513,34 @@ and glass in its frame, put together, and lists the files
 ````markdown edit path=CONTRIBUTING.md
 <<<<<<< find
    socket where its tilt is that of the ball turned a quarter about its stem. The list's groups, one for
+   each category and one for the joints, start closed, all but the first: "Open every group", above the
+   first heading, opens them all. Press it before searching the page for a part by its number, since a
+   browser's search may not look inside a closed group. Read what the page says above those buttons of
+   what the build found that its rules for tubes do not cover, when it says anything there.
 =======
    socket where its tilt is that of the ball turned a quarter about its stem. Look too at each tire on its
    wheel and each glass in its frame, listed with the joints, the tire or glass see-through: it sits where a
-   real one does. The text beside it says whether an LDraw assembly has the two together, and agrees. The list's groups, one for
+   real one does. The text beside it says whether an LDraw assembly has the two together, and agrees. The
+   list's groups, one for each category and one for the joints, start closed, all but the first: "Open every
+   group", above the first heading, opens them all. Press it before searching the page for a part by its
+   number, since a browser's search may not look inside a closed group. Read what the page says above those
+   buttons of what the build found that its rules for tubes do not cover, when it says anything there.
 >>>>>>> replace
 <<<<<<< find
    added, removed or changed. Under `prints`, read `turns`, the prints whose listed turn from their plain
+   part is in doubt, and `unused_turns`, the listed prints whose turn was not used, with why: either may need
+   its entry in `src/tables/names.rs` changed. A listed print can also be under `unresolved`, when its file
+   could not be read. `counts` gives the number of files in the archive and of names in `lookup.json`, for
+   anyone who checks a release by them.
 =======
    added, removed or changed. Under `fits`, read `out_of_place`, the LDraw assemblies that have a tire or glass
    elsewhere than its points put it; `alone`, the points placed by hand that no part joins; `other_groups`, the
    assemblies whose two halves are of different groups; and `unlisted`, the parts whose own Shadow Library point
-   is now used but is of a group not listed in `by-hand/points.json`. Under `prints`, read `turns`, the prints whose listed turn from their plain
+   is now used but is of a group not listed in `by-hand/points.json`. Under `prints`, read `turns`, the
+   prints whose listed turn from their plain part is in doubt, and `unused_turns`, the listed prints whose
+   turn was not used, with why: either may need its entry in `src/tables/names.rs` changed. A listed print
+   can also be under `unresolved`, when its file could not be read. `counts` gives the number of files in
+   the archive and of names in `lookup.json`, for anyone who checks a release by them.
 >>>>>>> replace
 ````
 
