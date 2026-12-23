@@ -2,11 +2,13 @@
 //! kept through a mirrored reference; an assembly that holds both halves of a pair, put together, has both
 //! points marked as filled, with every other point of the same seat, and one with a single half has none; a
 //! fit point in the open middle of its part is not off the part; and the connections list says what the build
-//! knows of fit points.
+//! knows of fit points, those given in a subpart's file among them, which the check of the assemblies reads.
 
 use std::fs;
 use std::path::Path;
 
+use brick_part_data::checks::fits::{self, Together};
+use brick_part_data::ldraw::library::Library;
 use serde_json::{Value, json};
 
 #[expect(dead_code, reason = "these tests write folders of files, never a zip archive")]
@@ -194,5 +196,62 @@ fn lists_what_the_build_knows_of_fit_points() {
     assert_eq!(
         list["by_hand"]["only_fits"],
         json!(["frame", "glass", "tire", "two", "wheel"])
+    );
+}
+
+#[test]
+fn knows_a_fit_point_given_in_a_subparts_file_and_checks_the_assemblies_by_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let given = |gender: &str| {
+        format!(
+            "0 !LDCAD SNAP_GEN [group=rim8_6] [gender={gender}] [bounding=cyl 10 3.5] [mirror=cor] [pos=0 0 5] \
+             [ori=1 0 0 0 0 -1 0 1 0]\n"
+        )
+    };
+    write_files(
+        dir.path(),
+        &[
+            ("shadow/parts/s/hubs01.dat", &given("M")),
+            ("shadow/parts/s/treads01.dat", &given("F")),
+        ],
+    );
+    convert(
+        dir.path(),
+        &[
+            ("s/hubs01", "1 16 0 0 0 9 0 0 0 9 0 0 0 9 plate.dat\n".to_owned()),
+            ("s/treads01", "1 16 0 0 0 9 0 0 0 9 0 0 0 9 plate.dat\n".to_owned()),
+            // Two halves, one the other mirrored: the point in their middle is one point.
+            (
+                "hub",
+                at("s\\hubs01", 10.0) + "1 16 0 0 10 -1 0 0 0 1 0 0 0 1 s\\hubs01.dat\n",
+            ),
+            ("tread", at("s\\treads01", 0.0)),
+            ("whole", at("hub", 0.0) + &at("tread", 10.0)),
+        ],
+    );
+    let out = dir.path().join("out");
+    let known = &json(&out.join("connections.json"))["fits"]["points"];
+    let positions = |name: &str| -> Vec<&Value> {
+        let points = known[name].as_array().into_iter().flatten();
+        points.map(|point| &point["position"]).collect()
+    };
+    assert_eq!(
+        positions("hub"),
+        [&json!([0.0, 0.0, 15.0])],
+        "where the subpart is placed"
+    );
+    assert_eq!(positions("tread"), [&json!([0.0, 0.0, 5.0])]);
+    assert!(known.get("whole").is_none(), "it only holds the two");
+    assert_eq!(filled(dir.path(), "whole"), [true, true]);
+
+    write_files(&out, &[("names.json", r#"{ "names": {} }"#)]);
+    let report = fits::check(&out, &Library::open(&dir.path().join("ldraw")).unwrap()).unwrap();
+    assert_eq!(
+        report.together,
+        [Together {
+            parts: ["hub".to_owned(), "tread".to_owned()],
+            assembly: "whole".to_owned(),
+            agrees: true,
+        }]
     );
 }

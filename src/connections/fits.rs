@@ -10,8 +10,8 @@ use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 
 use crate::connections::by_hand::{JointKind, Points, Settled, Without};
-use crate::connections::convert::{LIST_FILE, Written};
-use crate::connections::inherit::{Inheritance, determinant, dot, lengths};
+use crate::connections::convert::{LIST_FILE, Written, unique};
+use crate::connections::inherit::{Connection, Inheritance, determinant, dot, lengths};
 use crate::connections::meta::Matrix;
 use crate::ldraw::file::Point;
 use crate::ldraw::library::{Library, part_name};
@@ -35,8 +35,8 @@ pub struct Fits {
     pub library_groups: BTreeSet<String>,
     /// The tires and glass looked at and left without a point, with why (HAN-4).
     pub without: Vec<Without>,
-    /// Each converted part's own fit points, placed by hand or given by its own Shadow Library file, by
-    /// part. A part that only holds such a part is not here.
+    /// Each converted part's own fit points, placed by hand or given by the Shadow Library's file for it or
+    /// for a subpart of it, by part. A part that only holds such a part is not here.
     pub points: BTreeMap<String, Vec<Written>>,
 }
 
@@ -197,8 +197,8 @@ pub(crate) fn length(vector: &Point) -> f64 {
 }
 
 /// What a build of the files under the keys `converted` knows of fit points: the lists of `points`, and
-/// each part's own points, those `settled` adds and those of the Shadow Library's. A part whose Shadow
-/// Library file does not read is passed over: its entry in the connections list says why.
+/// each part's own points, those `settled` adds and those the Shadow Library gives it or its subparts. A part
+/// whose own points do not gather is passed over: its entry in the connections list says why.
 #[must_use]
 pub fn gather(
     points: &Points,
@@ -207,15 +207,15 @@ pub fn gather(
     shadow: &Library,
     converted: &BTreeSet<String>,
 ) -> Fits {
-    let inheritance = Inheritance::new(library, shadow);
+    let inheritance = Inheritance::new(library, shadow).own_only();
     let mut own: BTreeMap<String, Vec<Written>> = BTreeMap::new();
     for key in converted {
-        let given = inheritance.shadow_points(key).unwrap_or_default();
+        let given = inheritance.points(key).unwrap_or_default();
         let added = settled.points.get(key).into_iter().flatten();
-        let fits: Vec<Written> = given
-            .iter()
-            .chain(added)
-            .map(Written::new)
+        // A subpart placed twice, once mirrored, gives a point in its middle twice.
+        let given: Vec<Connection> = given.iter().chain(added).cloned().collect();
+        let fits: Vec<Written> = unique(&given)
+            .into_iter()
             .filter(|point| kind(point, &points.library_groups).is_some())
             .collect();
         if !fits.is_empty() {

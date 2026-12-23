@@ -90,6 +90,7 @@ pub struct Inheritance<'a> {
     library: &'a Library,
     shadow: &'a Library,
     added: BTreeMap<String, Vec<Connection>>,
+    own_only: bool,
     cache: RwLock<HashMap<String, Gathered>>,
 }
 
@@ -101,6 +102,7 @@ impl<'a> Inheritance<'a> {
             library,
             shadow,
             added: BTreeMap::new(),
+            own_only: false,
             cache: RwLock::new(HashMap::new()),
         }
     }
@@ -110,6 +112,14 @@ impl<'a> Inheritance<'a> {
     #[must_use]
     pub fn with_added(mut self, added: BTreeMap<String, Vec<Connection>>) -> Self {
         self.added = added;
+        self
+    }
+
+    /// Follows a file's references to its subparts, the files in `parts/s/`, and to no other file, so a part
+    /// gets the points that are its own and none of a part it holds.
+    #[must_use]
+    pub fn own_only(mut self) -> Self {
+        self.own_only = true;
         self
     }
 
@@ -170,7 +180,11 @@ impl<'a> Inheritance<'a> {
                 ..
             } = line
             {
-                let child = self.gathered_in(&Library::key(file), chain)?;
+                let child = Library::key(file);
+                if self.own_only && !child.starts_with("s/") {
+                    continue;
+                }
+                let child = self.gathered_in(&child, chain)?;
                 dropped += child.dropped;
                 coarse.extend(child.coarse);
                 for point in child.points.iter() {
