@@ -77,10 +77,13 @@ today.
   their values and their order among themselves. Restored points stand where gathering puts them, so a point after
   one gets a later place in the list. Session's call: any gain of points does this, and `joints.json`, which names
   points by place, is made from the same build. `12896` has 15 points and `973`, the bare torso, still has 5.
-- **RND-3a** The release readme (`src/package/credits.rs`), which tells readers to make a tube point's direction one
-  unit long, says for the other types too that directions can be slightly off one unit long or off square, and that
-  a reader makes them exact before placing a part by them. A longer or shorter direction still means something where
-  a point's `scale` value allows it, as on an axle hole, and the readme keeps that apart.
+- **RND-3a** The release readme (`src/package/credits.rs`) says, for the types other than `tube`, that a point's
+  directions can be slightly off one unit long or off square, a few of them by several degrees, and how a reader
+  makes them exact before placing a part: keep y, make x square to it, and take z square to both, on the side it
+  already is. The joint search does it that way (`Row::read` in `src/joints/row.rs`). A longer or shorter direction
+  still means something where a point's `scale` value allows it, as on an axle hole, and the readme keeps that
+  apart. The readme's "Some 575" tubes that share a mouth with a socket becomes "Some 650": counted as GTH-5 counts
+  them, they are 633 today and 657 with the restored points.
 - **RND-4** Tests on small made-up libraries, as in `tests/inherit.rs`, show that a point with no `scale` value
   passes a turn written with rounded numbers and a squeeze of 0.9%, and is dropped by a reference that stretches it
   by 10%. The existing scale tests pass unchanged.
@@ -89,7 +92,9 @@ today.
   the part on the review page. No other reference changes.
 - **RND-6** Before the work is validated, a full build runs on those sources and passes its checks, and its
   `joints.json` is compared with one built without the change, matching points by position and not by place. Every
-  joint that differs involves one of the 257 parts. The owner looks at `12896` and `15038` on the review page.
+  joint that differs involves one of the 257 parts. The fit check (`src/checks/fits.rs`), which places the points of
+  tires, wheels, glass and frames with the same `through`, gives the same results as before, as it did in the
+  throwaway copy. The owner looks at `12896` and `15038` on the review page.
 
 ## Alternatives considered
 
