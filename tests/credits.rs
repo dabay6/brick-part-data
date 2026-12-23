@@ -9,6 +9,8 @@ use std::fs;
 use std::path::Path;
 
 use brick_part_data::checks::results::Checks;
+use brick_part_data::connections::by_hand::{JointKind, Without};
+use brick_part_data::connections::fits::Fits;
 use brick_part_data::ldraw::library::Library;
 use brick_part_data::package::credits;
 use brick_part_data::package::index::{Build, Index, IndexPart};
@@ -131,7 +133,7 @@ fn the_credits_name_each_source_its_license_what_it_covers_and_every_author() {
 
 #[test]
 fn the_readme_says_what_a_tube_point_is_and_how_a_reader_takes_one() {
-    let readme = credits::readme(Version::parse("2.0.2").unwrap());
+    let readme = credits::readme(Version::parse("2.0.2").unwrap(), &Fits::default());
     for expected in [
         "## Tubes\n",
         // What a tube is, where its point stands and which way a stud enters.
@@ -163,6 +165,55 @@ fn the_readme_says_what_a_tube_point_is_and_how_a_reader_takes_one() {
 }
 
 #[test]
+fn the_readme_says_how_a_tire_joins_its_wheel_and_glass_its_frame() {
+    let without = |part: &str, kind| Without {
+        part: part.to_owned(),
+        kind,
+        why: "Nothing fits it.".to_owned(),
+    };
+    let mut fits = Fits {
+        library_groups: ["rim42_31".to_owned(), "rim8_6".to_owned()].into(),
+        ..Fits::default()
+    };
+    let readme = |fits: &Fits| credits::readme(Version::parse("2.0.4").unwrap(), fits);
+    let text = readme(&fits);
+    for expected in [
+        "## Tires on wheels and glass in frames\n",
+        "- it has `added`, or its `group` is one of these groups of the LDCad Shadow Library's:\n\n  - `rim42_31`\n  - `rim8_6`\n\n",
+        "Two fit points join when their `group` is the same and their `gender` opposite",
+        "group's name can change in a later release, so a reader compares the names and keeps none of its own.",
+        "two y directions along one line, the axle. Any turn\n  about it is right, and so is either way round.",
+        "- For `box`, put the two positions at one place and all three directions the same way.",
+        "One with `filled` set to `true` takes none",
+        "no\npoint moved.",
+        "take one partner between them. Wheel `6014a` has two such points.",
+        "A frame such as `60593` also has a hinge point, for glass that opens.",
+        "may have a tire a few LDU from its place.",
+    ] {
+        assert!(text.contains(expected), "{expected}\n---\n{text}");
+    }
+    assert!(!text.contains("were looked at"), "nothing was left without a point");
+    let (tubes, own, grids) = (
+        text.find("## Tubes").unwrap(),
+        text.find("## Tires on wheels").unwrap(),
+        text.find("## Suspect grids").unwrap(),
+    );
+    assert!(tubes < own && own < grids);
+    fits.without = vec![
+        without("2997", JointKind::Tire),
+        without("7860", JointKind::Tire),
+        without("2918", JointKind::Glass),
+    ];
+    let text = readme(&fits);
+    for expected in [
+        "These tires were looked at and have no fit point, since nothing was found that they go on or in: `2997`, `7860`.",
+        "These glass parts were looked at and have no fit point, since nothing was found that they go on or in: `2918`.",
+    ] {
+        assert!(text.contains(expected), "{expected}\n---\n{text}");
+    }
+}
+
+#[test]
 fn copies_the_license_texts_from_the_sources() {
     let dir = tempfile::tempdir().unwrap();
     sources(dir.path());
@@ -180,7 +231,14 @@ fn copies_the_license_texts_from_the_sources() {
 #[test]
 fn the_readme_says_what_is_where_and_which_license_covers_it() {
     let dir = tempfile::tempdir().unwrap();
-    credits::write(dir.path(), Version::parse("1.2.3").unwrap(), &pins(), &BTreeMap::new()).unwrap();
+    credits::write(
+        dir.path(),
+        Version::parse("1.2.3").unwrap(),
+        &pins(),
+        &BTreeMap::new(),
+        &Fits::default(),
+    )
+    .unwrap();
     let readme = fs::read_to_string(dir.path().join("README.md")).unwrap();
     for expected in [
         "# Part data 1.2.3\n",

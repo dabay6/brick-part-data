@@ -827,7 +827,7 @@ fn package(
     colors::write(&colors::read(ldraw)?, build)?;
     changes::write(&changes, build)?;
     credits::write_licenses(ldraw, shadow, build)?;
-    credits::write(build, version, &pins, &authors)?;
+    credits::write(build, version, &pins, &authors, &fits::read(build)?)?;
     let archive = release::write(build, version, &index, out)?;
     match &changes.previous {
         Some(before) => println!(

@@ -42,7 +42,9 @@ its file's checksums, the points that are not on its shape, and whether LDraw ch
 the Shadow Library was made, or why it has no points. The command also adds the points in `by-hand/`,
 which the Shadow Library lacks, or those in the folder `--by-hand` names. Each is marked `added` in its
 part's file, and `<folder>/connections.json` says which parts were given them, and which entries are
-stale, lost or no longer needed (see `by-hand/README.md`). A ball, or a socket for one, that turns freely also
+stale, lost or no longer needed (see `by-hand/README.md`). A tire's, a wheel's, a window glass's or a frame's
+point is marked `filled` in an assembly that holds its partner already, so that a reader puts no second tire on
+a wheel that has one. A ball, or a socket for one, that turns freely also
 gets the way its stem leaves it, or it opens, as `out`, worked out from the part's shape.
 
 A part also gets a point of type `tube` at each open tube it draws with one of LDraw's tube files,
@@ -203,7 +205,8 @@ beside `run-report.json`: the sources, how many parts have each output, every pa
 why, what each check found set against the release before, each of Rebrickable's part numbers that draws
 another part than in that release, the ten largest files, and the run's wall time, processor, threads and
 peak memory; and `review.html`, a page to open by double-clicking that draws a sample of the parts, their
-connection points and their solid grids, and a sample of the joints at their stops, and lists the files
+connection points and their solid grids, a sample of the joints at their stops, and new tires on their wheels
+and glass in its frame, put together, and lists the files
 the draft release must hold, for looking over before the release is published. Given the previous
 release's unpacked archive with `--previous`, it carries its renames forward and lists the changes since;
 given also the folder its archive and run report were downloaded into, with `--previous-assets`, the run
