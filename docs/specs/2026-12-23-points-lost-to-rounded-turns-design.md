@@ -69,11 +69,12 @@ today.
 ## Requirements
 
 - **RND-1** For every point but a tube point, an axis counts as scaled by a reference only when its length changes
-  by more than 1 in 100, relative to its length before or to 1, whichever is larger. The test that x and z are
-  scaled alike uses the same 1 in 100. Everything else about which points pass stays as it is. The number is the
-  session's call: it lies in the empty gap measured above, and the tube rule uses the same number for a tube's
-  width. It applies at each reference, so small changes can add up through nested files; the largest total among the
-  restored points is 0.9%.
+  by more than 1 in 100 of its length before. The test that x and z are scaled alike uses the same 1 in 100, of x's
+  length. Today both are measured against 1 when the axis is shorter than that, which at 1 in 100 would let a short
+  axis change by far more; dropping that gives the same output on these sources. Everything else about which points
+  pass stays as it is. The number is the session's call: it lies in the empty gap measured above, and the tube rule
+  uses the same number for a tube's width. It applies at each reference, so small changes can add up through nested
+  files; the largest total among the restored points is 0.9%.
 - **RND-2** A point that passes keeps the axes the reference gives it, rounded numbers included. They are not made
   exact. Session's call: points are written that way today. 70 points with no `scale` value already have an axis
   more than 0.01% off one unit long, and the step that works out hinges makes directions square and one unit long
@@ -81,7 +82,7 @@ today.
 - **RND-3** On those sources, the `connections` command gives 257 parts 1,784 more points: 1,677 `cyl`, 50 `clp`, 47
   `gen` and 10 `fgr`. 15 of those parts have none today. In every part, today's points keep their values and their
   order among themselves. Restored points stand where gathering puts them, so a point after one gets a later place
-  in the list. Session's call: places are only good within one release, as FIL-1a of
+  in the list. Session's call: places can move between releases, as FIL-1a of
   `docs/specs/2026-12-18-joint-stops-design.md` says, and `joints.json`, which names points by place, comes from the
   same build. GTH-7, which put tube points last so that no other point moved, still holds: the tube points stay
   last. `12896` has 15 points and `973`, the bare torso, still has 5. The counts, and that no point of today is gone
@@ -96,8 +97,9 @@ today.
   `cyl` point's sections, each a shape, a radius and a length. The readme says to take those lengths before making
   the directions one unit long. The readme's "Some 575" tubes that share a mouth with a socket becomes "Some 650":
   counted as GTH-5 counts them, they are 633 today and 657 with the restored points.
-- **RND-3b** The release readme says that this release's restored points moved others to later places in the lists
-  of the parts that gained them, and that a reader must not carry a point's place over from another release.
+- **RND-3b** The release readme says that the first release after 2.0.3 gave some parts points they had lacked,
+  which moved others to later places in those parts' lists, and that a reader must not carry a point's place over
+  from another release.
 - **RND-4** Tests on small made-up libraries, as in `tests/inherit.rs`, show that a point with no `scale` value
   passes a turn written with rounded numbers and a squeeze of 0.9%, and is dropped by a reference that stretches it
   by 10%. The existing scale tests pass unchanged.
