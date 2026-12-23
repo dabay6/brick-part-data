@@ -1,7 +1,7 @@
-//! CHK-2, CHK-5, CHK-6 and TCK-2: the committed references hold what the checks need. At least 50 shape
-//! references, each with the checksums and credits of the files it was made from; the connection
-//! points the two-scenario demo's placements depend on; the tube points of four parts; and the demo's
-//! placements.
+//! CHK-2, CHK-5, CHK-6, TCK-2 and CHE-5: the committed references hold what the checks need. At least 50
+//! shape references, each with the checksums and credits of the files it was made from; the connection
+//! points the two-scenario demo's placements depend on; the tube points of four parts; the fit points of
+//! two pairs; and the demo's placements.
 
 use std::path::{Path, PathBuf};
 
@@ -180,6 +180,34 @@ fn four_parts_have_their_tube_points_after_their_other_points() {
         for tube in &reference.points[first..] {
             assert!(tube.values.is_empty() && !tube.added, "{part}: {tube:?}");
         }
+    }
+}
+
+#[test]
+fn two_pairs_have_their_fit_points() {
+    let along_z = [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0];
+    let as_drawn = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0];
+    for (part, position, orientation, group, gender) in [
+        ("44771", [0.0, 0.0, 0.0], along_z, "rim65_76", "F"),
+        ("15038", [0.0, 0.0, -3.0], along_z, "rim65_76", "M"),
+        ("60602", [0.0, 33.5, -5.0], as_drawn, "glass60602", "M"),
+        ("60593", [0.0, 33.5, -5.0], as_drawn, "glass60602", "F"),
+    ] {
+        let reference = points(part);
+        assert_eq!(reference.types, None, "{part}: it covers every type of point");
+        let added: Vec<&Written> = reference.points.iter().filter(|point| point.added).collect();
+        assert_eq!(added.len(), 1, "{part}");
+        assert_eq!(
+            (added[0].position, added[0].orientation),
+            (position, orientation),
+            "{part}"
+        );
+        assert_eq!(
+            (value(added[0], "group"), value(added[0], "gender")),
+            (group, gender),
+            "{part}"
+        );
+        assert!(!added[0].filled, "{part} holds no partner");
     }
 }
 
