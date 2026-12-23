@@ -193,10 +193,12 @@ of its own queued work on more kinds of connection.
   file and gain the field `filled`, set to `true`, so a reader can leave them alone and puts no second tire on
   a wheel that has one. The halves count as put together when their positions are within 3 LDU and, for a
   tire, their y directions lie along one line. This holds for every fit point, the Shadow Library's included:
-  `4624c01` today offers a wheel that already has its tire. A wheel has one seat for a tire, so all the rim
-  points of a filled wheel are marked, as both of `6014a`'s are in `6014ac01`. Nothing else of a point
-  changes. This is what JNT-4 does for hinges and balls, where a joint already made makes no other. Session's
-  call.
+  `4624c01` today offers a wheel that already has its tire. Two rim points of one `gender` in one part are one
+  **seat**, a place for one tire, when they are on one axle line, within 1 LDU, and within 15 LDU of each
+  other along it. When a seat is filled, all its points are marked, as both of `6014a`'s are in `6014ac01`:
+  its own is 6 LDU from the Shadow Library's. Two wheels on one axle are further apart: 34.5 LDU at the least
+  in the recon. So `122c01`, a plate with two bare wheels, has two seats. Nothing else of a point changes.
+  This is what JNT-4 does for hinges and balls, where a joint already made makes no other. Session's call.
 - **FUL-2** An assembly with one half only, such as a wheel on its axle with no tire, keeps the point without
   the field. Where there are several wheels and tires, a tire's wheel is the one TIR-2 item 1 gives, here and
   in CHE-1 and CHE-2.
@@ -219,10 +221,10 @@ of its own queued work on more kinds of connection.
 - **CHE-4** The run report counts the fit points placed by hand, by family; the pairs; the assemblies checked
   by CHE-1; and the points FUL-1 marked as filled.
 - **CHE-5** Tests hold: each reason HAN-1 refuses a point; a fit point through a mirrored reference; one no
-  longer needed; an assembly with both halves, one half, and two of each; an assembly that agrees and one that
-  does not; a point with no partner; and the points of `44771`, its wheel `15038`, `60602` and its frame
-  `60593`. Those four also join the reference connection points (CHK-5), so a later build that changes one
-  fails.
+  longer needed; an assembly with both halves, one half, and two of each; one seat with two points, and two
+  seats on one axle; an assembly that agrees and one that does not; a point with no partner; and the points of
+  `44771`, its wheel `15038`, `60602` and its frame `60593`. Those four also join the reference connection
+  points (CHK-5), so a later build that changes one fails.
 
 ### The review page
 
@@ -255,8 +257,9 @@ of its own queued work on more kinds of connection.
   - for `cyl`, the positions meet and the y directions lie along one line. Any turn about it is right, and so
     is either way round;
   - for `box`, the positions and all three directions meet;
-  - a point takes one partner at a time, and one marked `filled` takes none (FUL-1). A wheel takes one tire,
-    even when it has two rim points, as `6014a` has, one of which is the Shadow Library's mistake;
+  - a point takes one partner at a time, and one marked `filled` takes none (FUL-1). Rim points that make one
+    seat (FUL-1, with its numbers) take one tire between them, as the two of wheel `6014a` do, one of which is
+    the Shadow Library's mistake;
   - `filled` is new, so every full assembly is among the parts with changed connection points in
     `changes.json`, but no point moved;
   - a frame such as `60593` also has a hinge point for glass that opens. The two share one opening, so once
