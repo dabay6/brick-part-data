@@ -88,24 +88,29 @@ today.
   makes them exact before placing a part: keep y, make x square to it, and take z square to both, on the side it
   already is. The step that works out joints (`joints`) already treats finger points so (`Row::read` in
   `src/joints/row.rs`), and takes z as x cross y, which for them is the same. A longer or shorter direction still
-  means something where a point's `scale` value allows it: on an axle hole, y's length times the length in `secs` is
-  how deep the hole is. The readme says to take that length before making the direction one unit long. The readme's
-  "Some 575" tubes that share a mouth with a socket becomes "Some 650": counted as GTH-5 counts them, they are 633
-  today and 657 with the restored points.
+  means something where a point's `scale` value allows it: y's length multiplies the point's lengths along y, as on
+  an axle hole, and the length x and z share multiplies its radii. Both are given in `secs`, the value that lists a
+  `cyl` point's sections, each a shape, a radius and a length. The readme says to take those lengths before making
+  the directions one unit long. The readme's "Some 575" tubes that share a mouth with a socket becomes "Some 650":
+  counted as GTH-5 counts them, they are 633 today and 657 with the restored points.
 - **RND-4** Tests on small made-up libraries, as in `tests/inherit.rs`, show that a point with no `scale` value
   passes a turn written with rounded numbers and a squeeze of 0.9%, and is dropped by a reference that stretches it
   by 10%. The existing scale tests pass unchanged.
 - **RND-5** `references/points/15038.json` is remade with `references remake` on this branch, since `15038` goes
-  from 4 points to 8 and the references check would otherwise fail. It is committed after the owner has looked at
-  the part on the review page. `12896` becomes a reference too, in `references/points/`, added the way
-  `references/README.md` says. It then guards this fix, and is always on the review page, which otherwise shows a
-  sample. No other reference changes.
+  from 4 points to 8 and the references check would otherwise fail. `12896` becomes a reference too, in
+  `references/points/`, added the way `references/README.md` says. It then guards this fix, and is always on the
+  review page, which otherwise shows a sample. No other reference changes. The order: both files are made and
+  committed on the branch, the full build of RND-6 runs with them, and the owner looks at both parts on its review
+  page before validating. If a part looks wrong, the work goes back and its file is remade. `references/README.md`
+  asks for the owner's look first; here it comes before the merge instead, since only a reference is sure to be on
+  the page. Session's call.
 - **RND-6** Before the work is validated, a full build (the `build` command) runs on those sources and passes its
-  checks. Its `joints.json` is compared with one built without the change, matching points by position and not by
-  place. Every joint that differs involves one of the 257 parts, and each new or changed one is listed for the owner
-  with its two parts and its stops. The fit check (`src/checks/fits.rs`), which places the points of tires, wheels,
-  glass and frames with the same `through`, gives the same results as before, as it did in the throwaway copy. The
-  owner looks at `12896` and `15038` on the review page, the page a build writes to be looked over (`review.html`).
+  checks. Its `joints.json` is compared with one built without the change, with each point looked up by its place in
+  its part's file in `connections/` of the same build, and matched between the builds by type and position. Every
+  joint that differs involves one of the 257 parts, and each new or changed one is listed for the owner with its two
+  parts and its stops. The fit check (`src/checks/fits.rs`), which places the points of tires, wheels, glass and
+  frames with the same `through`, gives the same results as before, as it did in the throwaway copy. The owner looks
+  at `12896` and `15038` on the review page, the page a build writes to be looked over (`review.html`).
 
 ## Alternatives considered
 
