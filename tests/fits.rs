@@ -330,3 +330,18 @@ fn draws_a_pair_put_together_by_its_points() {
     assert_eq!(drawn[0].poses[0].position, [1.0, 2.0, -2.0]);
     assert_eq!(drawn[0].poses[0].rotation, ALONG_Z);
 }
+
+#[test]
+fn draws_a_pair_by_the_points_placed_by_hand() {
+    let dir = tempfile::tempdir().unwrap();
+    // Each part has the Shadow Library's point first, 2 or 5 along the axle from the one placed by hand.
+    let points = json!({
+        "tire": [point("F", "cyl", "rim8_6", 5.0, false), point("F", "cyl", "rim8_6", 0.0, true)],
+        "wheel": [point("M", "cyl", "rim8_6", 2.0, false), point("M", "cyl", "rim8_6", 0.0, true)],
+    });
+    check(dir.path(), &points, &[]);
+    sample(dir.path(), None);
+    let drawn = fits::sample(dir.path()).unwrap();
+    assert_eq!(drawn.len(), 1);
+    assert_eq!(drawn[0].poses[0].position, [0.0, 0.0, 0.0]);
+}

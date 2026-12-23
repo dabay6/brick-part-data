@@ -359,17 +359,23 @@ struct Pair<'a> {
 }
 
 /// Every pair of parts the points of `fits` join, by the two parts' names, the wheel or frame first. Two
-/// parts that can join in several ways are one pair, by the first point of each.
+/// parts that can join in several ways are one pair, by the first point of each, or the first placed by hand
+/// of that point's group.
 fn pairs(fits: &Fits) -> BTreeMap<[&str; 2], Pair<'_>> {
     let mut pairs = BTreeMap::new();
     for (first, socket, kind) in each(fits).filter(|(.., kind)| matches!(kind, JointKind::Wheel | JointKind::Frame)) {
         for (second, half, _) in
             each(fits).filter(|(_, half, other)| kind.partner() == Some(*other) && group(half) == group(socket))
         {
-            pairs.entry([first.as_str(), second.as_str()]).or_insert(Pair {
+            let pair = pairs.entry([first.as_str(), second.as_str()]).or_insert(Pair {
                 kind,
                 points: [socket, half],
             });
+            for (known, point) in pair.points.iter_mut().zip([socket, half]) {
+                if point.added && !known.added && group(point) == group(known) {
+                    *known = point;
+                }
+            }
         }
     }
     pairs
