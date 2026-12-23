@@ -36,6 +36,12 @@ fn archive(dir: &Path) -> PathBuf {
     dir.join("release/part-data-1.1.0.zip")
 }
 
+/// What the check of fit points found.
+const FITS: &str = r#"{ "placed": { "tire": 2, "wheel": 4 }, "without": { "glass": 1 }, "pairs": 3, "checked": 5,
+    "filled": 8, "out_of_place": [ { "assembly": "15038c01", "parts": ["15038", "44771"], "is_at": [0.0, 0.0, 3.0],
+    "put_at": [0.0, 0.0, 0.0], "turned": 0.0 } ], "alone": [ { "part": "7860", "kind": "tire", "group": "rim1_1" } ],
+    "other_groups": [], "unlisted": {}, "together": [] }"#;
+
 /// A build of three parts: 3001, printed and converted as its own shape, with every output; 3002 too
 /// big for a grid and given no connection points; 3003, obsolete, whose shape failed; with what every
 /// step and check wrote, its lookup of 20 names and its archive of three files.
@@ -90,6 +96,7 @@ fn build(dir: &Path) {
             ("shapes.json", &shapes.to_string()),
             ("grids.json", &grids.to_string()),
             ("connections.json", &connections.to_string()),
+            ("fits.json", FITS),
             ("joints.json", &joints.to_string()),
             ("joints/joints.json", "{}"),
             ("moved-stops.json", "null"),
@@ -548,4 +555,13 @@ fn reads_the_processor_and_the_peak_memory_from_proc() {
     if cfg!(target_os = "linux") {
         assert!(run.processor.is_some() && run.peak_memory_bytes.is_some());
     }
+}
+
+#[test]
+fn gives_what_the_check_of_fit_points_found() {
+    let dir = tempfile::tempdir().unwrap();
+    build(dir.path());
+    let report = report::build(dir.path(), None, run(), &archive(dir.path()), Before::default()).unwrap();
+    let report = serde_json::to_value(&report).unwrap();
+    assert_eq!(report["fits"], serde_json::from_str::<Value>(FITS).unwrap());
 }

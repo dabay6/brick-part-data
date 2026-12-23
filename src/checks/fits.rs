@@ -1,0 +1,376 @@
+//! Whether tires sit on their wheels, and glass in its frames, where LDraw's assemblies have them, going by
+//! the parts' fit points (CHE-1), and the points nothing joins (CHE-2). Nothing here fails a build: a sources
+//! update can move an assembly.
+
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::fs;
+use std::path::Path;
+use std::sync::Arc;
+
+use anyhow::{Context, Result};
+use serde::{Deserialize, Serialize};
+
+use crate::connections::by_hand::{self, JointKind};
+use crate::connections::convert::{LIST_FILE, Written};
+use crate::connections::fits::{
+    Fits, ON_AXLE, SEAT, TOGETHER, TURNED, apart, from_axle, group, kind, length, line_turned, turned,
+};
+use crate::connections::inherit::{Connection, through};
+use crate::ldraw::file::{Line, Point};
+use crate::ldraw::library::{Library, part_name};
+use crate::tables::names::{self, End, NAMES_FILE};
+
+/// What the check found, inside the build's folder.
+pub const REPORT_FILE: &str = "fits.json";
+/// How far, in LDU along any axis, an assembly may have a tire or glass from where the points put it (CHE-1).
+const OUT_OF_PLACE: f64 = 1.0;
+
+/// What the check found.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Report {
+    /// How many fit points are placed by hand, by what they are on (CHE-4).
+    pub placed: BTreeMap<JointKind, usize>,
+    /// How many tires and glasses were looked at and left without a point (HAN-4).
+    pub without: BTreeMap<JointKind, usize>,
+    /// How many pairs of parts the fit points join.
+    pub pairs: usize,
+    /// How many assemblies hold a pair with a point placed by hand, and were compared.
+    pub checked: usize,
+    /// How many fit points stand in an assembly that holds their partner already (FUL-1).
+    pub filled: usize,
+    /// The assemblies that have a tire or glass elsewhere than its points put it (CHE-1).
+    pub out_of_place: Vec<OutOfPlace>,
+    /// The points placed by hand that no part in the release joins (CHE-2).
+    pub alone: Vec<Alone>,
+    /// The assemblies whose two halves both have a fit point, but not of one group (CHE-2).
+    pub other_groups: Vec<OtherGroups>,
+    /// The parts whose points by hand gave way to a point of a group that is not a library group, with those
+    /// groups (CHE-2).
+    pub unlisted: BTreeMap<String, BTreeSet<Option<String>>>,
+    /// The pairs an assembly has together, each once for each assembly, those with no point placed by hand
+    /// among them.
+    pub together: Vec<Together>,
+}
+
+/// A tire or glass that an assembly has elsewhere than its points put it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct OutOfPlace {
+    /// The assembly.
+    pub assembly: String,
+    /// The wheel or frame, then the tire or glass.
+    pub parts: [String; 2],
+    /// Where the assembly has the tire's or glass's point, in its own coordinates.
+    pub is_at: Point,
+    /// Where the wheel's or frame's point puts it.
+    pub put_at: Point,
+    /// How far its axle or its pane is turned from there, in degrees.
+    pub turned: f64,
+}
+
+/// A point placed by hand that no part joins.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Alone {
+    /// The part.
+    pub part: String,
+    /// What the point is on.
+    pub kind: JointKind,
+    /// Its group.
+    pub group: String,
+}
+
+/// Two parts an assembly has together whose points are not of one group.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OtherGroups {
+    /// The assembly.
+    pub assembly: String,
+    /// The wheel or frame, then the tire or glass.
+    pub parts: [String; 2],
+    /// Each part's group.
+    pub groups: [String; 2],
+}
+
+/// Two parts of one group that an assembly has together.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Together {
+    /// The wheel or frame, then the tire or glass.
+    pub parts: [String; 2],
+    /// The assembly.
+    pub assembly: String,
+    /// Whether it has them where their points put them.
+    pub agrees: bool,
+}
+
+/// The connections list as this check reads it.
+#[derive(Deserialize)]
+struct ListView {
+    by_hand: by_hand::Report,
+    fits: Fits,
+    parts: Vec<PartView>,
+}
+
+#[derive(Deserialize)]
+struct PartView {
+    connections: Option<FilledView>,
+}
+
+#[derive(Deserialize)]
+struct FilledView {
+    #[serde(default)]
+    filled: usize,
+}
+
+/// A part's fit point, where a file that holds the part has it.
+#[derive(Clone, Debug)]
+struct Found {
+    part: String,
+    kind: JointKind,
+    point: Connection,
+}
+
+impl Found {
+    fn group(&self) -> &str {
+        self.point.values.get("group").map_or("", String::as_str)
+    }
+}
+
+/// Finds the fit points of the parts each file holds, a print's being its plain part's.
+struct Finder<'a> {
+    library: &'a Library,
+    fits: &'a Fits,
+    names: &'a BTreeMap<String, End>,
+    known: HashMap<String, Arc<Vec<Found>>>,
+}
+
+impl Finder<'_> {
+    /// The fit points of the parts in the file under `key`, in its coordinates. A file that is missing, does
+    /// not read, or holds itself gives none: converting it says why.
+    fn find(&mut self, key: &str) -> Arc<Vec<Found>> {
+        if let Some(known) = self.known.get(key) {
+            return Arc::clone(known);
+        }
+        self.known.insert(key.to_owned(), Arc::default());
+        let name = part_name(key);
+        let found = if let Some(points) = self.fits.points.get(name) {
+            points.iter().filter_map(|point| self.own(name, point)).collect()
+        } else if let Some(End::StandIn(plain)) = self.names.get(name) {
+            let points = self.find(&format!("{}.dat", plain.part));
+            placed(&points, &plain.rotation, &plain.position)
+        } else if self.library.is_primitive(key) {
+            Vec::new()
+        } else {
+            let lines = self.library.read(key).map_or_default(|file| file.lines);
+            let mut all = Vec::new();
+            for line in &lines {
+                if let Line::Reference {
+                    position,
+                    rotation,
+                    file,
+                    ..
+                } = line
+                {
+                    let points = self.find(&Library::key(file));
+                    all.extend(placed(&points, rotation, position));
+                }
+            }
+            all
+        };
+        let found = Arc::new(found);
+        self.known.insert(key.to_owned(), Arc::clone(&found));
+        found
+    }
+
+    fn own(&self, part: &str, point: &Written) -> Option<Found> {
+        let mut own = Connection::by_hand(point);
+        own.added = point.added;
+        Some(Found {
+            part: part.to_owned(),
+            kind: kind(point, &self.fits.library_groups)?,
+            point: own,
+        })
+    }
+}
+
+/// `points`, as a reference places them.
+fn placed(points: &[Found], rotation: &[f64; 9], position: &Point) -> Vec<Found> {
+    let place = |found: &Found| {
+        Some(Found {
+            point: through(&found.point, rotation, position)?,
+            ..found.clone()
+        })
+    };
+    points.iter().filter_map(place).collect()
+}
+
+/// The wheel that `half`, a tire, is on, or the frame that it, a glass, is in, among the parts of one
+/// assembly. A tire is on the nearest wheel along its axle line, and glass in the nearest frame; of the
+/// points of one seat, the one of its own group comes first. A tire on no wheel's axle line, which a point
+/// typed wrong leaves, is held against the nearest wheel of its group.
+fn partner<'a>(half: &Found, all: &'a [Found]) -> Option<&'a Found> {
+    let gap = |other: &Found| length(&apart(&half.point.position, &other.point.position));
+    let others = || all.iter().filter(|other| half.kind.partner() == Some(other.kind));
+    let same_group = |other: &&Found| other.group() == half.group();
+    let nearest = |found: &mut dyn Iterator<Item = &'a Found>| found.min_by(|a, b| gap(a).total_cmp(&gap(b)));
+    let on_axle = |other: &&Found| {
+        let (_, off) = from_axle(&half.point.position, &other.point.position, &other.point.orientation);
+        !half.kind.is_rim() || off <= ON_AXLE
+    };
+    let Some(first) = nearest(&mut others().filter(on_axle)) else {
+        return nearest(&mut others().filter(same_group));
+    };
+    let one_place = if half.kind.is_rim() { SEAT } else { TOGETHER };
+    let beside = |other: &&Found| length(&apart(&first.point.position, &other.point.position)) <= one_place;
+    nearest(&mut others().filter(on_axle).filter(beside).filter(same_group)).or(Some(first))
+}
+
+/// How far `half` is turned from the way its partner's point puts it, in degrees: a tire's axle from the
+/// wheel's, either way round, and glass in any direction (CHE-1).
+fn turn_between(half: &Found, partner: &Found) -> f64 {
+    let (a, b) = (&half.point.orientation, &partner.point.orientation);
+    if half.kind.is_rim() {
+        line_turned(a, b)
+    } else {
+        (0..3).map(|at| turned(a, b, at)).fold(0.0, f64::max)
+    }
+}
+
+/// Checks the fit points of the build in `build`, made from `library`, against every assembly of the library
+/// and against each other.
+///
+/// # Errors
+///
+/// Fails when the connections list or the names' ends cannot be read.
+pub fn check(build: &Path, library: &Library) -> Result<Report> {
+    let list: ListView = read_json(&build.join(LIST_FILE))?;
+    let ends = names::read(&build.join(NAMES_FILE))?;
+    let mut report = Report {
+        filled: list
+            .parts
+            .iter()
+            .filter_map(|part| Some(part.connections.as_ref()?.filled))
+            .sum(),
+        unlisted: list.by_hand.unlisted,
+        ..Report::default()
+    };
+    for without in &list.fits.without {
+        *report.without.entry(without.kind).or_default() += 1;
+    }
+    report.pairs = pairs(&list.fits).len();
+    for (part, point, kind) in each(&list.fits).filter(|(_, point, _)| point.added) {
+        *report.placed.entry(kind).or_default() += 1;
+        let joins = |(_, other, other_kind): (&String, &Written, JointKind)| {
+            kind.partner() == Some(other_kind) && group(other) == group(point)
+        };
+        if !each(&list.fits).any(joins) {
+            report.alone.push(Alone {
+                part: part.clone(),
+                kind,
+                group: group(point).to_owned(),
+            });
+        }
+    }
+    let mut finder = Finder {
+        library,
+        fits: &list.fits,
+        names: &ends,
+        known: HashMap::new(),
+    };
+    for key in library.parts() {
+        let assembly = part_name(key);
+        // A print and an old name hold what the part they are drawn as does, which is checked by itself.
+        if matches!(ends.get(assembly), Some(End::StandIn(_) | End::Renamed(_))) {
+            continue;
+        }
+        compare(assembly, &finder.find(key), &mut report);
+    }
+    Ok(report)
+}
+
+/// Compares each tire and glass in `all`, the fit points of one assembly, with where its partner's point
+/// puts it, into `report`.
+fn compare(assembly: &str, all: &[Found], report: &mut Report) {
+    let mut compared = false;
+    for half in all
+        .iter()
+        .filter(|found| matches!(found.kind, JointKind::Tire | JointKind::Glass))
+    {
+        let Some(partner) = partner(half, all) else { continue };
+        let parts = [partner.part.clone(), half.part.clone()];
+        if partner.group() != half.group() {
+            report.other_groups.push(OtherGroups {
+                assembly: assembly.to_owned(),
+                parts,
+                groups: [partner.group().to_owned(), half.group().to_owned()],
+            });
+            continue;
+        }
+        let turned = turn_between(half, partner);
+        let gap = apart(&half.point.position, &partner.point.position);
+        let agrees = turned <= TURNED && gap.iter().all(|gap| gap.abs() <= OUT_OF_PLACE);
+        let by_hand = half.point.added || partner.point.added;
+        compared |= by_hand;
+        if by_hand && !agrees {
+            report.out_of_place.push(OutOfPlace {
+                assembly: assembly.to_owned(),
+                parts: parts.clone(),
+                is_at: half.point.position,
+                put_at: partner.point.position,
+                turned,
+            });
+        }
+        report.together.push(Together {
+            parts,
+            assembly: assembly.to_owned(),
+            agrees,
+        });
+    }
+    report.checked += usize::from(compared);
+}
+
+/// Every fit point of `fits`, with its part and its kind.
+fn each(fits: &Fits) -> impl Iterator<Item = (&String, &Written, JointKind)> {
+    fits.points.iter().flat_map(move |(part, points)| {
+        points
+            .iter()
+            .filter_map(move |point| Some((part, point, kind(point, &fits.library_groups)?)))
+    })
+}
+
+/// Every pair of parts the points of `fits` join, by the two parts' names, the wheel or frame first. Two
+/// parts that can join in several ways are one pair.
+fn pairs(fits: &Fits) -> BTreeSet<[&str; 2]> {
+    let mut pairs = BTreeSet::new();
+    for (first, socket, kind) in each(fits).filter(|(.., kind)| matches!(kind, JointKind::Wheel | JointKind::Frame)) {
+        for (second, ..) in
+            each(fits).filter(|(_, half, other)| kind.partner() == Some(*other) && group(half) == group(socket))
+        {
+            pairs.insert([first.as_str(), second.as_str()]);
+        }
+    }
+    pairs
+}
+
+/// Writes what the check found into the build's folder.
+///
+/// # Errors
+///
+/// Fails when the file cannot be written.
+pub fn write(report: &Report, build: &Path) -> Result<()> {
+    let path = build.join(REPORT_FILE);
+    let mut text = serde_json::to_string_pretty(report)?;
+    text.push('\n');
+    fs::write(&path, text).with_context(|| format!("writing {}", path.display()))
+}
+
+/// Reads what the check wrote into the build's folder.
+///
+/// # Errors
+///
+/// Fails when the file cannot be read, or does not hold what the check found.
+pub fn read(build: &Path) -> Result<Report> {
+    read_json(&build.join(REPORT_FILE))
+}
+
+fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T> {
+    let text = fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
+    serde_json::from_str(&text).with_context(|| format!("reading {}", path.display()))
+}

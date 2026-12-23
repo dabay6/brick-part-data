@@ -10,7 +10,7 @@ use std::time::Instant;
 use anyhow::{Context, Result, bail};
 use brick_part_data::checks::report::{self as run_report, Before, Run};
 use brick_part_data::checks::sample::{self, Candidates};
-use brick_part_data::checks::{joints as joints_check, overlap, prints, results, review};
+use brick_part_data::checks::{fits as fits_check, joints as joints_check, overlap, prints, results, review};
 use brick_part_data::connections::by_hand;
 use brick_part_data::connections::convert::{self as connections_convert, ByHand, NO_POINTS};
 use brick_part_data::connections::fits;
@@ -509,6 +509,7 @@ fn build_release(args: &BuildArgs) -> Result<()> {
     let references = references_check(&build, &ldraw, &shadow, &args.references)?;
     let overlap = overlap_check(&build, &args.sources, &args.pins, &args.limits)?;
     let prints = prints_check(&build, &files)?;
+    check_fits(&build, &files)?;
     let unreached = package(
         &build,
         &ldraw,
@@ -618,6 +619,43 @@ fn overlap_check(build: &Path, models: &Path, pins_file: &Path, limits: &Path) -
         println!("no shape, {why}: {} names, placed {} times", count.names, count.placed);
     }
     Ok(report)
+}
+
+/// Checks where the fit points of the build in `build` put tires and glass against the assemblies of
+/// `library`, and writes what it found there (CHE-1, CHE-2).
+fn check_fits(build: &Path, library: &Library) -> Result<()> {
+    let report = fits_check::check(build, library)?;
+    fits_check::write(&report, build)?;
+    for found in &report.out_of_place {
+        let ([first, second], [x, y, z], [px, py, pz]) = (&found.parts, found.is_at, found.put_at);
+        eprintln!(
+            "{}: has {second} at {x} {y} {z}, where the point of {first} puts it at {px} {py} {pz}, turned by {:.1} \
+             degrees",
+            found.assembly, found.turned
+        );
+    }
+    for alone in &report.alone {
+        eprintln!("{}: no part joins its point of the group {}", alone.part, alone.group);
+    }
+    for found in &report.other_groups {
+        let ([first, second], [one, other]) = (&found.parts, &found.groups);
+        eprintln!(
+            "{}: has {second}, of the group {other}, on {first}, of the group {one}",
+            found.assembly
+        );
+    }
+    for part in report.unlisted.keys() {
+        eprintln!("{part}: the Shadow Library's own point is used, but its group is not a library group");
+    }
+    println!(
+        "{} fit points placed by hand; {} pairs; {} assemblies checked, {} out of place; {} points filled",
+        report.placed.values().sum::<usize>(),
+        report.pairs,
+        report.checked,
+        report.out_of_place.len(),
+        report.filled
+    );
+    Ok(())
 }
 
 /// Compares the prints of `library` with their plain parts, by the build in `build`, and writes what it
