@@ -30,7 +30,8 @@ length by up to 0.5%, so pieces that are only turned lose their points. Torso `1
 arms, a hand and a baseball glove. It should have 15 points (5, 3, 3, 3 and 1), and has only the torso's 5.
 
 **Measured** on the sources of release 2.0.3, those `sources/pins.json` names, with a throwaway copy of the
-converter:
+converter (its change, `trial.diff`, and the scripts are in `measure/` in the work item's report folder, outside the
+repository):
 
 | Largest change in an axis's length, where a point is dropped today | Drops |
 |---|---|
@@ -80,9 +81,11 @@ today.
 - **RND-3** On those sources, the `connections` command gives 257 parts 1,784 more points: 1,677 `cyl`, 50 `clp`, 47
   `gen` and 10 `fgr`. 15 of those parts have none today. In every part, today's points keep their values and their
   order among themselves. Restored points stand where gathering puts them, so a point after one gets a later place
-  in the list. Session's call: any gain of points does this, and `joints.json`, which names points by place, is made
-  from the same build. `12896` has 15 points and `973`, the bare torso, still has 5. The counts, and that no point
-  of today is gone or changed, are checked by comparing the command's output from before and after the change.
+  in the list. Session's call: places are only good within one release, as FIL-1a of
+  `docs/specs/2026-12-18-joint-stops-design.md` says, and `joints.json`, which names points by place, comes from the
+  same build. GTH-7, which put tube points last so that no other point moved, still holds: the tube points stay
+  last. `12896` has 15 points and `973`, the bare torso, still has 5. The counts, and that no point of today is gone
+  or changed, are checked by comparing the command's output from before and after the change.
 - **RND-3a** The release readme (`src/package/credits.rs`) says, for the types other than `tube`, that a point's
   directions can be slightly off one unit long or off square, a few of them by several degrees, and how a reader
   makes them exact before placing a part: keep y, make x square to it, and take z square to both, on the side it
@@ -93,6 +96,8 @@ today.
   `cyl` point's sections, each a shape, a radius and a length. The readme says to take those lengths before making
   the directions one unit long. The readme's "Some 575" tubes that share a mouth with a socket becomes "Some 650":
   counted as GTH-5 counts them, they are 633 today and 657 with the restored points.
+- **RND-3b** The release readme says that this release's restored points moved others to later places in the lists
+  of the parts that gained them, and that a reader must not carry a point's place over from another release.
 - **RND-4** Tests on small made-up libraries, as in `tests/inherit.rs`, show that a point with no `scale` value
   passes a turn written with rounded numbers and a squeeze of 0.9%, and is dropped by a reference that stretches it
   by 10%. The existing scale tests pass unchanged.
@@ -107,10 +112,11 @@ today.
 - **RND-6** Before the work is validated, a full build (the `build` command) runs on those sources and passes its
   checks. Its `joints.json` is compared with one built without the change, with each point looked up by its place in
   its part's file in `connections/` of the same build, and matched between the builds by type and position. Every
-  joint that differs involves one of the 257 parts, and each new or changed one is listed for the owner with its two
-  parts and its stops. The fit check (`src/checks/fits.rs`), which places the points of tires, wheels, glass and
-  frames with the same `through`, gives the same results as before, as it did in the throwaway copy. The owner looks
-  at `12896` and `15038` on the review page, the page a build writes to be looked over (`review.html`).
+  joint that differs involves one of the 257 parts, and each new, changed or removed one is listed for the owner
+  with its two parts and its stops, and for a removed one the restored point that closed it. The fit check
+  (`src/checks/fits.rs`), which places the points of tires, wheels, glass and frames with the same `through`, gives
+  the same results as before, as it did in the throwaway copy. The owner looks at `12896` and `15038` on the review
+  page, the page a build writes to be looked over (`review.html`).
 
 ## Alternatives considered
 
@@ -132,8 +138,12 @@ today.
 - **Restored points away from the part's surface.** The `connections` command lists such points as `off_part`. Three
   restored ones join that list, in `15396c01`, `30171c01` and `49737`. The last two already have one there from the
   same kind of piece. The list is a report and fails nothing.
-- **New joints.** The `fgr` and some `gen` points can make hinges and ball joints that were never worked out. RND-6
-  lists each for the owner.
+- **New and removed joints.** The `fgr` and some `gen` points can make hinges and ball joints that were never worked
+  out. They can also remove one: a point whose other half is in the same assembly is already joined, and is left out
+  (JNT-4 of the joint stops spec). RND-6 lists each for the owner.
+- **A reader that stored a point's place from an earlier release** takes another point on the 257 parts, without
+  notice. RND-3b tells readers. Putting restored points after today's was weighed and rejected: the converter would
+  have to remember which points an old rule dropped, for good.
 
 ## Left to the builder
 
