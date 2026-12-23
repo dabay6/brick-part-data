@@ -290,6 +290,49 @@ fn keeps_points_through_a_scaled_reference_only_as_their_scale_allows() {
     assert_eq!(ids, ["y", "both", "r", "both"]);
 }
 
+/// The positions along x of the points `part` gets from `parts/sub.dat`, whose Shadow Library file is `snap`.
+fn kept(part: &str, snap: &str) -> Vec<f64> {
+    let dir = tempfile::tempdir().unwrap();
+    let (library, shadow) = libraries(
+        dir.path(),
+        &[("parts/part.dat", part), ("parts/sub.dat", "0 Sub\n")],
+        &[("parts/sub.dat", snap)],
+    );
+    let points = Inheritance::new(&library, &shadow).points("part.dat").unwrap();
+    points.iter().map(|point| point.position[0]).collect()
+}
+
+#[test]
+fn keeps_points_through_a_turn_written_with_rounded_numbers() {
+    // Turns by 10 and by 120 degrees, whose rounded numbers change a length by 0.04% and 0.34%; a squeeze of
+    // 0.9% along z; and a stretch of 10% along y.
+    let part = "0 Part\n\
+        1 16 1 0 0 0.985 -0.17 0 0.17 0.985 0 0 0 1 sub.dat\n\
+        1 16 2 0 0 -0.5 -0.87 0 0.87 -0.5 0 0 0 1 sub.dat\n\
+        1 16 3 0 0 1 0 0 0 1 0 0 0 0.991 sub.dat\n\
+        1 16 4 0 0 1 0 0 0 1.1 0 0 0 1 sub.dat\n";
+    assert_eq!(kept(part, STUD), [1.0, 2.0, 3.0]);
+}
+
+#[test]
+fn measures_a_change_against_the_length_of_the_axis_itself() {
+    // The point's y axis is 0.1 long. Made 5% longer it changes by 0.005, little beside 1 but not beside 0.1.
+    let snap = "0 !LDCAD SNAP_CYL [id=short] [ori=1 0 0 0 0.1 0 0 0 1]\n";
+    let part = "0 Part\n\
+        1 16 1 0 0 1 0 0 0 1.005 0 0 0 1 sub.dat\n\
+        1 16 2 0 0 1 0 0 0 1.05 0 0 0 1 sub.dat\n";
+    assert_eq!(kept(part, snap), [1.0]);
+}
+
+#[test]
+fn takes_x_and_z_as_scaled_alike_within_1_in_100() {
+    let snap = "0 !LDCAD SNAP_CYL [id=round] [scale=ROnly]\n";
+    let part = "0 Part\n\
+        1 16 1 0 0 2 0 0 0 1 0 0 0 2.01 sub.dat\n\
+        1 16 2 0 0 2 0 0 0 1 0 0 0 2.1 sub.dat\n";
+    assert_eq!(kept(part, snap), [1.0]);
+}
+
 #[test]
 fn fails_on_a_reference_loop_or_a_missing_include() {
     let dir = tempfile::tempdir().unwrap();
