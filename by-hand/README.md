@@ -73,7 +73,9 @@ is z:
 ```
 
 Glass and its frame each have a point at the middle of the pane, the same place and the same three directions
-once the glass is in, with z square to the pane. This is glass in the x and y directions:
+once the glass is in, with z square to the pane. Glass that bends round several faces has its point at the middle
+of the box around it, with the directions as drawn. A frame with several openings has a point for each. This is
+glass in the x and y directions:
 
 ```json
 { "type": "gen", "position": [0, 33.5, -5], "orientation": [1, 0, 0, 0, 1, 0, 0, 0, 1],

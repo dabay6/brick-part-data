@@ -23,6 +23,20 @@
       ]
     },
     {
+      "part": "11293",
+      "note": "A frame, at the middle of its glass 11297, which LDraw's 11293c01 has at the same origin.",
+      "points": [
+        {"type": "gen", "position": [0.0, 43.99, -61.7], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "box 59 41 36.5", "gender": "F", "group": "glass11297", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "11297",
+      "note": "Window glass, at the middle of the box around it, since it bends round several faces, with the directions as drawn. LDraw's 11293c01 has it in the frame 11293, at the same origin.",
+      "points": [
+        {"type": "gen", "position": [0.0, 43.99, -61.7], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "box 59 41 36.5", "gender": "M", "group": "glass11297", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
       "part": "11957",
       "note": "A tire, at the middle of its inside. LDraw's 88517c01 has it on the wheel 88517.",
       "points": [
@@ -48,6 +62,20 @@
       "note": "A tire, at the middle of its inside. LDraw's 42716c01 has it on the wheel 42716. The rim of that wheel is that of 56145, so its group and that of the tire 44309 are one.",
       "points": [
         {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 34 21", "gender": "F", "group": "rim34_42", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "15536",
+      "note": "A frame, at the middle of its glass 15537, which fills its opening when drawn at the same origin. No LDraw assembly has the two together.",
+      "points": [
+        {"type": "gen", "position": [0.0, 79.01, -135.24], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "box 57 71.5 110.5", "gender": "F", "group": "glass15537", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "15537",
+      "note": "Window glass, at the middle of the box around it, since it bends round several faces, with the directions as drawn. No LDraw assembly has it in a frame. Drawn at the same origin as 15536, it fills the opening of that frame.",
+      "points": [
+        {"type": "gen", "position": [0.0, 79.01, -135.24], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "box 57 71.5 110.5", "gender": "M", "group": "glass15537", "match": "group", "mirror": "cor"}}
       ]
     },
     {
@@ -104,6 +132,13 @@
       "note": "A tire, at the middle of its inside. LDraw's 30155c01 has it on the wheel 30155.",
       "points": [
         {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 19 6.5", "gender": "F", "group": "rim19_13", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "2377",
+      "note": "A frame, at the middle of its glass 4862, which fills its opening when drawn at the same origin. No LDraw assembly has the two together.",
+      "points": [
+        {"type": "gen", "position": [0.0, 22.0, -6.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "box 16 18 4", "gender": "F", "group": "glass4862", "match": "group", "mirror": "cor"}}
       ]
     },
     {
@@ -205,6 +240,20 @@
       ]
     },
     {
+      "part": "2917",
+      "note": "A frame, at the middle of its glass 2918, which fills its opening when drawn at the same origin. No LDraw assembly has the two together.",
+      "points": [
+        {"type": "gen", "position": [0.0, 42.0, -14.5], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "box 59 30 50.5", "gender": "F", "group": "glass2918", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "2918",
+      "note": "Window glass, at the middle of the box around it, since it bends round several faces, with the directions as drawn. No LDraw assembly has it in a frame. Drawn at the same origin as 2917, it fills the opening of that frame.",
+      "points": [
+        {"type": "gen", "position": [0.0, 42.0, -14.5], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "box 59 30 50.5", "gender": "M", "group": "glass2918", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
       "part": "2994",
       "note": "A wheel. No LDraw assembly has it with a tire. Its point is where the middle of the tire 6578 comes when the two are drawn together. The group is named for the rim: 23 LDU in radius under the tire, with 25 between its outer ridges.",
       "points": [
@@ -283,6 +332,20 @@
       ]
     },
     {
+      "part": "30185",
+      "note": "A frame, at the middle of its glass 30186, which LDraw's 30185c01 has at the same origin.",
+      "points": [
+        {"type": "gen", "position": [0.0, 70.0, 14.1], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "box 76 66 20", "gender": "F", "group": "glass30186", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "30186",
+      "note": "Window glass, at the middle of the box around it, since it bends round several faces, with the directions as drawn. LDraw's 30185c01 has it in the frame 30185, at the same origin.",
+      "points": [
+        {"type": "gen", "position": [0.0, 70.0, 14.1], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "box 76 66 20", "gender": "M", "group": "glass30186", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
       "part": "30190",
       "note": "A wheel, with the middle of its rim where LDraw's 30187c01 has the middle of its tire 6015. The group is named for the rim: 12 LDU in radius where the tire touches it lowest, in a groove 6 wide.",
       "points": [
@@ -294,6 +357,20 @@
       "note": "A wheel. No LDraw assembly has it with a tire. Its rim is that of 51377, and has the tires of that one. The group is named for the rim: 18 LDU in radius where the tire touches it lowest, in a groove 8 wide.",
       "points": [
         {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 21 7", "gender": "M", "group": "rim18_8", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "30288",
+      "note": "A frame, at the middle of the pane of the glass 30321, which fills its raised frame when drawn at 0 40 -52. No LDraw assembly has the two together.",
+      "points": [
+        {"type": "gen", "position": [0.0, 58.0, -52.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "box 44 18 2", "gender": "F", "group": "glass30321", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "30321",
+      "note": "Window glass, at the middle of its pane. No LDraw assembly has it in a frame. Drawn at 0 40 -52 in 30288, it fills the raised frame of that part.",
+      "points": [
+        {"type": "gen", "position": [0.0, 18.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "box 44 18 2", "gender": "M", "group": "glass30321", "match": "group", "mirror": "cor"}}
       ]
     },
     {
@@ -438,6 +515,13 @@
       ]
     },
     {
+      "part": "3233",
+      "note": "A frame, at the middle of its glass 4036, which fills its opening when drawn at the same origin. No LDraw assembly has the two together.",
+      "points": [
+        {"type": "gen", "position": [0.0, 34.0, -6.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "box 16 31 4", "gender": "F", "group": "glass4036", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
       "part": "32476",
       "note": "At the center of the sphere its shape draws.",
       "points": [
@@ -470,6 +554,13 @@
       "note": "A tire, at the middle of its inside. LDraw's 3482c01 has it on the wheel 3482.",
       "points": [
         {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 19 6.5", "gender": "F", "group": "rim19_13", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "35157",
+      "note": "Window glass of a train door, where the Shadow Library has the point of the glass 4183, whose place it takes. Drawn at the same origin as the door 4181, it fills the opening. The directions are that library's, with x square to the pane.",
+      "points": [
+        {"type": "gen", "position": [4.0, 36.0, 30.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "box 4 33 24", "gender": "M", "group": "winTrain", "match": "group", "mirror": "cor"}}
       ]
     },
     {
@@ -515,10 +606,59 @@
       ]
     },
     {
+      "part": "3761",
+      "note": "A frame, at the middle of its glass 3762, which fills its opening when drawn at the same origin. No LDraw assembly has the two together.",
+      "points": [
+        {"type": "gen", "position": [0.0, -52.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "box 51 49 2.5", "gender": "F", "group": "glass3762", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "3762",
+      "note": "Window glass, at the middle of its pane. No LDraw assembly has it in a frame. Drawn at the same origin as 3761, it fills the opening of that frame.",
+      "points": [
+        {"type": "gen", "position": [0.0, -52.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "box 51 49 2.5", "gender": "M", "group": "glass3762", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
       "part": "3779",
       "note": "Where a ball of radius 8 touches the back rib, the floor and both walls.",
       "points": [
         {"type": "gen", "position": [20.0, -12.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 8", "gender": "F", "match": "size", "mirror": "cor", "placement": "free"}}
+      ]
+    },
+    {
+      "part": "40066",
+      "note": "A frame, at the middle of its glass 65066, which fills its opening when drawn at the same origin. No LDraw assembly has the two together.",
+      "points": [
+        {"type": "gen", "position": [0.0, 84.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "box 39.5 76.5 2", "gender": "F", "group": "glass65066", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "4033",
+      "note": "A frame, at the middle of its glass 4034, which LDraw's 4033c01 has at the same origin.",
+      "points": [
+        {"type": "gen", "position": [0.0, 34.0, -6.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "box 37 30 4", "gender": "F", "group": "glass4034", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "4034",
+      "note": "Window glass, at the middle of its pane. LDraw's 4033c01 has it in the frame 4033, at the same origin.",
+      "points": [
+        {"type": "gen", "position": [0.0, 34.0, -6.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "box 37 30 4", "gender": "M", "group": "glass4034", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "4035",
+      "note": "A frame, at the middle of its glass 4036, which LDraw's 4035c01 has at the same origin.",
+      "points": [
+        {"type": "gen", "position": [0.0, 34.0, -6.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "box 16 31 4", "gender": "F", "group": "glass4036", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "4036",
+      "note": "Window glass, at the middle of its pane. LDraw's 4035c01 has it in the frame 4035, at the same origin.",
+      "points": [
+        {"type": "gen", "position": [0.0, 34.0, -6.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "box 16 31 4", "gender": "M", "group": "glass4036", "match": "group", "mirror": "cor"}}
       ]
     },
     {
@@ -599,6 +739,20 @@
       ]
     },
     {
+      "part": "42819",
+      "note": "A train door, where the Shadow Library has the point of the door 4182. The glass 35157, turned round, fills its opening. No LDraw assembly has the two together.",
+      "points": [
+        {"type": "gen", "position": [-4.0, 36.0, 30.0], "orientation": [-1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, -1.0], "values": {"bounding": "box 4 33 24", "gender": "F", "group": "winTrain", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "43967",
+      "note": "A train door, where the Shadow Library has the point of the door 4181. Drawn at the same origin, the glass 35157 fills its opening. No LDraw assembly has the two together.",
+      "points": [
+        {"type": "gen", "position": [4.0, 36.0, 30.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "box 4 33 24", "gender": "F", "group": "winTrain", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
       "part": "4410",
       "note": "A tire, at the middle of its inside. No LDraw assembly has it on a wheel. Its inside is that of the tire 23798, so it goes on the wheels of that tire.",
       "points": [
@@ -624,6 +778,20 @@
       "note": "A tire, at the middle of its inside. LDraw's 56145c02 has it on the wheel 56145.",
       "points": [
         {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 34 21", "gender": "F", "group": "rim34_42", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "4447",
+      "note": "A frame, at the middle of its glass 4448, which fills its opening when drawn at the same origin. No LDraw assembly has the two together.",
+      "points": [
+        {"type": "gen", "position": [0.0, 34.0, -33.73], "orientation": [1.0, 0.0, 0.0, 0.0, 0.755711, 0.654905, 0.0, -0.654905, 0.755711], "values": {"bounding": "box 37 39.5 3", "gender": "F", "group": "glass4448", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "4448",
+      "note": "Window glass, at the middle of its sloping pane, with z tilted to be square to it. No LDraw assembly has it in a frame. Drawn at the same origin as 4447, it fills the opening of that frame.",
+      "points": [
+        {"type": "gen", "position": [0.0, 34.0, -33.73], "orientation": [1.0, 0.0, 0.0, 0.0, 0.755711, 0.654905, 0.0, -0.654905, 0.755711], "values": {"bounding": "box 37 39.5 3", "gender": "M", "group": "glass4448", "match": "group", "mirror": "cor"}}
       ]
     },
     {
@@ -684,6 +852,13 @@
       ]
     },
     {
+      "part": "45406",
+      "note": "A frame, at the middle of its glass 46103, which LDraw's 45406c01 has at the same origin.",
+      "points": [
+        {"type": "gen", "position": [0.0, 47.0, -28.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "box 59 25 38", "gender": "F", "group": "glass46103", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
       "part": "458",
       "note": "A tire, at the middle of its inside. LDraw's 501ac01 has it on the wheel 867.",
       "points": [
@@ -702,6 +877,13 @@
       "note": "A tire, at the middle of its inside. LDraw's 56908c01 has it on the wheel 56908.",
       "points": [
         {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 50 29", "gender": "F", "group": "rim50_58", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "46103",
+      "note": "Window glass, at the middle of the box around it, since it bends round several faces, with the directions as drawn. LDraw's 45406c01 has it in the frame 45406, at the same origin.",
+      "points": [
+        {"type": "gen", "position": [0.0, 47.0, -28.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "box 59 25 38", "gender": "M", "group": "glass46103", "match": "group", "mirror": "cor"}}
       ]
     },
     {
@@ -731,6 +913,21 @@
       "note": "At the center of the sphere its shape draws.",
       "points": [
         {"type": "gen", "position": [-30.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 8", "gender": "M", "match": "size", "mirror": "cor", "placement": "free"}}
+      ]
+    },
+    {
+      "part": "4862",
+      "note": "Window glass, at the middle of its pane. No LDraw assembly has it in a frame. Drawn at the same origin as 2377, it fills the opening of that frame.",
+      "points": [
+        {"type": "gen", "position": [0.0, 22.0, -6.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "box 16 18 4", "gender": "M", "group": "glass4862", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "4863",
+      "note": "A frame with two openings, each with a point at the middle of the pane of the glass 4862 drawn in it, 20 LDU to either side. No LDraw assembly has the two together.",
+      "points": [
+        {"type": "gen", "position": [-20.0, 22.0, -6.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "box 16 18 4", "gender": "F", "group": "glass4862", "match": "group", "mirror": "cor"}},
+        {"type": "gen", "position": [20.0, 22.0, -6.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "box 16 18 4", "gender": "F", "group": "glass4862", "match": "group", "mirror": "cor"}}
       ]
     },
     {
@@ -1089,6 +1286,13 @@
       ]
     },
     {
+      "part": "65066",
+      "note": "Window glass, at the middle of its pane. No LDraw assembly has it in a frame. Drawn at the same origin as 40066, it fills the opening of that frame.",
+      "points": [
+        {"type": "gen", "position": [0.0, 84.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "box 39.5 76.5 2", "gender": "M", "group": "glass65066", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
       "part": "65132",
       "note": "On the fingers of clh7.dat, 4 LDU out from it as on clh10.dat; their widths measured.",
       "points": [
@@ -1111,6 +1315,13 @@
       "note": "A wheel. No LDraw assembly has it with a tire. Its point is where the middle of the tire 6292 comes when the two are drawn together. The group is named for the rim: 24 LDU in radius under the tire's lip, beside a flange 18 wide that fills the tire.",
       "points": [
         {"type": "gen", "position": [0.0, 0.0, 3.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 41 13", "gender": "M", "group": "rim24_18", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "6556",
+      "note": "A frame, at the middle of its glass 4034, which fills its opening when drawn at the same origin. No LDraw assembly has the two together.",
+      "points": [
+        {"type": "gen", "position": [0.0, 34.0, -6.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "box 37 30 4", "gender": "F", "group": "glass4034", "match": "group", "mirror": "cor"}}
       ]
     },
     {
@@ -1233,6 +1444,13 @@
       ]
     },
     {
+      "part": "6798",
+      "note": "A frame, at the middle of the pane of its glass 7757, which goes in at 0 4.5 5, as the LDraw file of the glass says.",
+      "points": [
+        {"type": "gen", "position": [0.0, 22.25, 5.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "box 26 19 2", "gender": "F", "group": "glass7757", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
       "part": "68577",
       "note": "A wheel, with the middle of its rim where LDraw's 68577c01 has the middle of its tire 23799.",
       "points": [
@@ -1324,6 +1542,13 @@
       ]
     },
     {
+      "part": "7757",
+      "note": "Window glass, at the middle of its pane. Its LDraw file says it goes in 6798 at 0 4.5 5, and the drawing agrees.",
+      "points": [
+        {"type": "gen", "position": [0.0, 17.75, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "box 26 19 2", "gender": "M", "group": "glass7757", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
       "part": "7860",
       "note": "A tire, at the middle of its inside. No LDraw assembly has it on a wheel. Drawn with the wheel 7877 at the same origin, its inside sits on that rim, between its ridges.",
       "points": [
@@ -1398,6 +1623,20 @@
       "note": "A tire, at the middle of its inside. LDraw's 55981c05 has it on the wheel 55981.",
       "points": [
         {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 18 4", "gender": "F", "group": "rim18_8", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "89648",
+      "note": "A frame, at the middle of its glass 89649, which LDraw's 89648c01 has at the same origin.",
+      "points": [
+        {"type": "gen", "position": [0.0, 22.0, -8.87], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "box 78 18 19", "gender": "F", "group": "glass89649", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "89649",
+      "note": "Window glass, at the middle of the box around it, since it bends round several faces, with the directions as drawn. LDraw's 89648c01 has it in the frame 89648, at the same origin.",
+      "points": [
+        {"type": "gen", "position": [0.0, 22.0, -8.87], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "box 78 18 19", "gender": "M", "group": "glass89649", "match": "group", "mirror": "cor"}}
       ]
     },
     {
@@ -1554,5 +1793,5 @@
       "why": "No one wheel fits it. It is 74 LDU wide inside, and each of its two beads would need a wheel 46334 of its own, side by side."
     }
   ],
-  "library_groups": ["rim42_31", "rim47_31", "rim8_6"]
+  "library_groups": ["rim42_31", "rim47_31", "rim8_6", "winTrain"]
 }

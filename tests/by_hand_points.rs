@@ -2,7 +2,7 @@
 //! with a note, with values that pair with its mates and pass a mirrored reference, and with the files
 //! it was made from. TIR-1, GLS-1, HAN-2 and CHE-5: so do the first tires, wheels, glass and frames, each
 //! with the points of its partner. TIR-2 to TIR-6: every tire the spec counts is placed or left out by name, in
-//! a group that has a wheel.
+//! a group that has a wheel. GLS-2 and GLS-3: every glass is placed, in a group that has a frame.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -14,6 +14,12 @@ const FINGERS: [&str; 7] = ["44568", "50337", "51482", "53923", "65132", "65133"
 const BALLS: [&str; 24] = [
     "100943", "2578a", "30395", "32476", "3779", "41668", "47297", "47972", "50922", "51482", "60176", "61053",
     "61054", "62386", "67695", "67696", "90605", "90607", "90608", "90613", "90615", "90616", "90634", "93571",
+];
+
+/// The glass with no connection file in release 2.0.3 (GLS-2).
+const GLASS: [&str; 16] = [
+    "11297", "15537", "2918", "30186", "30321", "35157", "3762", "4034", "4036", "4448", "46103", "4862", "60602",
+    "65066", "7757", "89649",
 ];
 
 fn folder() -> PathBuf {
@@ -183,6 +189,55 @@ fn a_wheel_has_its_point_where_its_tire_goes() {
         let entry = parts.iter().find(|entry| entry.part == part).unwrap();
         assert_eq!(entry.beside, Some(Beside(Some("rim8_6".to_owned()))), "{part}");
     }
+}
+
+#[test]
+fn every_glass_has_a_frame_of_its_group() {
+    let points = read_points(&folder()).unwrap();
+    assert_eq!(with(&points.parts, JointKind::Glass), GLASS.into());
+    for (group, [glass, frames]) in groups(&points.parts, [JointKind::Glass, JointKind::Frame]) {
+        assert!(!glass.is_empty() && !frames.is_empty(), "{group}");
+        let named = glass.first().map(|first| format!("glass{first}"));
+        assert!(
+            points.library_groups.contains(group) || named.as_deref() == Some(group),
+            "{group}"
+        );
+    }
+}
+
+#[test]
+fn a_frame_has_its_points_where_its_glass_goes() {
+    let parts = read_points(&folder()).unwrap().parts;
+    // Each frame, its glass, and where the glass goes in the frame.
+    for (frame, glass, places) in [
+        ("11293", "11297", &[[0.0, 0.0, 0.0]][..]),
+        ("6556", "4034", &[[0.0, 0.0, 0.0]]),
+        ("3233", "4036", &[[0.0, 0.0, 0.0]]),
+        ("4447", "4448", &[[0.0, 0.0, 0.0]]),
+        ("4863", "4862", &[[-20.0, 0.0, 0.0], [20.0, 0.0, 0.0]]),
+        ("6798", "7757", &[[0.0, 4.5, 5.0]]),
+        ("30288", "30321", &[[0.0, 40.0, -52.0]]),
+        ("43967", "35157", &[[0.0, 0.0, 0.0]]),
+    ] {
+        let pane = fit(&parts, glass);
+        let openings = &parts.iter().find(|entry| entry.part == frame).unwrap().points;
+        assert_eq!(openings.len(), places.len(), "{frame}");
+        for (opening, place) in openings.iter().zip(places) {
+            assert_eq!(opening.values["group"], pane.values["group"], "{frame}");
+            assert_eq!(opening.orientation, pane.orientation, "{frame}");
+            for axis in 0..3 {
+                let off = opening.position[axis] - pane.position[axis] - place[axis];
+                assert!(off.abs() < 0.001, "{frame}: {off}");
+            }
+        }
+    }
+    // The pane of 4448 slopes, and z is square to it: it rises 60 LDU over 52 of depth.
+    let slope = fit(&parts, "4448").orientation;
+    assert!((slope[5] * 60.0 - slope[8] * 52.0).abs() < 0.1, "{slope:?}");
+    // The door 42819 is the other hand of 43967, so its glass goes in turned round.
+    let door = fit(&parts, "42819");
+    assert_eq!(door.position, [-4.0, 36.0, 30.0]);
+    assert_eq!(door.orientation, [-1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, -1.0]);
 }
 
 #[test]
