@@ -1,7 +1,8 @@
 //! The credits, the readme and the license texts of a release: each source with its version, link and
 //! license, which license covers which file or folder, every author of every LDraw file used, and the
-//! trademark statement (LIC-2, LIC-3, LIC-4, PKG-2); and what a reader needs to know of tube points (TRL-2,
-//! TRL-3) and of tires, wheels, glass and frames (REL-2, REL-3).
+//! trademark statement (LIC-2, LIC-3, LIC-4, PKG-2); and what a reader needs to know of every point's
+//! directions and place (RND-3a, RND-3b), of tube points (TRL-2, TRL-3) and of tires, wheels, glass and
+//! frames (REL-2, REL-3).
 
 use std::fmt::Write as _;
 use std::fs;
@@ -163,6 +164,25 @@ pub fn credits(pins: &Pins, authors: &Credits) -> String {
     text
 }
 
+/// The readme's part on every point's directions and place in its part's list: how a reader makes the directions
+/// exact, when their length means something, and that a place is good for one release (RND-3a, RND-3b).
+const POINTS: &str = "\
+## Reading a connection point
+
+The three columns of a point's `orientation` are its x, y and z directions. For every type but `tube`, whose
+directions are described below, they can be slightly off one unit long or off square, since LDraw writes a turn
+with rounded numbers, and a few are off square by several degrees. Make them exact before placing a part by
+them: keep y, make x square to it, and take z square to both, on the side it already is.
+
+A longer or shorter direction means something where the point's `scale` value allows it, as on an axle hole.
+The length of y then multiplies the lengths in `secs`, and the length x and z share multiplies the radii
+there; `secs` lists the sections of a `cyl` point, each a shape, a radius and a length. Take those lengths
+before making the directions one unit long.
+
+A point's place in its part's list is good for one release: do not carry it over from another. The first
+release after 2.0.3 gave some parts points they had lacked, which moved others to later places in those parts'
+lists.";
+
 /// The readme's part on hinges: which finger points make one, what its entry holds and how a reader applies its
 /// stops (FIL-6).
 const HINGES: &str = "\
@@ -269,7 +289,7 @@ person asks for it. A stud seated in a tube is a join like any other.
 A tube point does not promise that the tube is empty or that a real stud fits: another piece of an assembly
 may sit in it, and the part's solid grid shows that.
 
-The tubes of a part are its tube points. Some 575 of them stand where the part also has an ordinary socket
+The tubes of a part are its tube points. Some 650 of them stand where the part also has an ordinary socket
 at the same mouth, facing the same way: a point of type `cyl` whose `gender` is `F`, which a reader takes
 without being asked. A reader should take such a pair as one place, the socket's.
 
@@ -304,8 +324,8 @@ group's name can change in a later release, so a reader compares the names and k
 
 A point takes one partner at a time. One with `filled` set to `true` takes none: it is in an assembly that
 holds its partner already, such as a wheel with its tire on. `filled` is new in the first release with fit
-points placed by hand, so that release lists every such assembly as having changed connection points, but no
-point moved.
+points placed by hand, so that release lists every such assembly as having changed connection points.
+`filled` itself moved no point.
 
 Points of tires or of wheels in one part, of one `gender`, that lie on one axle line, within 1 LDU, and within
 15 LDU of each other along it, take one partner between them. Wheel `6014a` has two such points. The one whose
@@ -345,10 +365,10 @@ fn fit_points(fits: &Fits) -> String {
 }
 
 /// The readme: what is where in the release, which license covers each file and folder, how a reader treats
-/// the format version and what it does not know, how a reader opening a design goes through the lookup, what
-/// the entries of a hinge and a ball hold, what a tube point is, how tires, wheels, glass and frames join by the
-/// points `fits` tells of, and what a suspect grid is, with the threshold this release used (PKG-2, OUT-8,
-/// OUT-9, OUT-10, NAM-4, NAM-5, LKP-5, LKP-6, FMT-2, FIL-6, TRL-2).
+/// the format version and what it does not know, how a reader opening a design goes through the lookup, how
+/// exact a point's directions are, what the entries of a hinge and a ball hold, what a tube point is, how tires,
+/// wheels, glass and frames join by the points `fits` tells of, and what a suspect grid is, with the threshold
+/// this release used (PKG-2, OUT-8, OUT-9, OUT-10, NAM-4, NAM-5, LKP-5, LKP-6, FMT-2, FIL-6, TRL-2, RND-3a).
 #[must_use]
 pub fn readme(version: Version, fits: &Fits) -> String {
     let fit_points = fit_points(fits);
@@ -426,6 +446,8 @@ cache them by the release's `version`.
   `joints/joints.json`.
 - `CREDITS.md`: the sources, their licenses, and every author.
 - `licenses/`: the license texts.
+
+{POINTS}
 
 {HINGES}
 

@@ -15,8 +15,10 @@ use crate::connections::tubes;
 use crate::ldraw::file::{Line, Point};
 use crate::ldraw::library::Library;
 
-/// How far a length may be from another and still count as the same, relative to it.
-const SAME_LENGTH: f64 = 1e-6;
+/// How far a length may be from another and still count as the same, relative to it. LDraw writes a turn with
+/// rounded numbers, which change a length by up to 0.5%, and no piece of the library it stretches is stretched
+/// by between 0.9% and 10% (RND-1).
+const SAME_LENGTH: f64 = 0.01;
 /// How near another finger point, in LDU, a mirrored one repeats it (PNT-1a).
 const REPEATS_WITHIN: f64 = 2.0;
 /// How far the cosine between two axes may be from 1 and still count as along the same line: less than
@@ -303,9 +305,9 @@ pub(crate) fn through(point: &Connection, rotation: &Matrix, position: &Point) -
     if tube && tubes::fault(&orientation).is_some() {
         return None;
     }
-    let scaled = [0, 1, 2].map(|axis| (after[axis] - before[axis]).abs() > SAME_LENGTH * before[axis].max(1.0));
+    let scaled = [0, 1, 2].map(|axis| (after[axis] - before[axis]).abs() > SAME_LENGTH * before[axis]);
     if !tube && scaled.contains(&true) {
-        let alike = (after[0] - after[2]).abs() <= SAME_LENGTH * after[0].max(1.0);
+        let alike = (after[0] - after[2]).abs() <= SAME_LENGTH * after[0];
         let allowed = match point
             .values
             .get("scale")
