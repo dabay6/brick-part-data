@@ -183,7 +183,6 @@ of its own queued work on more kinds of connection.
 - **HAN-4** Tires and glass left without a point are listed under `without`, as parts looked at for fingers
   and balls are, with `tire` or `glass` as the `kind` and why. The run report counts them.
 - **HAN-5** `by-hand/README.md` says how to place a fit point, with one tire and one glass as examples.
-
 - **HAN-6** `by-hand/points.json` keeps the list of library groups: the names of the Shadow Library's groups
   whose points count as fit points in this spec. The build writes the readme's list from it (REL-2), and
   refuses a name on it that no point of the Shadow Library has. Session's call.
@@ -250,8 +249,9 @@ of its own queued work on more kinds of connection.
   - which points are meant: type `gen` with a `bounding` that starts with `cyl` (a tire's or a wheel's) or
     `box` (glass or a frame), and either `added` or a `group` among the library groups, which the readme lists
     (HAN-6). How to join its other `gen` points is still not said;
-  - two such points join when `group` is the same and `gender` opposite. The sizes in `bounding` are not
-    compared, since a tire's and its wheel's differ;
+  - two such points join when `group` is the same and `gender` opposite. A group's name can change in a later
+    release, so a reader keeps none of its own. The sizes in `bounding` are not compared, since a tire's and
+    its wheel's differ;
   - for `cyl`, the positions meet and the y directions lie along one line. Any turn about it is right, and so
     is either way round;
   - for `box`, the positions and all three directions meet;
