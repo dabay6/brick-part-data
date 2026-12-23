@@ -18,9 +18,9 @@ every file it is built from. An LDraw file places each such piece with a **refer
 matrix that turns the piece and can also stretch it.
 
 A stretched stud hole no longer fits a stud, so a point is dropped when its reference stretches it, unless the
-point's own `scale` value allows that. `through` in `src/connections/inherit.rs` decides this by comparing the length
-of each of the point's axes before and after the reference. It calls an axis stretched when the length changes by
-more than one part in a million (`SAME_LENGTH`).
+point's own `scale` value allows that. `through` in `src/connections/inherit.rs` decides this by comparing the
+length of each of the point's axes before and after the reference. It calls an axis stretched when the length
+changes by more than one part in a million (`SAME_LENGTH`).
 
 LDraw writes a turn by an angle with rounded numbers, such as 0.985 and 0.17 for ten degrees. That alone changes a
 length by up to 0.5%, so pieces that are only turned lose their points. Torso `12896` is an assembly: a torso, two
@@ -37,7 +37,8 @@ arms, a hand and a baseball glove. It should have 15 points (5, 3, 3, 3 and 1), 
 A drop is counted once for each file it happens in, so one drop can cost several parts a point. The matrices of the
 first group with a change over 0.1% were read one by one. All are rounded turns but for two cases, which LDraw
 really stretched or squeezed, too little to matter: one reference makes a piece 0.5% longer, and the looped
-bracelets `66821-f2` and `67196-f2` have their 42 studs squeezed by 0.9% in one direction. They have no points today.
+bracelets `66821-f2` and `67196-f2` have their 42 studs squeezed by 0.9% in one direction. They have no points
+today.
 
 ## Goals, non-goals and anti-goals
 
@@ -56,47 +57,56 @@ bracelets `66821-f2` and `67196-f2` have their 42 studs squeezed by 0.9% in one 
 
 **Anti-goals,** failures even if it technically works:
 
-- A part losing a point it has today, or one of today's points changing.
+- A part losing a point it has today, or one of today's points changing its values.
 - A point kept on a piece stretched enough to matter (10% and more in today's library), where its `scale` does not
   allow it.
 
 ## Requirements
 
-- **RND-1** For every point but a tube point, an axis counts as scaled by a reference only when its length changes by
-  more than 1 in 100, relative to its length before or to 1, whichever is larger. The test that x and z are scaled
-  alike uses the same 1 in 100. Everything else about which points pass stays as it is. The number is the session's
-  call: it lies in the empty gap measured above, and it is what tube points already use.
+- **RND-1** For every point but a tube point, an axis counts as scaled by a reference only when its length changes
+  by more than 1 in 100, relative to its length before or to 1, whichever is larger. The test that x and z are
+  scaled alike uses the same 1 in 100. Everything else about which points pass stays as it is. The number is the
+  session's call: it lies in the empty gap measured above, and the tube rule uses the same number for a tube's
+  width. It applies at each reference, so small changes can add up through nested files; the largest total among the
+  restored points is 0.9%.
 - **RND-2** A point that passes keeps the axes the reference gives it, rounded numbers included. They are not made
-  exact. Session's call: every point that passes a reference today is written that way.
-- **RND-3** On the sources of release 2.0.3, the `connections` command gives 257 parts 1,784 more points: 1,677 `cyl`,
-  50 `clp`, 47 `gen` and 10 `fgr`. 15 of those parts have none today. In every part, today's points stay as they are
-  and in the same order. `12896` has 15 points and `973`, the bare torso, still has 5.
-- **RND-4** Tests on small made-up libraries, as in `tests/inherit.rs`, show that a point with no `scale` value passes
-  a turn written with rounded numbers and a squeeze of 0.9%, and is dropped by a reference
-  that stretches it by 10%. The existing scale tests pass unchanged.
-- **RND-5** `references/points/15038.json` is remade with `references remake` on this branch, since `15038` goes from
-  4 points to 8 and the references check would otherwise fail. It is committed after the owner has looked at the
-  part on the review page. No other reference changes.
+  exact. Session's call: points are written that way today. 70 points with no `scale` value already have an axis
+  more than 0.01% off one unit long, and the joint search makes directions square and one unit long itself.
+- **RND-3** On the sources of release 2.0.3, the `connections` command gives 257 parts 1,784 more points: 1,677
+  `cyl`, 50 `clp`, 47 `gen` and 10 `fgr`. 15 of those parts have none today. In every part, today's points keep
+  their values and their order among themselves. Restored points stand where gathering puts them, so a point after
+  one gets a later place in the list. Session's call: any gain of points does this, and `joints.json`, which names
+  points by place, is made from the same build. `12896` has 15 points and `973`, the bare torso, still has 5.
+- **RND-3a** The release readme (`src/package/credits.rs`), which tells readers to make a tube point's direction one
+  unit long, says for the other types too that directions can be slightly off one unit long or off square, and that
+  a reader makes them exact before placing a part by them. A longer or shorter direction still means something where
+  a point's `scale` value allows it, as on an axle hole, and the readme keeps that apart.
+- **RND-4** Tests on small made-up libraries, as in `tests/inherit.rs`, show that a point with no `scale` value
+  passes a turn written with rounded numbers and a squeeze of 0.9%, and is dropped by a reference that stretches it
+  by 10%. The existing scale tests pass unchanged.
+- **RND-5** `references/points/15038.json` is remade with `references remake` on this branch, since `15038` goes
+  from 4 points to 8 and the references check would otherwise fail. It is committed after the owner has looked at
+  the part on the review page. No other reference changes.
 - **RND-6** Before the work is validated, a full build runs on those sources and passes its checks, and its
-  `joints.json` is compared with one built without the change. Every joint that differs involves one of the 257
-  parts. The owner looks at `12896` and `15038` on the review page.
+  `joints.json` is compared with one built without the change, matching points by position and not by place. Every
+  joint that differs involves one of the 257 parts. The owner looks at `12896` and `15038` on the review page.
 
 ## Alternatives considered
 
 - **A limit of 0.2%,** the value of the first trial. Rejected: it still drops 132 of the 1,784 points, among them
   the bracelets' 42 studs and points on pieces that are only turned.
-- **Making each matrix an exact turn before using it.** Rejected: it has to tell a turn from a stretch first, which is
-  the same limit again, and it would change points that are right today.
+- **Making each matrix an exact turn before using it.** Rejected: it has to tell a turn from a stretch first, which
+  is the same limit again, and it would change points that are right today.
 - **Correcting the parts by hand in `by-hand/`.** Rejected: 257 entries for one wrong number.
 
 ## Risks
 
-- **A real stretch under 1 in 100 now passes.** The known ones are above, 0.5% and 0.9%. On a stud hole 12 LDU wide, 1 in 100 is 0.12 LDU
-  (0.05 mm), which no reader would notice.
+- **A real stretch under 1 in 100 now passes.** The known ones are above, 0.5% and 0.9%. On a stud hole 12 LDU wide,
+  1 in 100 is 0.12 LDU (0.05 mm), which no reader would notice.
 - **A later LDraw update adds a stretch between 1% and 10%.** It is dropped, as today.
-- **Turns that are also out of square.** The length test does not see this, today or after. In `30187c03`, six restored
-  points, on the rider's hands, have two axes about 6 degrees from square, because LDraw's own matrix is. They are
-  kept: `30228` already has such a point.
+- **Turns that are also out of square.** The length test does not see this, today or after. In `30187c03`, six
+  restored points, on the rider's hands, have two axes about 6 degrees from square, because LDraw's own matrix is.
+  They are kept: `30228` already has such a point.
 - **Restored points away from the part's surface.** The `connections` command lists such points as `off_part`. Three
   restored ones join that list, in `15396c01`, `30171c01` and `49737`. The last two already have one there from the
   same kind of piece. The list is a report and fails nothing.
