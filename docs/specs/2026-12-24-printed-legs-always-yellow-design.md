@@ -8,8 +8,9 @@
 
 **Amends:** `docs/specs/2026-12-17-names-that-reach-a-shape-design.md`: NAM-2, which says that a print whose plain
 name is itself a rename ends at a stand-in carrying that rename's color. It now carries the rename's position and
-rotation only (CLR-1). Every other requirement there stands, and requirement numbers not defined here are that
-spec's.
+rotation only (CLR-1). LKP-2, which adds a color to a stand-in's entry when its chain has one, is read the same way:
+the color of a print's plain name does not count. Every other requirement there stands, and requirement numbers not
+defined here are that spec's.
 
 A choice marked **session's call** was made by the assistant session that wrote this spec, not by the owner, who can
 change it while reviewing. The owner had not met this fault, asked that the work go by the work item's notes, and
@@ -82,8 +83,8 @@ It was found while a program that reads the package was moved to 2.0.0.
   - a `Physical_Colour` file that leads to such a print ends at the plain part in its own color, not the plain name's.
 - **CLR-5** Comments in the code that say a print is colored as its whole chain says are corrected.
 - **CLR-6** Before the work is handed over, the `tables` command (see `README.md`) is run by the converter as it was
-  and as changed, on the same inputs: the LDraw library and Rebrickable files that `sources/pins.json` names, and one
-  `shapes.json`. The two `names.json` files, from which `lookup.json` is written, differ in the 52 names `73200p…`
+  and as changed, on the same inputs: the LDraw library and Rebrickable files that `sources/pins.json` names, one
+  `shapes.json`, and the renames table of release 2.0.4 as `--previous`, as a release build has it. The two `names.json` files, from which `lookup.json` is written, differ in the 52 names `73200p…`
   and nothing else, and there only in the color, which is gone.
 
 ## Alternatives considered
