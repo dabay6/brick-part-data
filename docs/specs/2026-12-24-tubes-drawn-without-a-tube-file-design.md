@@ -135,7 +135,8 @@ converted parts, assemblies that hold `422`, `3137` or `60474`, inherit points t
   for those DRW-3 takes out. An assembly that inherits its points gets no entry. Each point is written as HND-1 and
   `by-hand/README.md` say: the mouth as `position`, minus Y of the `orientation` pointing into the tube, a y direction
   as long as the tube is high over 4 LDU, and empty `values`. The builder may draft the entries with a throwaway script
-  from `candidates.json`.
+  from `candidates.json`. The plan carries every entry in full, so it does not depend on that file. If the file is gone
+  before then, `rings.py`, run as its first lines say, and the rules above make it again.
 - **DRW-2** The four wing plates have at least these, each with `[1, 0, 0, 0, 1, 0, 0, 0, 1]` as `orientation`. They
   are whole tubes, read from the parts' files:
 
@@ -154,8 +155,8 @@ converted parts, assemblies that hold `422`, `3137` or `60474`, inherit points t
   `orientation`. So the line of a right tube point stands out of the mouth, away from the tube. The line has one length
   for every point: a tube's length is checked against the part's LDraw file, for the five parts named under "The
   count" and wherever the drawn tube does not look as long as its entry says. A corrected point is looked at again.
-  Three whole tubes need a close look, since a third of the stud would hit the part: the one at `[0, 56, 0]` of the motor case `u9327c01`, and the same tube in `21980` and `21980c01`,
-  which inherit it.
+  Three whole tubes need a close look, since a third of the stud would hit the part: the one at `[0, 56, 0]` of the
+  motor case `u9327c01`, and the same tube in `21980` and `21980c01`, which inherit it.
 - **DRW-4** An entry's `note` says that its points are at tubes the part draws without a tube file, and whether they
   are whole or cut. When a candidate of the part was taken out, the note says which and why. A part that loses all its
   candidates has no entry. The section "Placing a tube point" of `by-hand/README.md` gets a list of those parts, with
@@ -165,16 +166,20 @@ converted parts, assemblies that hold `422`, `3137` or `60474`, inherit points t
 
 ### What the documents say
 
-- **TXT-1** The release's readme (`TUBES` in `src/package/credits.rs`) changes in two places, and `tests/credits.rs`
+- **TXT-1** The release's readme (`TUBES` in `src/package/credits.rs`) changes as follows, and `tests/credits.rs`
   checks both:
   - It says that a tube a part draws without a tube file has a point when it was placed by hand, marked `added`, and may
     be missing otherwise.
   - It tells a reader today to take a tube point and an ordinary socket at one mouth, facing the same way, as one place,
     the socket's, which it takes without being asked. A reader that does so puts the wings half a stud off. The readme
-    comes to say what the designer does. The two are one place. When the part has another ordinary socket half a stud
-    beside it, facing the same way, that place is a tube's, and a reader takes it only when the person asks. With none
-    beside it, it stays the socket's. It also says that a socket whose `caps` is `A` opens at its far end, so that end
-    is the mouth to compare, as on `54383`. The number of such pairs ("Some 650") goes, since this work changes it.
+    comes to say what the designer does. The two are one place. When the part has another ordinary socket beside it,
+    that place is a tube's, and a reader takes it only when the person asks. With none beside it, it stays the
+    socket's. A socket is beside it when its mouth is less than 20 LDU away, it faces the same way, and it has no tube
+    point at its own mouth. (Those round a tube are 10 LDU off in both level directions, so about 14 LDU away.)
+  - It says how to compare a socket whose `caps` is `A`: both its mouth and its direction are turned round. Its mouth is
+    its line's far end, and a stud enters it along plus Y of its `orientation`, not minus Y. So on `54383` the socket
+    that starts at `[10, 4, -20]` and the tube point at `[10, 8, -20]` have one mouth and face the same way.
+  - The number of such pairs ("Some 650") goes, since this work changes it.
 - **TXT-2** This repository's `README.md` already says that such a tube has a point only when one is placed by hand,
   and stays as it is.
 
@@ -185,14 +190,15 @@ converted parts, assemblies that hold `422`, `3137` or `60474`, inherit points t
   tests. The test there that wants `mirror` on every point
   (`every_point_has_the_values_its_mates_pair_by`) fails for a tube point today, which carries no values. It is changed
   to pass over them.
-- **CHD-2** Once the entries are final, the builder runs a full build from the sources `sources/pins.json` names, with release 2.0.5, or a later
-  one if there is one, as the release before. The numbers of that release are in its own `run-report.json`, a file
+- **CHD-2** Once the entries are final, the builder runs a full build from the sources `sources/pins.json` names, with
+  release 2.0.5, or a later one if there is one, as the release before. The numbers of that release are in its own `run-report.json`, a file
   beside the archive on its GitHub release. The build passes, and its run report shows:
   - as many parts given points by hand as before, plus the new entries, and none of the new ones stale or lost, as
     `by-hand/README.md` explains those words;
   - no tube point placed by hand left out as a repeat (HND-1);
   - `other_points.parts` 0, the number of parts whose points other than tube points changed, and no joint added,
     removed or changed in `changes.json`;
+  - none of the new points under `points_off_part`, the points that are not at their part's surface;
   - more tube points than the release before by as many as the entries give, counting each part that inherits them.
 
   When the release before was built from other code or sources than this branch starts from, the builder says which of
@@ -214,8 +220,9 @@ converted parts, assemblies that hold `422`, `3137` or `60474`, inherit points t
 - **Place all 358 cut tubes that are at least half drawn and have no socket at the mouth.** The owner's decision in the
   tube spec points this way: a tube is listed even when something fills it, since telling whether parts overlap is the
   reader's work. Not taken for the 178 more: that decision was about tubes the build finds by itself, where leaving one
-  out takes a rule in the converter. Here each point is placed on purpose, 47 more parts would need a look, and in each
-  of these tubes a stud goes into the part.
+  out takes a rule in the converter. Here each point is placed on purpose, 47 more parts would need a look, and the
+  part reaches to within 4 LDU of the middle of each. A stud goes into the part at 67 of the 180 cut tubes that are
+  placed too, but only at its edge.
 - **Add the files that hold a piece of a tube** (`2-4stud4`, `3-4stud4` and the like) **to the tube files.** The build
   would then find their tubes by itself, later ones too. Rejected: they draw 79 of the 368 candidates, so most would
   still be placed by hand, the wing plates' among them. They also draw 127 of the 178 cut tubes left out and 26 that are
