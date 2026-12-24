@@ -225,6 +225,7 @@ and end B is the far one:
 - `two`: both are closed.
 - `A` or `B`: that one is closed.
 
+Which end of a hole a shaft goes in at, and which way round, is not on LDCad's page, and was read off the points.
 A stud's line runs from its foot to its tip. In most holes for a stud end A is the mouth: the stud's foot is
 there, and the two lines run the same way. In a hole whose `caps` is `A` the mouth is end B: the stud's foot is
 there, and the two lines run opposite ways. The bore inside many hats, hair pieces and helmets is written so, as
@@ -236,7 +237,8 @@ One bore can be listed as more than one hole, with different `caps`. Round brick
 The designer takes two mouths at one place that face the same way as one, for one stud, and lets a shaft in when
 any of the holes does.
 
-A stud's hollow takes a bar, and is written in one of two ways. The designer takes both as a hole like any other:
+A stud's hollow takes a bar, and is written in one of two ways. This is not on LDCad's page, and was read off the
+points. The designer takes both as a hole like any other:
 
 - As a hole of its own, `R 4 4`, that starts at the top of the stud and runs down into it, as on Technic brick
   `3700`.

@@ -174,11 +174,12 @@ fn the_readme_says_how_a_shaft_a_hole_and_a_clip_are_read() {
         // Which ends are closed, and how a stud goes in.
         "`caps` says which ends of a `cyl` point's line are closed, as LDCad's page has it. End A is where the line starts,\nand end B is the far one:",
         "- `none`: both are open.\n- `one`: B is closed on a hole, and A on a shaft.\n- `two`: both are closed.\n- `A` or `B`: that one is closed.",
+        "Which end of a hole a shaft goes in at, and which way round, is not on LDCad's page, and was read off the points.",
         "In a hole whose `caps` is `A` the mouth is end B: the stud's foot is\nthere, and the two lines run opposite ways.",
         // One bore listed twice.
         "The designer takes two mouths at one place that face the same way as one, for one stud, and lets a shaft in when\nany of the holes does.",
         // A stud's hollow.
-        "A stud's hollow takes a bar, and is written in one of two ways. The designer takes both as a hole like any other:",
+        "A stud's hollow takes a bar, and is written in one of two ways. This is not on LDCad's page, and was read off the\npoints. The designer takes both as a hole like any other:",
         "- As a hole of its own, `R 4 4`, that starts at the top of the stud and runs down into it, as on Technic brick\n  `3700`.",
         "- As the narrow last section of a hole open at both ends that comes up through the part: `R 4 8`, after `R 6 20`,\n  on `3062b`. A bar enters it from the top, at the hole's end B.",
         "An `id` does not tell it: `studO` is on most hollows, and also on the studs round them.",
