@@ -1,6 +1,6 @@
 # Say in the readme what a reader still guesses about connection points
 
-<!-- cspell:ignore tyres -->
+<!-- cspell:ignore tyres connhol -->
 
 **Status:** draft.
 
