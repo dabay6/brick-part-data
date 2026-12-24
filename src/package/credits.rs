@@ -183,6 +183,71 @@ A point's place in its part's list is good for one release: do not carry it over
 release after 2.0.3 gave some parts points they had lacked, which moved others to later places in those parts'
 lists.";
 
+/// The rest of that part, on shafts, holes and clips: where a point's line runs, what the words in its `values` mean,
+/// which ends are closed and how a stud's hollow is written, and which of it is only what the designer does (GSS-1 to
+/// GSS-4, GSS-6).
+const LINES: &str = "\
+A point of type `cyl` is a shaft when its `gender` is `M`, such as a stud, a pin, an axle or a bar, and a hole
+when it is `F`. A point of type `clp` is a clip, which holds a shaft: it has one `radius` and one `length` in
+place of `secs`, and what is said above of the lengths in `secs` holds for that `length` too. Each of these
+points has a line, and a shaft lies along the line of the hole or the clip it is in:
+
+- It runs toward the point's -y, through the sections in the order of `secs`.
+- It starts at `position`, or has its middle there when `center` is `true`. A `center` left out is `false`.
+
+The words in `values` are those of the program LDCad, which the Shadow Library is made for. LDCad's page on them
+is https://www.melkert.net/LDCad/tech/meta. What this readme says the designer does is not on that page: it is how
+one brick designer that reads these releases joins parts, and a reader can choose otherwise. Where a line starts
+is not on it either, and was read off the points. This readme does not say which shafts fit which holes and
+clips: how wide, how deep or how far askew.
+
+- `group`, on some points, limits what a point joins to points with the same `group`, as LDCad's page says. The
+  designer joins a shaft to a hole or a clip only when both have the same one, or neither has any.
+- `slide` is `true` on a point smooth enough for a part to slide along its line, and `false` when it is left out,
+  as LDCad's page says. It is often on a hole and not on what goes in it, so the designer lets a joined pair
+  slide when either of the two says `true`. The designer also takes a clip to slide unless it says `false`, which
+  differs from LDCad's page, since a bar can be held anywhere along its length. A shaft that says `true` slides
+  even in a clip that says `false`.
+- `id` is a name by which the library's files drop a point they would otherwise take over, as LDCad's page says.
+  Joining does not need it. The designer uses a few to choose what it offers while a part is being placed: a
+  stud also fits a Technic pin or axle hole, `connhole`, `connhol3`, `axleHole` or `axleHole3`, and it does not
+  offer those as places for a stud.
+- `mirror` matters only to the converter that makes these files.
+- `match`, on `gen` points, is `group` or `size`, and seems to say whether sizes are compared. LDCad's page does
+  not have it, and it is missing from many points, some of which fit a partner of another size. The designer does
+  not read it.
+
+`caps` says which ends of a `cyl` point's line are closed, as LDCad's page has it. End A is where the line starts,
+and end B is the far one:
+
+- `none`: both are open.
+- `one`: B is closed on a hole, and A on a shaft.
+- `two`: both are closed.
+- `A` or `B`: that one is closed.
+
+Which end of a hole a shaft goes in at, and which way round, is not on LDCad's page, and was read off the points.
+A stud's line runs from its foot to its tip. In most holes for a stud end A is the mouth: the stud's foot is
+there, and the two lines run the same way. In a hole whose `caps` is `A` the mouth is end B: the stud's foot is
+there, and the two lines run opposite ways. The bore inside many hats, hair pieces and helmets is written so, as
+in hair piece `10048`. A hole open at both ends is entered from either, so a shaft's line may run either way in
+it. The designer does not read a shaft's `caps`.
+
+One bore can be listed as more than one hole, with different `caps`. Round brick `3062b` has the hole
+`R 6 20   R 4 8`, open at both ends, and on the same line a hole `R 6 4`, stretched to 20 LDU, whose `caps` is `A`.
+The designer takes two mouths at one place that face the same way as one, for one stud, and lets a shaft in when
+any of the holes does.
+
+A stud's hollow takes a bar, and is written in one of two ways. This is not on LDCad's page, and was read off the
+points. The designer takes both as a hole like any other:
+
+- As a hole of its own, `R 4 4`, that starts at the top of the stud and runs down into it, as on Technic brick
+  `3700`.
+- As the narrow last section of a hole open at both ends that comes up through the part: `R 4 8`, after `R 6 20`,
+  on `3062b`. A bar enters it from the top, at the hole's end B.
+
+So a reader needs no way to tell a stud's hollow from another hole of radius 4, such as the one for the pivot of
+hinge base `2429`. An `id` does not tell it: `studO` is on most hollows, and also on the studs round them.";
+
 /// The readme's part on hinges: which finger points make one, what its entry holds and how a reader applies its
 /// stops (FIL-6).
 const HINGES: &str = "\
@@ -238,7 +303,8 @@ const BALLS: &str = "\
 socket's. A connection point of type `gen` whose `bounding` is `sph` and a radius is a ball when its `gender`
 is `M`, and a socket when it is `F`. A ball and a socket make a ball joint when they have the same `group`, or
 neither has one, the same `bounding`, and both a `placement` of `free`. A reader still pairs points of every
-other type itself, balls that are not `free` included.
+other type itself, balls that are not `free` included. The part on other made-to-fit points, below, says how for
+those balls and for the other points of type `gen` that are not fit points.
 
 Such a point has two directions, each of length 1, in the part's coordinates, in its part's file in
 `connections/`. `out` is the way the ball's stem leaves it, or the socket opens. `up` is the part's own up,
@@ -312,8 +378,6 @@ when both of these hold:
 
 /// The rest of that part (REL-2).
 const FITS_JOIN: &str = "\
-How to join any other `gen` point that is no ball is not said here.
-
 Two fit points join when their `group` is the same and their `gender` opposite: `F` for a tire or a frame, `M`
 for a wheel or glass. The sizes in `bounding` are not compared, since a tire's and its wheel's differ. A
 group's name can change in a later release, so a reader compares the names and keeps none of its own.
@@ -337,6 +401,34 @@ either is used the other is not free. The points do not say so; the parts' solid
 
 A set model made by someone else may have a tire a few LDU from its place. A reader that looks for joined
 parts in one should allow for that along the axle.";
+
+/// The readme's part on the other `gen` points: which two join and how they are placed, and which of it is only what
+/// the designer does or this project's advice (GSS-5).
+const OTHER_FITS: &str = "\
+## Other made-to-fit points
+
+This part is about the points of type `gen` that are neither balls with a `placement` of `free` nor fit points.
+They mark shapes that go only with a few others, such as a drawer or a battery box. LDCad's page says only that
+such points match by `group` alone, and that `bounding` helps to choose between pairs that are close together. The
+rest of this is what the designer does (see above), but for two pieces of advice, which are this project's own.
+
+- Two such points join when one's `gender` is `M` and the other's `F`, and they have the same `group`, or neither
+  has one. One with a `group` and one without never join. A few groups have points of one `gender` only, and
+  those join nothing.
+- A ball, whose `bounding` is `sph` and a radius, joins only a socket, which is `sph` too, and only one with the
+  same `bounding`. Put their positions at one place: they may point any way. This holds too when just one of the
+  two is `free`.
+- Points of other shapes that have a `group` join whatever their `bounding`, since parts that fit can differ in
+  it: window `60592` and its lattice pane `38320` do, by half an LDU. Without a `group`, they join only when their
+  `bounding` is the same.
+- Put the positions of points of other shapes at one place and their y directions the same way. Their x directions
+  are the same way too, or opposite. When either `bounding` starts with `cyl`, any turn about y is right.
+- A point takes one partner at a time. `filled` is set only on fit points, so an assembly can list other points
+  that are taken and do not say so. This project's advice: look for a partner in the same part that is in place
+  already, and take both as used.
+- The same `group` can let two parts through that do not fit. Drawer `4536` has the `group` of the bigger cabinet
+  `2`, but goes in cupboards such as `4532`. This project's advice: with a choice of partners, take one with the
+  same `bounding` first. A reader keeps no `group` names of its own, as with fit points.";
 
 /// The readme's part on fit points, with the library groups and the tires and glass left without a point that
 /// `fits` holds (REL-2, REL-3).
@@ -367,9 +459,10 @@ fn fit_points(fits: &Fits) -> String {
 
 /// The readme: what is where in the release, which license covers each file and folder, how a reader treats
 /// the format version and what it does not know, how a reader opening a design goes through the lookup, how
-/// exact a point's directions are, what the entries of a hinge and a ball hold, what a tube point is, how tires,
-/// wheels, glass and frames join by the points `fits` tells of, and what a suspect grid is, with the threshold
-/// this release used (PKG-2, OUT-8, OUT-9, OUT-10, NAM-4, NAM-5, LKP-5, LKP-6, FMT-2, FIL-6, TRL-2, RND-3a).
+/// exact a point's directions are, how a shaft, a hole and a clip are read, what the entries of a hinge and a ball
+/// hold, what a tube point is, how tires, wheels, glass and frames join by the points `fits` tells of, how the other
+/// made-to-fit points join, and what a suspect grid is, with the threshold this release used (PKG-2, OUT-8, OUT-9,
+/// OUT-10, NAM-4, NAM-5, LKP-5, LKP-6, FMT-2, FIL-6, TRL-2, RND-3a, GSS-1, GSS-5).
 #[must_use]
 pub fn readme(version: Version, fits: &Fits) -> String {
     let fit_points = fit_points(fits);
@@ -450,6 +543,8 @@ cache them by the release's `version`.
 
 {POINTS}
 
+{LINES}
+
 {HINGES}
 
 {BALLS}
@@ -457,6 +552,8 @@ cache them by the release's `version`.
 {TUBES}
 
 {fit_points}
+
+{OTHER_FITS}
 
 ## Suspect grids
 
