@@ -23,7 +23,12 @@ explain all of them. The designer that reads the releases worked the rest out fo
 have to do so again.
 
 On 2026-12-24 the designer's side checked the list this item was queued with. It needs no change to the data. What
-is left is four things the readme does not say, and the owner decided that this item only adds them to the readme.
+is left is four things the readme does not say, and the owner decided that this item only adds them to the readme:
+
+1. when a joined pair can slide (`slide`: GSS-2);
+2. which end of a hole is open (`caps`: GSS-3, with GSS-1);
+3. how a stud's hollow is written (GSS-4);
+4. how the made-to-fit points join that it does not cover yet (GSS-5).
 
 The readme is text in `src/package/credits.rs`: a constant for each of its parts, put together by `readme`.
 `tests/credits.rs` checks its sentences.
@@ -91,21 +96,25 @@ These go in the readme's part "Reading a connection point".
   `position`, or has its middle there when `center` is `true`. A `center` that is left out is `false`. That the
   sections run toward -y is on LDCad's page; where the line starts was read off the data. Session's call to add
   this: GSS-3 makes no sense without it. A `clp` point has such a line too, one section long, whose size is in
-  `radius` and `length`. It is where the middle of the held shaft goes.
-- **GSS-2** `slide` `true` marks a point smooth enough for a part to slide along its line, as LDCad's page says. It
-  is often on the hole and not on what goes in it, so the designer lets a joined pair slide when either of the two
-  says `true`. Left out, it is `false`, except on a clip: the designer takes a clip to slide unless it says `false`,
-  since a bar can be held anywhere along its length. LDCad's page has `false` as the default for clips too, and the
-  readme says that this differs. A bar whose `slide` is `true` slides even in a clip that says `false`.
+  `radius` and `length`. The middle line of a shaft it holds lies along it.
+- **GSS-2** `slide` `true` marks a point smooth enough for a part to slide along its line, as LDCad's page says. It is
+  often on the hole and not on what goes in it, so the designer lets a joined pair slide when either of the two says
+  `true`. Left out, it is `false`, as LDCad's page says, except on a clip: the designer takes a clip to slide unless
+  it says `false`, since a bar can be held anywhere along its length. LDCad's page has `false` as the default for
+  clips too, and the readme says that this differs. A bar whose `slide` is `true` slides even in a clip that says
+  `false`.
 - **GSS-3** `caps` says which ends of the line are closed. End A is where the line starts, end B the far one.
   - `none`: both are open. `two`: both are closed. `A` or `B`: that one is closed.
   - `one`: B is closed on a hole, and A on a shaft.
 
-  This is LDCad's page's. So most holes are entered at the end the line starts from, which is `position` unless
-  `center` is `true`, and a hole with `A` is entered from the far end, by a shaft pointing the other way. The bore
-  inside many hats, hair pieces and helmets is written so. A shaft's `caps` can be ignored: the designer does.
-- **GSS-4** A stud's hollow takes a bar. It is written in one of two ways, and a reader takes both as a hole like
-  any other:
+  This is LDCad's page's. What follows from it is not, and was read off the data. A stud's line runs from its foot
+  to its tip. In most holes for a stud end A is the mouth, so a stud in one has its foot at the hole's end A and its
+  line runs the same way as the hole's. In a hole with `A` the mouth is end B: the stud's foot is there, and the two
+  lines run opposite ways. The bore inside many hats, hair pieces and helmets is written
+  so, as in hair piece `10048`. A shaft's `caps` can be
+  ignored: the designer does.
+- **GSS-4** A stud's hollow takes a bar. It is written in one of two ways, read off the data, and the designer takes
+  both as a hole like any other:
   - as a hole of its own, `R 4 4`, that starts at the top of the stud, as on Technic brick `3700`; or
   - as the narrow last section of a hole that comes up through the part, `R 4 8` after `R 6 20` on round brick
     `3062b`.
@@ -131,13 +140,15 @@ These go in the readme's part "Reading a connection point".
   - Points of other shapes have their positions at one place and their y directions the same way. Their x directions
     are the same way too, or opposite. When either `bounding` starts with `cyl`, any turn about y will do.
   - A point takes one partner at a time. `filled`, which marks a point that has its partner already, is set only on
-    fit points, so an assembly may list others that are taken.
+    fit points, so an assembly may list others that are taken. A reader finds those by looking for a partner inside the
+    assembly that is in place already.
   - So the rule can let two through that do not fit: drawer `4536` and the bigger cabinet `2` have the same `group`,
-    but `4536` goes in cupboards such as `4532`. In 2.0.4 this is the only such `group`. A reader that has a choice of
-    partners takes one with the same `bounding` first. It keeps no `group` names of its own, as with fit points.
+    `drawer`, but `4536` goes in cupboards such as `4532`. In 2.0.4 this is the only such `group`. A reader that has a
+    choice of partners takes one with the same `bounding` first. It keeps no `group` names of its own, as with fit
+    points.
   - A few groups have points of one `gender` only, and those join nothing.
 - **GSS-5a** The sentence "How to join any other `gen` point that is no ball is not said here" goes. The sentence in
-  "Balls and how far they tilt" that a reader pairs balls that are not `free` itself stays true, and points to the
+  "Balls and how far they tilt" that a reader pairs balls that are not `free` itself stays, and gets a pointer to the
   new part.
 
 ### What the readme leaves out
@@ -150,10 +161,16 @@ These go in the readme's part "Reading a connection point".
 
 ### Checks
 
-- **GSS-7** `tests/credits.rs` checks a sentence for each of GSS-1 to GSS-6, that the sentence GSS-5a drops is gone,
-  and that the new part stands where GSS-5 puts it.
-- **GSS-8** The parts named as examples are checked by hand against the release's connection files before the readme
-  is merged. No test reads them, since tests run without a release.
+- **GSS-7** `tests/credits.rs` checks at least a sentence for each of GSS-1 to GSS-4 and GSS-6 and for each point of
+  GSS-5, that the sentence GSS-5a drops is gone, and that the new part stands where GSS-5 puts it.
+- **GSS-8** The builder checks the parts named as examples against release 2.0.4, or a later one if there is one, from
+  this repository's releases on GitHub, and puts what they found in the live check's evidence. No test does it, since
+  tests run without a release. In `connections/`, each of these must hold:
+  - `3700` has holes `R 4 4` 4 LDU above its studs' feet, and `3062b` a hole `R 6 20   R 4 8`;
+  - `10048` has a hole `R 6 4` with `caps` `A`, whose far end is the mouth at the bottom of the hair;
+  - `2429` has a hole `R 4 4` with no `id` that is not in a stud;
+  - `60592` and `38320` have `gen` points of one `group`, opposite `gender` and different `bounding`;
+  - `4536`, `4532` and `2` have `gen` points of one `group`, and only the first two the same `bounding`.
 
 ## Alternatives considered
 
