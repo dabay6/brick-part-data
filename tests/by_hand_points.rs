@@ -2,7 +2,8 @@
 //! with a note, with values that pair with its mates and pass a mirrored reference, and with the files
 //! it was made from. TIR-1, GLS-1, HAN-2 and CHE-5: so do the first tires, wheels, glass and frames, each
 //! with the points of its partner. TIR-2 to TIR-6: every tire the spec counts is placed or left out by name, in
-//! a group that has a wheel. GLS-2 and GLS-3: every glass is placed, in a group that has a frame.
+//! a group that has a wheel. GLS-2 and GLS-3: every glass is placed, in a group that has a frame. CHD-1: the
+//! tubes drawn without a tube file have their points, the wing plates' in full.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -20,6 +21,19 @@ const BALLS: [&str; 24] = [
 const GLASS: [&str; 16] = [
     "11297", "15537", "2918", "30186", "30321", "35157", "3762", "4034", "4036", "4448", "46103", "4862", "60602",
     "65066", "7757", "89649",
+];
+
+/// The parts with tubes they draw without a tube file (DRW-1, DRW-3).
+const TUBES: [&str; 102] = [
+    "11290", "11833", "12622", "12622p01", "12622p02", "14181", "17485", "22391", "22888", "2350a", "2350b", "2350c",
+    "24599", "2680a", "2680b", "2681", "27191c01", "2856", "28738", "2904", "29115", "2928", "30183", "30246", "3049a",
+    "3137", "3396", "3544", "3545", "41767", "41768", "41769a", "41769b", "41770a", "41770b", "41948", "42021", "422",
+    "42862", "4320", "43720", "43721", "44665", "46524", "47122", "47397", "47398", "47405", "47407", "47432", "47452",
+    "47454", "47846", "47855", "48165", "48169", "48170", "48171", "48172", "48205", "48208", "49612", "49743",
+    "49949", "50304", "50305", "52040", "54383", "54384", "54929c01", "5518", "5651", "57792", "58124c02", "60474",
+    "6051c01", "6051c02", "6051c03", "6051c04", "6061b", "6065", "6222", "62501c01", "6259", "65426", "65429", "67361",
+    "74569", "74569p01", "76795", "78443", "78444", "80015", "87081", "87559", "91405", "92340", "95188", "98286",
+    "t1001c01", "u9251", "u9327c01",
 ];
 
 fn folder() -> PathBuf {
@@ -58,8 +72,12 @@ fn every_point_has_the_values_its_mates_pair_by() {
         assert!(!entry.note.is_empty(), "{}", entry.part);
         for point in &entry.points {
             let value = |name: &str| point.values.get(name).map(String::as_str);
-            assert_eq!(value("mirror"), Some("cor"), "{}", entry.part);
             assert!(!point.added, "{}: a build marks it, not the file", entry.part);
+            if point.kind == "tube" {
+                // It has no values, and reading the file refuses one that does.
+                continue;
+            }
+            assert_eq!(value("mirror"), Some("cor"), "{}", entry.part);
             if JointKind::of(&point.kind, &point.values).is_some_and(JointKind::is_fit) {
                 // What reading the file refuses one for is its values and directions.
                 continue;
@@ -79,6 +97,35 @@ fn every_point_has_the_values_its_mates_pair_by() {
                 );
             }
         }
+    }
+}
+
+#[test]
+fn every_tube_drawn_without_a_tube_file_has_its_points() {
+    let parts = read_points(&folder()).unwrap().parts;
+    let tubes: BTreeMap<&str, Vec<&Written>> = parts
+        .iter()
+        .map(|entry| {
+            let points = entry.points.iter().filter(|point| point.kind == "tube");
+            (entry.part.as_str(), points.collect::<Vec<_>>())
+        })
+        .filter(|(_, points)| !points.is_empty())
+        .collect();
+    assert_eq!(tubes.keys().copied().collect::<Vec<_>>(), TUBES);
+    assert_eq!(tubes.values().map(Vec::len).sum::<usize>(), 316);
+    // The wing plates, whose two tubes are listed as ordinary sockets too.
+    let as_drawn = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0];
+    for (part, mouths) in [
+        ("54383", [[-10.0, 8.0, 40.0], [10.0, 8.0, -20.0]]),
+        ("54384", [[-10.0, 8.0, -20.0], [10.0, 8.0, 40.0]]),
+        ("50304", [[-10.0, 8.0, 20.0], [10.0, 8.0, -40.0]]),
+        ("50305", [[-10.0, 8.0, -40.0], [10.0, 8.0, 20.0]]),
+    ] {
+        let points: Vec<_> = tubes[part]
+            .iter()
+            .map(|point| (point.position, point.orientation))
+            .collect();
+        assert_eq!(points, mouths.map(|mouth| (mouth, as_drawn)), "{part}");
     }
 }
 

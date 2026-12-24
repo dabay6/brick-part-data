@@ -27,7 +27,8 @@ A build gives a part a tube point at each tube it draws with a tube file, `stud4
 tube drawn in another way has none, and is placed here: `type` is `tube`, `position` is the tube's
 mouth, the middle of its open end, and `values` is empty. Minus Y of the `orientation`, its second
 column turned round, points from the mouth into the tube. That column is as long as the tube is high
-over 4 LDU: 1 for a plate's tube, 5 for a brick's. The first and third columns are one unit long and
+over 4 LDU: 1 for a plate's tube, 5 for a brick's. A tube that is not as high all the way round, as
+under a sloped ceiling, is measured where it is lowest. The first and third columns are one unit long and
 square to it, and the three are right-handed. This is a tube under a plate, with its mouth at the
 plate's underside:
 
@@ -47,6 +48,9 @@ position as written here:
 
 The run report counts those too. Remove the point then. Nothing is printed when it is left out only in
 another part that holds this one: the entry is still needed.
+
+Four parts were looked at and given none, `11213`, `35443`, `35446` and `89523`. Each draws half tubes
+without a tube file, and closes them with a straight wall through the tube's middle, so no stud goes in.
 
 ## Placing a fit point
 

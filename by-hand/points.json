@@ -23,6 +23,15 @@
       ]
     },
     {
+      "part": "11290",
+      "note": "At 3 tubes the part draws without a tube file, all cut.",
+      "points": [
+        {"type": "tube", "position": [-20.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.25, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [0.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.25, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [20.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.25, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
       "part": "11293",
       "note": "A frame, at the middle of its glass 11297, which LDraw's 11293c01 has at the same origin.",
       "points": [
@@ -37,6 +46,16 @@
       ]
     },
     {
+      "part": "11833",
+      "note": "At 4 tubes the part draws without a tube file, all cut.",
+      "points": [
+        {"type": "tube", "position": [-20.0, 8.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [0.0, 8.0, -20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [0.0, 8.0, 20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [20.0, 8.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
       "part": "11957",
       "note": "A tire, at the middle of its inside. LDraw's 88517c01 has it on the wheel 88517.",
       "points": [
@@ -44,10 +63,44 @@
       ]
     },
     {
+      "part": "12622",
+      "note": "At 2 tubes the part draws without a tube file, both cut.",
+      "points": [
+        {"type": "tube", "position": [-20.0, 32.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.3125, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [20.0, 32.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.3125, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "12622p01",
+      "note": "At 2 tubes the part draws without a tube file, both cut.",
+      "points": [
+        {"type": "tube", "position": [-20.0, 32.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.3125, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [20.0, 32.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.3125, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "12622p02",
+      "note": "At 2 tubes the part draws without a tube file, both cut.",
+      "points": [
+        {"type": "tube", "position": [-20.0, 32.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.3125, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [20.0, 32.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.3125, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
       "part": "13971",
       "note": "A wheel, with the middle of its rim where LDraw's 13971c01 has the middle of its tire 61254. The group is named for the rim: 19 LDU in radius where the tire touches it lowest, in a groove 8 wide.",
       "points": [
         {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 21 3", "gender": "M", "group": "rim19_8", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "14181",
+      "note": "At 4 tubes the part draws without a tube file, all cut.",
+      "points": [
+        {"type": "tube", "position": [-20.0, 8.0, -70.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.3125, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-20.0, 8.0, -50.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.3125, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [20.0, 8.0, -70.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.3125, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [20.0, 8.0, -50.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.3125, 0.0, 0.0, 0.0, 1.0], "values": {}}
       ]
     },
     {
@@ -76,6 +129,13 @@
       "note": "Window glass, at the middle of the box around it, since it bends round several faces, with the directions as drawn. No LDraw assembly has it in a frame. Drawn at the same origin as 15536, it fills the opening of that frame.",
       "points": [
         {"type": "gen", "position": [0.0, 79.01, -135.24], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "box 57 71.5 110.5", "gender": "M", "group": "glass15537", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "17485",
+      "note": "At a tube the part draws without a tube file. It is cut.",
+      "points": [
+        {"type": "tube", "position": [0.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
       ]
     },
     {
@@ -114,6 +174,23 @@
       ]
     },
     {
+      "part": "22391",
+      "note": "At a tube the part draws without a tube file. It is cut.",
+      "points": [
+        {"type": "tube", "position": [0.0, 23.5, -50.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.27, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "22888",
+      "note": "At 4 tubes the part draws without a tube file, all cut.",
+      "points": [
+        {"type": "tube", "position": [-60.0, 8.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-40.0, 8.0, -20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [40.0, 8.0, -20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [60.0, 8.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
       "part": "22969",
       "note": "A wheel, with the middle of its rim where LDraw's 22969c01 has the middle of its tire 32298. The group is named for the rim: 64 LDU in radius under the tire, with 106 between its outer ridges.",
       "points": [
@@ -132,6 +209,27 @@
       "note": "A tire, at the middle of its inside. LDraw's 30155c01 has it on the wheel 30155.",
       "points": [
         {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 19 6.5", "gender": "F", "group": "rim19_13", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "2350a",
+      "note": "At a tube the part draws without a tube file. It is cut.",
+      "points": [
+        {"type": "tube", "position": [0.0, 24.0, 140.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "2350b",
+      "note": "At a tube the part draws without a tube file. It is cut.",
+      "points": [
+        {"type": "tube", "position": [0.0, 24.0, 140.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "2350c",
+      "note": "At a tube the part draws without a tube file. It is cut.",
+      "points": [
+        {"type": "tube", "position": [0.0, 24.0, 140.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
       ]
     },
     {
@@ -184,6 +282,14 @@
       ]
     },
     {
+      "part": "24599",
+      "note": "At 2 tubes the part draws without a tube file, both whole.",
+      "points": [
+        {"type": "tube", "position": [40.0, 24.0, -80.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.37, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [80.0, 24.0, -40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.37, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
       "part": "245c01",
       "note": "A wheel, with the middle of its rim where LDraw's 245c02 has the middle of its tire 458c01.",
       "points": [
@@ -195,6 +301,36 @@
       "note": "Midway between the two plates that grip the ball, on the line of their holes.",
       "points": [
         {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 8", "gender": "F", "match": "size", "mirror": "cor", "placement": "free"}}
+      ]
+    },
+    {
+      "part": "2680a",
+      "note": "At 4 tubes the part draws without a tube file, all cut.",
+      "points": [
+        {"type": "tube", "position": [-20.0, 120.0, -20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-20.0, 120.0, 20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [20.0, 120.0, -20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [20.0, 120.0, 20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "2680b",
+      "note": "At 4 tubes the part draws without a tube file, all cut.",
+      "points": [
+        {"type": "tube", "position": [-20.0, 120.0, -20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-20.0, 120.0, 20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [20.0, 120.0, -20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [20.0, 120.0, 20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "2681",
+      "note": "At 4 tubes the part draws without a tube file, all whole.",
+      "points": [
+        {"type": "tube", "position": [-20.0, 240.0, -20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-20.0, 240.0, 20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [20.0, 240.0, -20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [20.0, 240.0, 20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
       ]
     },
     {
@@ -212,6 +348,13 @@
       ]
     },
     {
+      "part": "27191c01",
+      "note": "At a tube the part draws without a tube file. It is cut.",
+      "points": [
+        {"type": "tube", "position": [0.0, 96.0, -20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
       "part": "2807",
       "note": "A tire, at the middle of its inside. LDraw's 4719c01 has it on the wheel 4720.",
       "points": [
@@ -219,10 +362,30 @@
       ]
     },
     {
+      "part": "2856",
+      "note": "At 6 tubes the part draws without a tube file, 4 whole and 2 cut.",
+      "points": [
+        {"type": "tube", "position": [-60.0, 23.5, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.9, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-40.0, 23.5, -40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.9, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-40.0, 23.5, 40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.9, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [40.0, 23.5, -40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.9, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [40.0, 23.5, 40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.9, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [60.0, 23.5, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.9, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
       "part": "2857",
       "note": "A tire, at the middle of its inside. LDraw's 4266c02 has it on the wheel 4266.",
       "points": [
         {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 38 25", "gender": "F", "group": "rim38_50", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "28738",
+      "note": "At 2 tubes the part draws without a tube file, both cut.",
+      "points": [
+        {"type": "tube", "position": [0.0, 96.0, -60.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [0.0, 96.0, 60.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
       ]
     },
     {
@@ -240,6 +403,21 @@
       ]
     },
     {
+      "part": "2904",
+      "note": "At a tube the part draws without a tube file. It is cut.",
+      "points": [
+        {"type": "tube", "position": [0.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.5, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "29115",
+      "note": "At 2 tubes the part draws without a tube file, both whole.",
+      "points": [
+        {"type": "tube", "position": [-20.0, 24.0, -20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.3125, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [20.0, 24.0, -20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.3125, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
       "part": "2917",
       "note": "A frame, at the middle of its glass 2918, which fills its opening when drawn at the same origin. No LDraw assembly has the two together.",
       "points": [
@@ -251,6 +429,13 @@
       "note": "Window glass, at the middle of the box around it, since it bends round several faces, with the directions as drawn. No LDraw assembly has it in a frame. Drawn at the same origin as 2917, it fills the opening of that frame.",
       "points": [
         {"type": "gen", "position": [0.0, 42.0, -14.5], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "box 59 30 50.5", "gender": "M", "group": "glass2918", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "2928",
+      "note": "At a tube the part draws without a tube file. It is cut.",
+      "points": [
+        {"type": "tube", "position": [0.0, 24.0, 10.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
       ]
     },
     {
@@ -332,6 +517,13 @@
       ]
     },
     {
+      "part": "30183",
+      "note": "At a tube the part draws without a tube file. It is whole.",
+      "points": [
+        {"type": "tube", "position": [0.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
       "part": "30185",
       "note": "A frame, at the middle of its glass 30186, which LDraw's 30185c01 has at the same origin.",
       "points": [
@@ -350,6 +542,13 @@
       "note": "A wheel, with the middle of its rim where LDraw's 30187c01 has the middle of its tire 6015. The group is named for the rim: 12 LDU in radius where the tire touches it lowest, in a groove 6 wide.",
       "points": [
         {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 13 6", "gender": "M", "group": "rim12_6", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "30246",
+      "note": "At a tube the part draws without a tube file. It is cut.",
+      "points": [
+        {"type": "tube", "position": [0.0, 144.0, 30.0], "orientation": [1.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
       ]
     },
     {
@@ -388,6 +587,13 @@
       ]
     },
     {
+      "part": "3049a",
+      "note": "At a tube the part draws without a tube file. It is cut.",
+      "points": [
+        {"type": "tube", "position": [0.0, 24.0, 10.0], "orientation": [1.0, 0.0, 0.0, 0.0, 3.5, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
       "part": "30648",
       "note": "A tire, at the middle of its inside. LDraw's 51377c01 has it on the wheel 51377.",
       "points": [
@@ -406,6 +612,13 @@
       "note": "A wheel. No LDraw assembly has it with a tire. Its rim is that of 50944, and has the tires of that one. The group is named for the rim: 12 LDU in radius where the tire touches it lowest, in a groove 5 wide.",
       "points": [
         {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 14 8", "gender": "M", "group": "rim12_5", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "3137",
+      "note": "At a tube the part draws without a tube file. It is cut.",
+      "points": [
+        {"type": "tube", "position": [0.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 5.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
       ]
     },
     {
@@ -529,6 +742,13 @@
       ]
     },
     {
+      "part": "3396",
+      "note": "At a tube the part draws without a tube file. It is cut.",
+      "points": [
+        {"type": "tube", "position": [0.0, 8.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
       "part": "34337",
       "note": "A wheel. No LDraw assembly has it with a tire. Its rim is that of 4624, and has the tires of that one.",
       "points": [
@@ -561,6 +781,22 @@
       "note": "Window glass of a train door, where the Shadow Library has the point of the glass 4183, whose place it takes. Drawn at the same origin as the door 4181, it fills the opening. The directions are that library's, with x square to the pane.",
       "points": [
         {"type": "gen", "position": [4.0, 36.0, 30.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "box 4 33 24", "gender": "M", "group": "winTrain", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "3544",
+      "note": "At 2 tubes the part draws without a tube file, both cut.",
+      "points": [
+        {"type": "tube", "position": [-10.0, 8.0, -40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [10.0, 8.0, 40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "3545",
+      "note": "At 2 tubes the part draws without a tube file, both cut.",
+      "points": [
+        {"type": "tube", "position": [-10.0, 8.0, 40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [10.0, 8.0, -40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
       ]
     },
     {
@@ -676,6 +912,48 @@
       ]
     },
     {
+      "part": "41767",
+      "note": "At a tube the part draws without a tube file. It is whole.",
+      "points": [
+        {"type": "tube", "position": [0.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 5.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "41768",
+      "note": "At a tube the part draws without a tube file. It is whole.",
+      "points": [
+        {"type": "tube", "position": [0.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 5.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "41769a",
+      "note": "At a tube the part draws without a tube file. It is cut.",
+      "points": [
+        {"type": "tube", "position": [0.0, 8.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "41769b",
+      "note": "At a tube the part draws without a tube file. It is cut.",
+      "points": [
+        {"type": "tube", "position": [0.0, 8.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "41770a",
+      "note": "At a tube the part draws without a tube file. It is cut.",
+      "points": [
+        {"type": "tube", "position": [0.0, 8.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "41770b",
+      "note": "At a tube the part draws without a tube file. It is cut.",
+      "points": [
+        {"type": "tube", "position": [0.0, 8.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
       "part": "41893",
       "note": "A tire, at the middle of its inside. No LDraw assembly has it on a wheel. Its inside is that of the tire 41897, so it goes on the wheels of that tire.",
       "points": [
@@ -694,6 +972,31 @@
       "note": "A tire, at the middle of its inside. LDraw's 41896c01 has it on the wheel 41896.",
       "points": [
         {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 50 29", "gender": "F", "group": "rim50_58", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "41948",
+      "note": "At 4 tubes the part draws without a tube file, all cut.",
+      "points": [
+        {"type": "tube", "position": [-60.0, 8.0, -40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-40.0, 8.0, -60.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [40.0, 8.0, -60.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [60.0, 8.0, -40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "42021",
+      "note": "At 2 tubes the part draws without a tube file, both whole.",
+      "points": [
+        {"type": "tube", "position": [0.0, 48.0, 100.0], "orientation": [1.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [0.0, 48.0, 120.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "422",
+      "note": "At a tube the part draws without a tube file. It is cut.",
+      "points": [
+        {"type": "tube", "position": [0.0, 8.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
       ]
     },
     {
@@ -743,6 +1046,36 @@
       "note": "A train door, where the Shadow Library has the point of the door 4182. The glass 35157, turned round, fills its opening. No LDraw assembly has the two together.",
       "points": [
         {"type": "gen", "position": [-4.0, 36.0, 30.0], "orientation": [-1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, -1.0], "values": {"bounding": "box 4 33 24", "gender": "F", "group": "winTrain", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "42862",
+      "note": "At a tube the part draws without a tube file. It is whole.",
+      "points": [
+        {"type": "tube", "position": [10.0, 24.0, 10.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.755, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "4320",
+      "note": "At a tube the part draws without a tube file. It is whole.",
+      "points": [
+        {"type": "tube", "position": [0.0, 0.0, -20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 3.4, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "43720",
+      "note": "At 2 tubes the part draws without a tube file, 1 whole and 1 cut.",
+      "points": [
+        {"type": "tube", "position": [0.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.075, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [0.0, 24.0, 20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 2.525, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "43721",
+      "note": "At 2 tubes the part draws without a tube file, 1 whole and 1 cut.",
+      "points": [
+        {"type": "tube", "position": [0.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.075, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [0.0, 24.0, 20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 2.525, 0.0, 0.0, 0.0, 1.0], "values": {}}
       ]
     },
     {
@@ -807,6 +1140,15 @@
       "points": [
         {"type": "fgr", "position": [-20.0, 2.0, -20.0], "orientation": [0.0, -1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0], "values": {"genderofs": "M", "group": "lckHng", "mirror": "cor", "seq": "8"}},
         {"type": "fgr", "position": [20.0, 2.0, -20.0], "orientation": [0.0, -1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0], "values": {"genderofs": "M", "group": "lckHng", "mirror": "cor", "seq": "8"}}
+      ]
+    },
+    {
+      "part": "44665",
+      "note": "At 3 tubes the part draws without a tube file, all whole.",
+      "points": [
+        {"type": "tube", "position": [-20.0, 104.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 4.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [0.0, 104.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 4.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [20.0, 104.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 4.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
       ]
     },
     {
@@ -894,6 +1236,41 @@
       ]
     },
     {
+      "part": "46524",
+      "note": "At 2 tubes the part draws without a tube file, both cut.",
+      "points": [
+        {"type": "tube", "position": [-20.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [20.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "47122",
+      "note": "At 21 tubes the part draws without a tube file, all whole.",
+      "points": [
+        {"type": "tube", "position": [-200.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 5.25, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-180.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 5.25, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-160.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 5.25, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-140.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 5.25, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-120.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 5.25, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-100.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 5.25, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-80.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 5.25, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-60.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 5.25, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-40.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 5.25, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-20.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 5.25, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [0.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 5.25, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [20.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 5.25, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [40.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 5.25, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [60.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 5.25, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [80.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 5.25, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [100.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 5.25, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [120.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 5.25, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [140.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 5.25, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [160.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 5.25, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [180.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 5.25, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [200.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 5.25, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
       "part": "4720",
       "note": "A wheel, with the middle of its rim where LDraw's 4719c01 has the middle of its tire 2807. The group is named for the rim: 17 LDU in radius where the tire touches it lowest, in a groove 3 wide.",
       "points": [
@@ -909,10 +1286,144 @@
       ]
     },
     {
+      "part": "47397",
+      "note": "At 2 tubes the part draws without a tube file, both whole.",
+      "points": [
+        {"type": "tube", "position": [-10.0, 8.0, -60.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [10.0, 8.0, 60.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "47398",
+      "note": "At 2 tubes the part draws without a tube file, both whole.",
+      "points": [
+        {"type": "tube", "position": [-10.0, 8.0, 60.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [10.0, 8.0, -60.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "47405",
+      "note": "At 4 tubes the part draws without a tube file, all whole.",
+      "points": [
+        {"type": "tube", "position": [-100.0, 8.0, 60.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-60.0, 8.0, -20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [60.0, 8.0, -20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [100.0, 8.0, 60.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "47407",
+      "note": "At 2 tubes the part draws without a tube file, both cut.",
+      "points": [
+        {"type": "tube", "position": [-40.0, 8.0, 20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [40.0, 8.0, 20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "47432",
+      "note": "At 2 tubes the part draws without a tube file, both cut.",
+      "points": [
+        {"type": "tube", "position": [-10.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [10.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "47452",
+      "note": "At a tube the part draws without a tube file. It is cut.",
+      "points": [
+        {"type": "tube", "position": [0.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "47454",
+      "note": "At 2 tubes the part draws without a tube file, both cut.",
+      "points": [
+        {"type": "tube", "position": [-10.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [10.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "47846",
+      "note": "At 3 tubes the part draws without a tube file, all cut.",
+      "points": [
+        {"type": "tube", "position": [-20.0, 48.0, 80.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [0.0, 48.0, 80.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [20.0, 48.0, 80.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "47855",
+      "note": "At 9 tubes the part draws without a tube file, all whole.",
+      "points": [
+        {"type": "tube", "position": [-80.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 5.25, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-60.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 5.25, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-40.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 5.25, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-20.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 5.25, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [0.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 5.25, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [20.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 5.25, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [40.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 5.25, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [60.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 5.25, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [80.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 5.25, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
       "part": "47972",
       "note": "At the center of the sphere its shape draws.",
       "points": [
         {"type": "gen", "position": [-30.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "sph 8", "gender": "M", "match": "size", "mirror": "cor", "placement": "free"}}
+      ]
+    },
+    {
+      "part": "48165",
+      "note": "At a tube the part draws without a tube file. It is whole.",
+      "points": [
+        {"type": "tube", "position": [-10.0, 24.0, 10.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.755, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "48169",
+      "note": "At a tube the part draws without a tube file. It is cut.",
+      "points": [
+        {"type": "tube", "position": [0.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "48170",
+      "note": "At a tube the part draws without a tube file. It is cut.",
+      "points": [
+        {"type": "tube", "position": [0.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "48171",
+      "note": "At a tube the part draws without a tube file. It is cut.",
+      "points": [
+        {"type": "tube", "position": [0.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "48172",
+      "note": "At a tube the part draws without a tube file. It is cut.",
+      "points": [
+        {"type": "tube", "position": [0.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "48205",
+      "note": "At 3 tubes the part draws without a tube file, all cut.",
+      "points": [
+        {"type": "tube", "position": [-20.0, 8.0, 40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [0.0, 8.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [20.0, 8.0, -40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "48208",
+      "note": "At 3 tubes the part draws without a tube file, all cut.",
+      "points": [
+        {"type": "tube", "position": [-20.0, 8.0, -40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [0.0, 8.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [20.0, 8.0, 40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
       ]
     },
     {
@@ -938,10 +1449,53 @@
       ]
     },
     {
+      "part": "49612",
+      "note": "At 2 tubes the part draws without a tube file, both cut.",
+      "points": [
+        {"type": "tube", "position": [30.0, 64.0, -50.0], "orientation": [1.0, 0.0, 0.0, 0.0, 6.75, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [50.0, 64.0, -30.0], "orientation": [1.0, 0.0, 0.0, 0.0, 6.75, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "49743",
+      "note": "At a tube the part draws without a tube file. It is cut.",
+      "points": [
+        {"type": "tube", "position": [0.0, 32.0, 40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
       "part": "497c01",
       "note": "A wheel. No LDraw assembly has it with a tire. Its rim is that of 7039, and has the tires of that one.",
       "points": [
         {"type": "gen", "position": [0.0, 0.0, -2.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 22 12", "gender": "M", "group": "rim19_13", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "49949",
+      "note": "At 6 tubes the part draws without a tube file, all cut.",
+      "points": [
+        {"type": "tube", "position": [-20.0, 104.0, -80.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-20.0, 104.0, 80.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [0.0, 104.0, -80.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [0.0, 104.0, 80.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [20.0, 104.0, -80.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [20.0, 104.0, 80.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "50304",
+      "note": "At 2 tubes the part draws without a tube file, both whole.",
+      "points": [
+        {"type": "tube", "position": [-10.0, 8.0, 20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [10.0, 8.0, -40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "50305",
+      "note": "At 2 tubes the part draws without a tube file, both whole.",
+      "points": [
+        {"type": "tube", "position": [-10.0, 8.0, -40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [10.0, 8.0, 20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
       ]
     },
     {
@@ -1010,6 +1564,24 @@
       ]
     },
     {
+      "part": "52040",
+      "note": "At 12 tubes the part draws without a tube file, all cut.",
+      "points": [
+        {"type": "tube", "position": [-100.0, 24.0, -20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-100.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-100.0, 24.0, 20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-20.0, 24.0, -100.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-20.0, 24.0, 100.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [0.0, 24.0, -100.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [0.0, 24.0, 100.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [20.0, 24.0, -100.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [20.0, 24.0, 100.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [100.0, 24.0, -20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [100.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [100.0, 24.0, 20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
       "part": "52985",
       "note": "A tire, at the middle of its inside. No LDraw assembly has it on a wheel. Its inside is that of the tire 41897, so it goes on the wheels of that tire.",
       "points": [
@@ -1052,6 +1624,36 @@
       ]
     },
     {
+      "part": "54383",
+      "note": "At 2 tubes the part draws without a tube file, both whole.",
+      "points": [
+        {"type": "tube", "position": [-10.0, 8.0, 40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [10.0, 8.0, -20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "54384",
+      "note": "At 2 tubes the part draws without a tube file, both whole.",
+      "points": [
+        {"type": "tube", "position": [-10.0, 8.0, -20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [10.0, 8.0, 40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "54929c01",
+      "note": "At a tube the part draws without a tube file. It is cut.",
+      "points": [
+        {"type": "tube", "position": [-10.0, 32.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "5518",
+      "note": "At a tube the part draws without a tube file. It is cut.",
+      "points": [
+        {"type": "tube", "position": [0.0, 8.0, -20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.25, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
       "part": "55976",
       "note": "A tire, at the middle of its inside. LDraw's 56145c03 has it on the wheel 56145.",
       "points": [
@@ -1091,6 +1693,14 @@
       "note": "A wheel. No LDraw assembly has it with a tire. Its rim is that of 56145, and has the tires of that one.",
       "points": [
         {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 38 25", "gender": "M", "group": "rim34_42", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "5651",
+      "note": "At 2 tubes the part draws without a tube file, both cut.",
+      "points": [
+        {"type": "tube", "position": [40.0, 24.0, -60.0], "orientation": [1.0, 0.0, 0.0, 0.0, 4.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [60.0, 24.0, -40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 4.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
       ]
     },
     {
@@ -1171,10 +1781,25 @@
       ]
     },
     {
+      "part": "57792",
+      "note": "At 2 tubes the part draws without a tube file, both cut.",
+      "points": [
+        {"type": "tube", "position": [-20.0, 8.0, 20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.5, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [20.0, 8.0, 20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.5, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
       "part": "58090",
       "note": "A tire, at the middle of its inside. LDraw's 55981c03 has it on the wheel 55981.",
       "points": [
         {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 18 4", "gender": "F", "group": "rim18_8", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "58124c02",
+      "note": "At a tube the part draws without a tube file. It is whole.",
+      "points": [
+        {"type": "tube", "position": [0.0, 16.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
       ]
     },
     {
@@ -1214,6 +1839,48 @@
       ]
     },
     {
+      "part": "60474",
+      "note": "At 4 tubes the part draws without a tube file, all cut.",
+      "points": [
+        {"type": "tube", "position": [-20.0, 8.0, -20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-20.0, 8.0, 20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [20.0, 8.0, -20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [20.0, 8.0, 20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "6051c01",
+      "note": "At 2 tubes the part draws without a tube file, both whole.",
+      "points": [
+        {"type": "tube", "position": [-40.0, 104.0, 100.0], "orientation": [1.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [40.0, 104.0, 100.0], "orientation": [1.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "6051c02",
+      "note": "At 2 tubes the part draws without a tube file, both whole.",
+      "points": [
+        {"type": "tube", "position": [-40.0, 104.0, 100.0], "orientation": [1.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [40.0, 104.0, 100.0], "orientation": [1.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "6051c03",
+      "note": "At 2 tubes the part draws without a tube file, both whole.",
+      "points": [
+        {"type": "tube", "position": [-40.0, 104.0, 100.0], "orientation": [1.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [40.0, 104.0, 100.0], "orientation": [1.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "6051c04",
+      "note": "At 2 tubes the part draws without a tube file, both whole.",
+      "points": [
+        {"type": "tube", "position": [-40.0, 104.0, 100.0], "orientation": [1.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [40.0, 104.0, 100.0], "orientation": [1.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
       "part": "60593",
       "note": "A frame, at the middle of the pane of its glass 60602, which LDraw's 60593c01 has at the same origin.",
       "points": [
@@ -1225,6 +1892,25 @@
       "note": "Window glass, at the middle of its pane. LDraw's 60593c01 has it in the frame 60593, at the same origin.",
       "points": [
         {"type": "gen", "position": [0.0, 33.5, -5.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "box 16.5 31.5 2", "gender": "M", "group": "glass60602", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "6061b",
+      "note": "At 6 tubes the part draws without a tube file, all whole.",
+      "points": [
+        {"type": "tube", "position": [-20.0, 20.0, -20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, -2.5, 0.0], "values": {}},
+        {"type": "tube", "position": [-20.0, 20.0, 20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 2.5, 0.0], "values": {}},
+        {"type": "tube", "position": [0.0, 20.0, -20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, -2.5, 0.0], "values": {}},
+        {"type": "tube", "position": [0.0, 20.0, 20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 2.5, 0.0], "values": {}},
+        {"type": "tube", "position": [20.0, 20.0, -20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, -2.5, 0.0], "values": {}},
+        {"type": "tube", "position": [20.0, 20.0, 20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 2.5, 0.0], "values": {}}
+      ]
+    },
+    {
+      "part": "6065",
+      "note": "At a tube the part draws without a tube file. It is whole.",
+      "points": [
+        {"type": "tube", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 6.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
       ]
     },
     {
@@ -1265,6 +1951,20 @@
       ]
     },
     {
+      "part": "6222",
+      "note": "At 8 tubes the part draws without a tube file, all cut.",
+      "points": [
+        {"type": "tube", "position": [-20.0, 24.0, -20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 5.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-20.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.5, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-20.0, 24.0, 20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 5.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [0.0, 24.0, -20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.5, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [0.0, 24.0, 20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.5, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [20.0, 24.0, -20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 5.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [20.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.5, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [20.0, 24.0, 20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 5.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
       "part": "62386",
       "note": "Where a ball fits its socket best, at the origin as the Shadow Library places that of 32475.",
       "points": [
@@ -1276,6 +1976,22 @@
       "note": "A wheel. No LDraw assembly has it with a tire. Its rim is that of 3482, and has the tires of that one.",
       "points": [
         {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 22 11", "gender": "M", "group": "rim19_13", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "62501c01",
+      "note": "At a tube the part draws without a tube file. It is whole.",
+      "points": [
+        {"type": "tube", "position": [0.0, 24.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "6259",
+      "note": "At 3 tubes the part draws without a tube file, all cut.",
+      "points": [
+        {"type": "tube", "position": [-20.0, 96.0, -20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [0.0, 96.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [20.0, 96.0, -20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
       ]
     },
     {
@@ -1315,6 +2031,20 @@
       "note": "A wheel. No LDraw assembly has it with a tire. Its point is where the middle of the tire 6292 comes when the two are drawn together. The group is named for the rim: 24 LDU in radius under the tire's lip, beside a flange 18 wide that fills the tire.",
       "points": [
         {"type": "gen", "position": [0.0, 0.0, 3.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 41 13", "gender": "M", "group": "rim24_18", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "65426",
+      "note": "At a tube the part draws without a tube file. It is cut.",
+      "points": [
+        {"type": "tube", "position": [0.0, 8.0, 20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.25, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "65429",
+      "note": "At a tube the part draws without a tube file. It is cut.",
+      "points": [
+        {"type": "tube", "position": [0.0, 8.0, 20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.25, 0.0, 0.0, 0.0, 1.0], "values": {}}
       ]
     },
     {
@@ -1430,6 +2160,13 @@
       ]
     },
     {
+      "part": "67361",
+      "note": "At a tube the part draws without a tube file. It is whole.",
+      "points": [
+        {"type": "tube", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 15.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
       "part": "67695",
       "note": "Where a ball fits its socket best, the same fit as the Shadow Library gives 32174.",
       "points": [
@@ -1535,6 +2272,26 @@
       ]
     },
     {
+      "part": "74569",
+      "note": "At 4 tubes the part draws without a tube file, all whole.",
+      "points": [
+        {"type": "tube", "position": [0.0, 56.0, -30.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.25, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [0.0, 56.0, -10.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.25, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [0.0, 56.0, 10.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.25, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [0.0, 56.0, 30.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.25, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "74569p01",
+      "note": "At 4 tubes the part draws without a tube file, all whole.",
+      "points": [
+        {"type": "tube", "position": [0.0, 56.0, -30.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.25, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [0.0, 56.0, -10.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.25, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [0.0, 56.0, 10.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.25, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [0.0, 56.0, 30.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.25, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
       "part": "74967",
       "note": "A wheel, with the middle of its rim where LDraw's 74967c01 has the middle of its tire 30028b.",
       "points": [
@@ -1542,10 +2299,32 @@
       ]
     },
     {
+      "part": "76795",
+      "note": "At 2 tubes the part draws without a tube file, both cut.",
+      "points": [
+        {"type": "tube", "position": [40.0, 24.0, -80.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.15, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [80.0, 24.0, -40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.15, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
       "part": "7757",
       "note": "Window glass, at the middle of its pane. Its LDraw file says it goes in 6798 at 0 4.5 5, and the drawing agrees.",
       "points": [
         {"type": "gen", "position": [0.0, 17.75, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {"bounding": "box 26 19 2", "gender": "M", "group": "glass7757", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "78443",
+      "note": "At a tube the part draws without a tube file. It is cut.",
+      "points": [
+        {"type": "tube", "position": [0.0, 8.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "78444",
+      "note": "At a tube the part draws without a tube file. It is cut.",
+      "points": [
+        {"type": "tube", "position": [0.0, 8.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
       ]
     },
     {
@@ -1560,6 +2339,14 @@
       "note": "A wheel. No LDraw assembly has it with a tire. Its point is where the middle of the tire 7860 comes when the two are drawn together. The group is named for the rim: 65 LDU in radius under the tire, with 25 between its outer ridges.",
       "points": [
         {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 70 16", "gender": "M", "group": "rim65_25", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "80015",
+      "note": "At 2 tubes the part draws without a tube file, both cut.",
+      "points": [
+        {"type": "tube", "position": [40.0, 8.0, -60.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [60.0, 8.0, -40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
       ]
     },
     {
@@ -1591,10 +2378,27 @@
       ]
     },
     {
+      "part": "87081",
+      "note": "At 4 tubes the part draws without a tube file, all cut.",
+      "points": [
+        {"type": "tube", "position": [-20.0, 24.0, -20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 5.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-20.0, 24.0, 20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 5.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [20.0, 24.0, -20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 5.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [20.0, 24.0, 20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 5.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
       "part": "87414",
       "note": "A tire, at the middle of its inside. LDraw's 4624c02 has it on the wheel 4624.",
       "points": [
         {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 8 3", "gender": "F", "group": "rim8_6", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "87559",
+      "note": "At a tube the part draws without a tube file. It is cut.",
+      "points": [
+        {"type": "tube", "position": [80.0, 48.0, -80.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
       ]
     },
     {
@@ -1703,6 +2507,75 @@
       ]
     },
     {
+      "part": "91405",
+      "note": "At 49 tubes the part draws without a tube file, all whole.",
+      "points": [
+        {"type": "tube", "position": [-120.0, 8.0, -120.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-120.0, 8.0, -80.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-120.0, 8.0, -40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-120.0, 8.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-120.0, 8.0, 40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-120.0, 8.0, 80.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-120.0, 8.0, 120.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-80.0, 8.0, -120.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-80.0, 8.0, -80.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-80.0, 8.0, -40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-80.0, 8.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-80.0, 8.0, 40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-80.0, 8.0, 80.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-80.0, 8.0, 120.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-40.0, 8.0, -120.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-40.0, 8.0, -80.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-40.0, 8.0, -40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-40.0, 8.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-40.0, 8.0, 40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-40.0, 8.0, 80.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-40.0, 8.0, 120.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [0.0, 8.0, -120.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [0.0, 8.0, -80.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [0.0, 8.0, -40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [0.0, 8.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [0.0, 8.0, 40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [0.0, 8.0, 80.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [0.0, 8.0, 120.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [40.0, 8.0, -120.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [40.0, 8.0, -80.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [40.0, 8.0, -40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [40.0, 8.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [40.0, 8.0, 40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [40.0, 8.0, 80.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [40.0, 8.0, 120.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [80.0, 8.0, -120.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [80.0, 8.0, -80.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [80.0, 8.0, -40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [80.0, 8.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [80.0, 8.0, 40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [80.0, 8.0, 80.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [80.0, 8.0, 120.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [120.0, 8.0, -120.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [120.0, 8.0, -80.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [120.0, 8.0, -40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [120.0, 8.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [120.0, 8.0, 40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [120.0, 8.0, 80.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [120.0, 8.0, 120.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "92340",
+      "note": "At 8 tubes the part draws without a tube file, all cut.",
+      "points": [
+        {"type": "tube", "position": [-80.0, 8.0, -40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-80.0, 8.0, 40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-20.0, 8.0, -40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-20.0, 8.0, 40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [20.0, 8.0, -40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [20.0, 8.0, 40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [80.0, 8.0, -40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [80.0, 8.0, 40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
       "part": "92402",
       "note": "A tire, at the middle of its inside. LDraw's 55981c01 has it on the wheel 55981.",
       "points": [
@@ -1760,10 +2633,51 @@
       ]
     },
     {
+      "part": "95188",
+      "note": "At a tube the part draws without a tube file. It is cut.",
+      "points": [
+        {"type": "tube", "position": [80.0, 24.0, -80.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "98286",
+      "note": "At a tube the part draws without a tube file. It is cut.",
+      "points": [
+        {"type": "tube", "position": [0.0, 8.0, 20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
       "part": "996",
       "note": "A train wheel. No LDraw assembly has it with a tire. Drawn with the tire 458, the tire fills its rim from the end to the flange, as it does on the wheel 867.",
       "points": [
         {"type": "gen", "position": [0.0, 0.0, -4.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 28 9", "gender": "M", "group": "rim20_12", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "t1001c01",
+      "note": "At 21 tubes the part draws without a tube file, all whole.",
+      "points": [
+        {"type": "tube", "position": [-20.0, 72.0, -60.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-20.0, 72.0, -40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-20.0, 72.0, -20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-20.0, 72.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-20.0, 72.0, 20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-20.0, 72.0, 40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [-20.0, 72.0, 60.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [0.0, 72.0, -60.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [0.0, 72.0, -40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [0.0, 72.0, -20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [0.0, 72.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [0.0, 72.0, 20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [0.0, 72.0, 40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [0.0, 72.0, 60.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [20.0, 72.0, -60.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [20.0, 72.0, -40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [20.0, 72.0, -20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [20.0, 72.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [20.0, 72.0, 20.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [20.0, 72.0, 40.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}},
+        {"type": "tube", "position": [20.0, 72.0, 60.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
       ]
     },
     {
@@ -1778,6 +2692,20 @@
       "note": "A tire, at the middle of its inside. LDraw's 7039c01 has it on the wheel 7039.",
       "points": [
         {"type": "gen", "position": [0.0, 0.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0], "values": {"bounding": "cyl 19 6.5", "gender": "F", "group": "rim19_13", "match": "group", "mirror": "cor"}}
+      ]
+    },
+    {
+      "part": "u9251",
+      "note": "At a tube the part draws without a tube file. It is cut.",
+      "points": [
+        {"type": "tube", "position": [0.0, 8.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "values": {}}
+      ]
+    },
+    {
+      "part": "u9327c01",
+      "note": "At a tube the part draws without a tube file. It is whole.",
+      "points": [
+        {"type": "tube", "position": [0.0, 56.0, 0.0], "orientation": [1.0, 0.0, 0.0, 0.0, 0.5, 0.0, 0.0, 0.0, 1.0], "values": {}}
       ]
     }
   ],
