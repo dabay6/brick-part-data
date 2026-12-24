@@ -2,6 +2,7 @@
 //! library's `parts/` folder and every old name in the renames table ends at a part drawn as itself,
 //! at a part drawn in its place, as a rename or as the plain part of a print, placed and colored as
 //! its chain says, or at no shape with a reason (NAM-1 to NAM-3, KND-1, KND-4, PTP-1, PTP-2, TRN-1, TRN-2).
+//! A print takes no color from its plain name, only from a rename that leads to the print (CLR-1, CLR-2).
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
@@ -159,8 +160,8 @@ impl Placed {
         }
     }
 
-    /// `next`, as this placement places it: `next`'s part, moved and turned by both, in the color
-    /// nearer the part when both fix one, as TBL-4 combines a chain of renames (NAM-2).
+    /// `next`, as this placement places it: `next`'s part, moved and turned by both, in the color one of
+    /// them fixes, if any (NAM-2). Never do both: `next` is a print's plain part, with no color (CLR-1).
     fn then(&self, next: &Self) -> Self {
         let turned = turn(&self.rotation, &next.position);
         Self {
@@ -180,8 +181,8 @@ pub enum End {
     Exact,
     /// A rename: drawn as another part, placed and colored as its chain says.
     Renamed(Placed),
-    /// A stand-in of the kind "plain part of a print": drawn as the plain part, placed and colored as
-    /// its chain says.
+    /// A stand-in of the kind "plain part of a print": drawn as the plain part, placed as its chain
+    /// says, in the color of the rename that leads to the print, when one fixes it (CLR-1, CLR-2).
     StandIn(Placed),
     /// No shape.
     NoShape {
@@ -330,7 +331,11 @@ fn select(files: &HashMap<String, Found>, renames: &[Rename]) -> Names {
     let mut alone: Vec<(&str, Item)> = Vec::new();
     for (name, file) in files.iter().filter(|(_, file)| file.kind == Kind::Printed) {
         let plain = plain_name(name).map(|plain| match by_name.get(plain.as_str()) {
-            Some(rename) => Placed::of(rename),
+            // The color is the plain name's own, such as the yellow of 73200, and not the print's (CLR-1).
+            Some(rename) => Placed {
+                color: None,
+                ..Placed::of(rename)
+            },
             None => Placed::at_origin(plain),
         });
         match plain.filter(|plain| selected.contains_key(plain.part.as_str())) {

@@ -2,6 +2,7 @@
 //! conversion, and where every name a design can use ends: at a part drawn as itself, at a part drawn
 //! in its place as a rename or as the plain part of a print, placed and colored as its chain says, or
 //! at no shape with a reason. TRN-1 and TRN-2: a print the list turns has its plain part placed turned.
+//! CLR-1 and CLR-2: a print takes no color from its plain name, only from a rename that leads to it.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -185,6 +186,38 @@ fn renamed() -> Vec<(&'static str, String)> {
         (
             "loop2",
             file("~Moved to loop1", "Part", &places(16, "0 0 0", UNTURNED, "loop1.dat")),
+        ),
+    ]
+}
+
+/// The plain legs; the yellow legs, which place them moved and turned; a print named after the yellow
+/// legs; and that print in red.
+fn legs() -> [(&'static str, String); 4] {
+    [
+        ("3815c01", file("~Minifig Hips and Legs (Obsolete)", "Shortcut", FACE)),
+        (
+            "73200",
+            file(
+                "~_Minifig Hips and Legs (Complete) Yellow (Obsolete)",
+                "Shortcut Physical_Colour",
+                &places(14, "10 -8 20", TURNED, "3815c01.dat"),
+            ),
+        ),
+        (
+            "73200p40",
+            file(
+                "~Minifig Hips and Legs with Pouch and Amulet Pattern (Obsolete)",
+                "Shortcut",
+                FACE,
+            ),
+        ),
+        (
+            "4000",
+            file(
+                "Minifig Hips and Legs with Pouch and Amulet Pattern Red",
+                "Shortcut Physical_Colour",
+                &places(4, "0 0 0", UNTURNED, "73200p40.dat"),
+            ),
         ),
     ]
 }
@@ -409,6 +442,21 @@ fn turns_a_listed_print_inside_the_rename_that_leads_to_it() {
             [0.0, 0.0, 1.0, 0.0, -1.0, 0.0, 1.0, 0.0, 0.0],
             None
         ))
+    );
+}
+
+#[test]
+fn leaves_the_color_of_its_plain_name_out_of_a_print() {
+    let at = |color| placed("3815c01", [10.0, -8.0, 20.0], QUARTER, color);
+    assert_eq!(end_in(&legs(), "73200p40"), End::StandIn(at(None)));
+    assert_eq!(end_in(&legs(), "73200"), End::Renamed(at(Some(14))));
+}
+
+#[test]
+fn draws_a_print_in_the_color_of_the_rename_that_leads_to_it() {
+    assert_eq!(
+        end_in(&legs(), "4000"),
+        End::StandIn(placed("3815c01", [10.0, -8.0, 20.0], QUARTER, Some(4)))
     );
 }
 
