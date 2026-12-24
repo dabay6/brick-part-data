@@ -82,7 +82,7 @@ tubes, and are left out.
 
 The four rows marked "placed" are **the candidates**: 368 tubes on 124 parts. Of those parts, 18 are assemblies that
 inherit all of theirs from another of the 124. So 106 parts need an entry, with 344 points between them. Another 13
-converted parts, assemblies that hold `422`, `3137` or `60474`, inherit points too. The two halves of the boat bows
+converted parts, assemblies that hold `422`, `3137` or `60474`, inherit points too. The last section lists them. The two halves of the boat bows
 `6051c01` to `6051c04` are not converted, so each of the four has an entry of its own.
 
 ## Goals, non-goals and anti-goals
@@ -154,10 +154,7 @@ converted parts, assemblies that hold `422`, `3137` or `60474`, inherit points t
 - **CHD-1** A test in `tests/by_hand_points.rs` holds the names of the parts that have tube points placed by hand, how
   many points they have together, and the eight points of DRW-2 in full. So a point lost by a later edit fails the
   tests. The test there that wants `mirror` on every point passes over tube points, which carry no values.
-- **CHD-2** `54383` joins the reference connection points in `references/points/`, made as `references/README.md`
-  says, so a build that changes or loses one of its points fails. That file wants the owner to have looked at the part
-  first. Here the builder's look (DRW-3) comes first, and the owner sees the part in the live check, before the merge.
-- **CHD-3** The builder runs a full build from the sources `sources/pins.json` names, with release 2.0.5, or a later
+- **CHD-2** The builder runs a full build from the sources `sources/pins.json` names, with release 2.0.5, or a later
   one if there is one, as the release before. It passes, and its run report shows:
   - as many parts given points by hand as before, plus the new entries, and none of the new ones stale or lost;
   - no tube point placed by hand left out as a repeat (HND-1);
@@ -166,7 +163,7 @@ converted parts, assemblies that hold `422`, `3137` or `60474`, inherit points t
 
   When the release before was built from other code or sources than this branch starts from, the builder says which of
   these differ for that reason.
-- **CHD-4** The builder's report to the owner, the live check's evidence file, lists every candidate taken out or
+- **CHD-3** The builder's report to the owner, the live check's evidence file, lists every candidate taken out or
   corrected, with why. The owner looks at the parts on the review page before publishing, as for every release.
 
 ## Alternatives considered
@@ -180,8 +177,15 @@ converted parts, assemblies that hold `422`, `3137` or `60474`, inherit points t
   tube point. The part does draw a tube there, so the gap is in this data.
 - **Place only the wing plates' points.** Rejected: the owner queued the tubes drawn without a tube file as a whole,
   and the rest go the same way for little more than the time to look at them.
-- **Place all 358 cut tubes that are at least half drawn.** It would follow the owner's bar further. Rejected: in each
-  of the 178 more, a stud would go into the part. The designer would offer a place that cannot be built.
+- **Place all 358 cut tubes that are at least half drawn and have no socket at the mouth.** The owner's decision in the
+  tube spec points this way: a tube is listed even when something fills it, since telling whether parts overlap is the
+  reader's work. Not taken for the 178 more: that decision was about tubes the build finds by itself, where leaving one
+  out takes a rule in the converter. Here each point is placed on purpose, 47 more parts would need a look, and in each
+  of these tubes a stud goes into the part.
+- **Add the files that hold a piece of a tube** (`2-4stud4`, `3-4stud4` and the like) **to the tube files.** The build
+  would then find their tubes by itself, later ones too. Rejected: they draw 79 of the 368 candidates, so most would
+  still be placed by hand, the wing plates' among them. They also draw 127 of the 178 cut tubes left out and 26 that are
+  less than half drawn, and the build could not tell these apart.
 
 ## Risks
 
@@ -200,3 +204,24 @@ converted parts, assemblies that hold `422`, `3137` or `60474`, inherit points t
 - The words of the notes and of the documents' sentences, and the order of the entries, in keeping with the file.
 - Whether the points go in with one commit or several.
 - How to go through the parts on the review page.
+
+## The candidates by part
+
+The 106 parts that need an entry, with the number of tubes where it is more than one:
+
+`11213` (8), `11290` (3), `11833` (4), `12622` (2), `12622p01` (2), `12622p02` (2), `14181` (4), `17485`, `22391`,
+`22888` (4), `2350a`, `2350b`, `2350c`, `24599` (2), `2680a` (4), `2680b` (4), `2681` (4), `27191c01`, `2856` (6),
+`28738` (2), `2904`, `29115` (2), `2928`, `30183`, `30246`, `3049a`, `3137`, `3396`, `3544` (2), `35443` (4), `35446`
+(8), `3545` (2), `41767`, `41768`, `41769a`, `41769b`, `41770a`, `41770b`, `41948` (4), `42021` (2), `422`, `42862`,
+`4320`, `43720` (2), `43721` (2), `44665` (3), `46524` (2), `47122` (21), `47397` (2), `47398` (2), `47405` (4),
+`47407` (2), `47432` (2), `47452`, `47454` (2), `47846` (3), `47855` (9), `48165`, `48169`, `48170`, `48171`, `48172`,
+`48205` (3), `48208` (3), `49612` (2), `49743`, `49949` (6), `50304` (2), `50305` (2), `52040` (12), `54383` (2),
+`54384` (2), `54929c01`, `5518`, `5651` (2), `57792` (2), `58124c02`, `60474` (4), `6051c01` (2), `6051c02` (2),
+`6051c03` (2), `6051c04` (2), `6061b` (6), `6065`, `6222` (8), `62501c01`, `6259` (3), `65426`, `65429`, `67361`,
+`74569` (4), `74569p01` (4), `76795` (2), `78443`, `78444`, `80015` (2), `87081` (4), `87559`, `89523` (8), `91405`
+(49), `92340` (8), `95188`, `98286`, `t1001c01` (21), `u9251`, `u9327c01`.
+
+The 18 assemblies that inherit theirs:
+
+`21980`, `21980c01`, `26910`, `2928c01`, `2928c02`, `41761`, `4320c01`, `4320c02`, `4320c03`, `4320c04`, `4320c05`,
+`47643`, `49743c01`, `58118`, `6061a`, `60656`, `98286c01`, `u9158`.
