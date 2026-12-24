@@ -94,9 +94,9 @@ These go in the readme's part "Reading a connection point".
 
 - **GSS-1** A `cyl` point has a line. It runs toward -y, through the sections in the order of `secs`. It starts at
   `position`, or has its middle there when `center` is `true`. A `center` that is left out is `false`. That the
-  sections run toward -y is on LDCad's page; where the line starts was read off the data. Session's call to add
-  this: GSS-3 makes no sense without it. A `clp` point has such a line too, one section long, whose size is in
-  `radius` and `length`. The middle line of a shaft it holds lies along it.
+  sections run toward -y is on LDCad's page; where the line starts was read off the data. Session's call to add this:
+  GSS-3 makes no sense without it. A `clp` point has such a line too, `center` included, with one section, whose size
+  is in `radius` and `length`. The middle line of a shaft it holds lies along it.
 - **GSS-2** `slide` `true` marks a point smooth enough for a part to slide along its line, as LDCad's page says. It is
   often on the hole and not on what goes in it, so the designer lets a joined pair slide when either of the two says
   `true`. Left out, it is `false`, as LDCad's page says, except on a clip: the designer takes a clip to slide unless
@@ -110,14 +110,15 @@ These go in the readme's part "Reading a connection point".
   This is LDCad's page's. What follows from it is not, and was read off the data. A stud's line runs from its foot
   to its tip. In most holes for a stud end A is the mouth, so a stud in one has its foot at the hole's end A and its
   line runs the same way as the hole's. In a hole with `A` the mouth is end B: the stud's foot is there, and the two
-  lines run opposite ways. The bore inside many hats, hair pieces and helmets is written
-  so, as in hair piece `10048`. A shaft's `caps` can be
-  ignored: the designer does.
+  lines run opposite ways. The bore inside many hats, hair pieces and helmets is written so, as in hair piece
+  `10048`. A hole open at both ends is entered from either, so a shaft's line may run either way. A shaft's `caps`
+  can be ignored: the designer does.
 - **GSS-4** A stud's hollow takes a bar. It is written in one of two ways, read off the data, and the designer takes
   both as a hole like any other:
-  - as a hole of its own, `R 4 4`, that starts at the top of the stud, as on Technic brick `3700`; or
-  - as the narrow last section of a hole that comes up through the part, `R 4 8` after `R 6 20` on round brick
-    `3062b`.
+  - as a hole of its own, `R 4 4`, that starts at the top of the stud and runs down into it, as on Technic brick
+    `3700`; or
+  - as the narrow last section of a hole open at both ends that comes up through the part, `R 4 8` after `R 6 20` on
+    round brick `3062b`. A bar enters it from the top, at the hole's end B.
 
   A reader needs no way to tell a stud's hollow from another hole of radius 4, such as the one for the pivot of
   hinge base `2429`. `id` does not tell it: `studO` is on most hollows, and also on the studs round them.
@@ -143,7 +144,7 @@ These go in the readme's part "Reading a connection point".
     fit points, so an assembly may list others that are taken. A reader finds those by looking for a partner inside the
     assembly that is in place already.
   - So the rule can let two through that do not fit: drawer `4536` and the bigger cabinet `2` have the same `group`,
-    `drawer`, but `4536` goes in cupboards such as `4532`. In 2.0.4 this is the only such `group`. A reader that has a
+    `drawer`, but `4536` goes in cupboards such as `4532`. A reader that has a
     choice of partners takes one with the same `bounding` first. It keeps no `group` names of its own, as with fit
     points.
   - A few groups have points of one `gender` only, and those join nothing.
@@ -153,19 +154,20 @@ These go in the readme's part "Reading a connection point".
 
 ### What the readme leaves out
 
-- **GSS-6** "Reading a connection point" says that the readme does not say which shafts fit which holes and clips,
-  and gives the address of LDCad's page. It also says what two words that some points hold are worth to a
-  reader. `mirror` matters only to the converter. `match`, on `gen` points, is `group` or `size`, and seems to say
-  whether sizes are compared. LDCad's page does not have it, and it is missing from many points, some of which fit
-  a partner of another size (`rim42_31`), so the designer does not read it and GSS-5 does not use it.
+- **GSS-6** "Reading a connection point" says that the readme does not say which shafts fit which holes and clips, and
+  gives the address of LDCad's page. It also says what two words that some points hold are worth to a reader. `mirror`
+  matters only to the converter. `match`, on `gen` points, is `group` or `size`, and seems to say whether sizes are
+  compared. LDCad's page does not have it, and it is missing from many points, some of which fit a partner of another
+  size (the tires and wheels of `group` `rim42_31`), so the designer does not read it and GSS-5 does not use it.
 
 ### Checks
 
 - **GSS-7** `tests/credits.rs` checks at least a sentence for each of GSS-1 to GSS-4 and GSS-6 and for each point of
   GSS-5, that the sentence GSS-5a drops is gone, and that the new part stands where GSS-5 puts it.
 - **GSS-8** The builder checks the parts named as examples against release 2.0.4, or a later one if there is one, from
-  this repository's releases on GitHub, and puts what they found in the live check's evidence. No test does it, since
-  tests run without a release. In `connections/`, each of these must hold:
+  this repository's releases on GitHub, and puts what they found in the evidence file of the live check
+  (`.claude/rules/yak/live-check.md`). No test does it, since tests run without a release. In `connections/`, each of
+  these must hold:
   - `3700` has holes `R 4 4` 4 LDU above its studs' feet, and `3062b` a hole `R 6 20   R 4 8`;
   - `10048` has a hole `R 6 4` with `caps` `A`, whose far end is the mouth at the bottom of the hair;
   - `2429` has a hole `R 4 4` with no `id` that is not in a stud;
@@ -181,7 +183,8 @@ These go in the readme's part "Reading a connection point".
 - **A list of every `group` and what it is for.** Rejected: 118 names that would need checking at each update of the
   library, and a reader needs only to compare them.
 - **Always compare `bounding` in a `group`.** Rejected: it would part window `60592` from its lattice pane, and
-  door frame `42205` from the glass its `group` gives it, to mend the one group `drawer`.
+  door frame `42205` from the glass its `group` gives it, to mend the one group in 2.0.4 seen to hold
+  two sizes that do not fit, `drawer`.
 
 ## Risks
 
