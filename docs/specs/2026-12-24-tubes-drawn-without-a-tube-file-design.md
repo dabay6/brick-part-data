@@ -6,7 +6,8 @@
 
 **Amends:** `docs/specs/2026-12-21-tube-points-under-parts-design.md` ("the tube spec"): its non-goal "Finding tubes
 a part draws without a tube file", the sentence of HND-1 that says that work places none, and what TRL-2 has the
-release's readme say of such tubes (TXT-1). Every other requirement of it stands. GTH and HND numbers here are its.
+release's readme say of such tubes, and of a tube point and a socket at one mouth, with the reader's rule in GTH-5
+(TXT-1). Every other requirement of it stands. GTH and HND numbers here are its.
 
 **Whose decisions these are:** the owner is the person who owns this repository and approves this spec. The owner
 queued this work, and asked that it be done from the work item's record without more questions. So every choice here
@@ -62,6 +63,7 @@ only when asked.
   one row for each candidate below: the part, the mouth, the direction into the tube, its length in LDU, whether it is
   whole or cut, and whether the part inherits it. The length joins the pieces of 6 LDU radius that follow each other
   from the mouth, since five parts (`3049a`, `3137`, `4320`, `43720` and `43721`) draw their bore in several.
+  `left-out.json` has the 178 cut tubes of the table's third row.
 - **The converter** is this repository's program, which makes a release. A **converted** part is one the release has.
 - A **full build** is its `build` command run on the real sources: the files of the sources release that
   `sources/pins.json` names, and an unpacked earlier release to compare with. It takes about 20 minutes, and writes
@@ -72,7 +74,8 @@ only when asked.
 
 ## What the count found
 
-It looked for a bore 6 LDU in radius with a rim from 6 to 8, however drawn, that has an ordinary socket of the same
+It looked for a bore 6 LDU in radius with a rim from 6 to 8, drawn with LDraw's own cylinder and ring files (`4-4cyli`,
+`4-4ring3` and their like, whole or in part), alone or inside another file, that has an ordinary socket of the same
 part half a stud off, facing the same way, and no tube point at its mouth. "A socket at the mouth" in the table is an
 ordinary socket whose `position` is the tube's mouth. The wing plates' sockets start at the other end, so their tubes
 are in the first row.
@@ -150,8 +153,8 @@ converted parts, assemblies that hold `422`, `3137` or `60474`, inherit points t
   direction or length that is off is corrected. The page draws a point as a ball with a line along plus Y of its
   `orientation`. So the line of a right tube point stands out of the mouth, away from the tube. The line has one length
   for every point: a tube's length is checked against the part's LDraw file, for the five parts named under "The
-  count" and wherever the drawn tube does not look as long as its entry says. Three whole tubes need a close look, since a third of the stud would
-  hit the part: the one at `[0, 56, 0]` of the motor case `u9327c01`, and the same tube in `21980` and `21980c01`,
+  count" and wherever the drawn tube does not look as long as its entry says. A corrected point is looked at again.
+  Three whole tubes need a close look, since a third of the stud would hit the part: the one at `[0, 56, 0]` of the motor case `u9327c01`, and the same tube in `21980` and `21980c01`,
   which inherit it.
 - **DRW-4** An entry's `note` says that its points are at tubes the part draws without a tube file, and whether they
   are whole or cut. When a candidate of the part was taken out, the note says which and why. A part that loses all its
@@ -162,10 +165,16 @@ converted parts, assemblies that hold `422`, `3137` or `60474`, inherit points t
 
 ### What the documents say
 
-- **TXT-1** The release's readme (`TUBES` in `src/package/credits.rs`) says that a tube a part draws without a tube
-  file has a point when it was placed by hand, marked `added`, and may be missing otherwise. Where it tells a reader to
-  take a tube point and an ordinary socket at one mouth as one place, it adds that a socket whose `caps` is `A` opens
-  at its far end, so that end is the mouth to compare, as on `54383`. `tests/credits.rs` checks both.
+- **TXT-1** The release's readme (`TUBES` in `src/package/credits.rs`) changes in two places, and `tests/credits.rs`
+  checks both:
+  - It says that a tube a part draws without a tube file has a point when it was placed by hand, marked `added`, and may
+    be missing otherwise.
+  - It tells a reader today to take a tube point and an ordinary socket at one mouth, facing the same way, as one place,
+    the socket's, which it takes without being asked. A reader that does so puts the wings half a stud off. The readme
+    comes to say what the designer does. The two are one place. When the part has another ordinary socket half a stud
+    beside it, facing the same way, that place is a tube's, and a reader takes it only when the person asks. With none
+    beside it, it stays the socket's. It also says that a socket whose `caps` is `A` opens at its far end, so that end
+    is the mouth to compare, as on `54383`. The number of such pairs ("Some 650") goes, since this work changes it.
 - **TXT-2** This repository's `README.md` already says that such a tube has a point only when one is placed by hand,
   and stays as it is.
 
@@ -176,7 +185,7 @@ converted parts, assemblies that hold `422`, `3137` or `60474`, inherit points t
   tests. The test there that wants `mirror` on every point
   (`every_point_has_the_values_its_mates_pair_by`) fails for a tube point today, which carries no values. It is changed
   to pass over them.
-- **CHD-2** The builder runs a full build from the sources `sources/pins.json` names, with release 2.0.5, or a later
+- **CHD-2** Once the entries are final, the builder runs a full build from the sources `sources/pins.json` names, with release 2.0.5, or a later
   one if there is one, as the release before. The numbers of that release are in its own `run-report.json`, a file
   beside the archive on its GitHub release. The build passes, and its run report shows:
   - as many parts given points by hand as before, plus the new entries, and none of the new ones stale or lost, as
@@ -217,7 +226,7 @@ converted parts, assemblies that hold `422`, `3137` or `60474`, inherit points t
 - **A point at something that is no tube.** DRW-3 has every part looked at, and the owner sees them again on the
   review page. With tubes off, the designer does not offer the point.
 - **A real tube is still missing:** one the table leaves out, or one the count could not see because no ordinary
-  socket is beside it. The readme says so (TXT-1), and one more entry mends it.
+  socket is beside it, or because it is drawn face by face. The readme says so (TXT-1), and one more entry mends it.
 - **A tube that LDraw adds later in this way is not found.** Accepted: that is the price of placing by hand.
 - **LDraw changes a part.** The build reports its entry as stale, or as lost when the part is gone, as for every point
   placed by hand. When LDraw comes to draw the tube with a tube file, the build prints that the entry repeats it.
