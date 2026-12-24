@@ -210,14 +210,21 @@ fn the_readme_says_what_a_tube_point_is_and_how_a_reader_takes_one() {
         // No promise that a stud fits.
         "A tube point does not promise that the tube is empty or that a real stud fits: another piece of an assembly\nmay sit in it, and the part's solid grid shows that.",
         // The tubes of a part, and the sockets at the same mouth.
-        "The tubes of a part are its tube points. Some 650 of them stand where the part also has an ordinary socket\nat the same mouth, facing the same way: a point of type `cyl` whose `gender` is `F`, which a reader takes\nwithout being asked. A reader should take such a pair as one place, the socket's.",
+        "The tubes of a part are its tube points. Some of them stand where the part also has an ordinary socket at the\nsame mouth, facing the same way: a point of type `cyl` whose `gender` is `F` and whose first section is round\nand 6 LDU in radius. A reader should take such a pair as one place:",
+        "- When the part has another ordinary socket beside it, the place is a tube's, and a reader takes it only when\n  the person asks for tubes.",
+        "A socket is beside it when its mouth is less than 20 LDU away, it faces the\n  same way, and it has no tube point at its own mouth.",
+        "- With none beside it, the place is the socket's, and a reader takes it without being asked.",
+        // A socket closed where its line starts, as the wing plates have them.
+        "But when its `caps` is `A`, both are turned round: its mouth is the far end of its line, and a\nstud enters along plus Y.",
+        "on part `54383` the socket that starts at `[10, 4, -20]` and the tube point at\n`[10, 8, -20]` have one mouth and face the same way.",
         // A tube drawn another way.
-        "A tube a part draws without one of those files may be missing.",
+        "A tube a part draws without one of those files has a point\nwhen it was placed by hand, marked `added`, and may be missing otherwise.",
         // The order.
         "In a part's file the tube points follow the Shadow Library's points and those placed by hand, so adding them\nmoved no point",
     ] {
         assert!(readme.contains(expected), "{expected}\n---\n{readme}");
     }
+    assert!(!readme.contains("650"), "a number each release would change");
     let (tubes, grids) = (
         readme.find("## Tubes").unwrap(),
         readme.find("## Suspect grids").unwrap(),

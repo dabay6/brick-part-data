@@ -355,12 +355,24 @@ person asks for it. A stud seated in a tube is a join like any other.
 A tube point does not promise that the tube is empty or that a real stud fits: another piece of an assembly
 may sit in it, and the part's solid grid shows that.
 
-The tubes of a part are its tube points. Some 650 of them stand where the part also has an ordinary socket
-at the same mouth, facing the same way: a point of type `cyl` whose `gender` is `F`, which a reader takes
-without being asked. A reader should take such a pair as one place, the socket's.
+The tubes of a part are its tube points. Some of them stand where the part also has an ordinary socket at the
+same mouth, facing the same way: a point of type `cyl` whose `gender` is `F` and whose first section is round
+and 6 LDU in radius. A reader should take such a pair as one place:
+
+- When the part has another ordinary socket beside it, the place is a tube's, and a reader takes it only when
+  the person asks for tubes. A socket is beside it when its mouth is less than 20 LDU away, it faces the
+  same way, and it has no tube point at its own mouth. Those round a tube are 10 LDU off in both level
+  directions, so about 14 LDU away.
+- With none beside it, the place is the socket's, and a reader takes it without being asked.
+
+An ordinary socket's mouth is its `position`, and a stud enters it along minus Y of its `orientation`, as with
+a tube. But when its `caps` is `A`, both are turned round: its mouth is the far end of its line, and a
+stud enters along plus Y. So on part `54383` the socket that starts at `[10, 4, -20]` and the tube point at
+`[10, 8, -20]` have one mouth and face the same way.
 
 brick-part-data works the tube points out from the LDraw files: a part has one at each tube it draws with one
-of LDraw's tube files, `stud4.dat` and the like. A tube a part draws without one of those files may be missing.
+of LDraw's tube files, `stud4.dat` and the like. A tube a part draws without one of those files has a point
+when it was placed by hand, marked `added`, and may be missing otherwise.
 
 In a part's file the tube points follow the Shadow Library's points and those placed by hand, so adding them
 moved no point, and `points` in `joints/joints.json` name the points they did. The first release with tube
