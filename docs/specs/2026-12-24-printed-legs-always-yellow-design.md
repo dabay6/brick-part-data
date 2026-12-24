@@ -46,7 +46,9 @@ rename of its plain name holds, the color included (`select` in `src/tables/name
 ordinary files that say nothing of yellow. In the pinned LDraw library, these 52 are the only prints whose plain name is
 fixed in a color.
 
-It was found while a program that reads the package was moved to 2.0.0.
+It was found while a program that reads the package was moved to 2.0.0. The counts in this spec were measured on
+2026-12-24, from the `lookup.json` of release 2.0.4 and the LDraw library that `sources/pins.json` pins: each name with a
+`"p"` entry and a color was sorted by the type its own file states, and the pieces of the 52 were read from their files.
 
 ## Goals, non-goals and anti-goals
 
@@ -83,7 +85,8 @@ It was found while a program that reads the package was moved to 2.0.0.
     and turned, with no color, while the plain name itself keeps its color;
   - a `Physical_Colour` file that leads to such a print ends at the plain part in its own color, not the plain name's.
 - **CLR-5** Comments that say a print is colored as its whole chain says are corrected, in `src/tables/names.rs` (the
-  file's opening comment and `End::StandIn`'s) and in the opening comment of `tests/names.rs`.
+  file's opening comment, `End::StandIn`'s and `Placed::then`'s, whose case of both placements fixing a color can no
+  longer happen) and in the opening comment of `tests/names.rs`.
 - **CLR-6** Before the work is handed over, the `tables` command (see `README.md`) is run by the converter as it was
   and as changed, on the same inputs: the LDraw library and Rebrickable files that `sources/pins.json` names; one
   `shapes.json`, which the `shapes` command writes for the whole library; and, as `--previous`, the `renames.json` in
