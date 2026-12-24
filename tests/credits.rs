@@ -208,6 +208,7 @@ fn the_readme_says_how_a_tire_joins_its_wheel_and_glass_its_frame() {
         "One with `filled` set to `true` takes none",
         "`filled` itself moved no point.",
         "take one partner between them. Wheel `6014a` has two such points.",
+        "The `rim8_6` point of wheel `2927` is a mistake of its too: no tire goes on that wheel.",
         "A frame such as `60593` also has a hinge point, for glass that opens.",
         "may have a tire a few LDU from its place.",
     ] {

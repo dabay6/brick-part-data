@@ -63,8 +63,9 @@ A tire joins its wheel, and glass its frame, where a fit point of each meet. `ty
 - `mirror` is `cor`, and `match` is `group`.
 
 A tire's point is at the middle of the part of its inside that sits on the wheel, and the wheel's is where
-that middle comes when the tire is on. The y direction, the second column of the `orientation`, lies along the
-axle. This is a tire whose axle is z:
+that middle comes when the tire is on. A tire with two beads of different sizes has its point halfway between
+them. The y direction, the second column of the `orientation`, lies along the axle. This is a tire whose axle
+is z:
 
 ```json
 { "type": "gen", "position": [0, 0, 0], "orientation": [1, 0, 0, 0, 0, -1, 0, 1, 0],
@@ -72,7 +73,9 @@ axle. This is a tire whose axle is z:
 ```
 
 Glass and its frame each have a point at the middle of the pane, the same place and the same three directions
-once the glass is in, with z square to the pane. This is glass in the x and y directions:
+once the glass is in, with z square to the pane. Glass that bends round several faces has its point at the middle
+of the box around it, with the directions as drawn. A frame with several openings has a point for each. This is
+glass in the x and y directions:
 
 ```json
 { "type": "gen", "position": [0, 33.5, -5], "orientation": [1, 0, 0, 0, 1, 0, 0, 0, 1],

@@ -1,18 +1,25 @@
 //! PNT-2, PNT-2a and PNT-3: the committed points placed by hand cover the parts the spec lists, each
 //! with a note, with values that pair with its mates and pass a mirrored reference, and with the files
 //! it was made from. TIR-1, GLS-1, HAN-2 and CHE-5: so do the first tires, wheels, glass and frames, each
-//! with the points of its partner.
+//! with the points of its partner. TIR-2 to TIR-6: every tire the spec counts is placed or left out by name, in
+//! a group that has a wheel. GLS-2 and GLS-3: every glass is placed, in a group that has a frame.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use brick_part_data::connections::by_hand::{Entry, JointKind, read_points, read_sources};
+use brick_part_data::connections::by_hand::{Beside, Entry, JointKind, read_points, read_sources};
 use brick_part_data::connections::convert::Written;
 
 const FINGERS: [&str; 7] = ["44568", "50337", "51482", "53923", "65132", "65133", "95120"];
 const BALLS: [&str; 24] = [
     "100943", "2578a", "30395", "32476", "3779", "41668", "47297", "47972", "50922", "51482", "60176", "61053",
     "61054", "62386", "67695", "67696", "90605", "90607", "90608", "90613", "90615", "90616", "90634", "93571",
+];
+
+/// The glass with no connection file in release 2.0.3 (GLS-2).
+const GLASS: [&str; 16] = [
+    "11297", "15537", "2918", "30186", "30321", "35157", "3762", "4034", "4036", "4448", "46103", "4862", "60602",
+    "65066", "7757", "89649",
 ];
 
 fn folder() -> PathBuf {
@@ -37,8 +44,12 @@ fn every_part_the_spec_lists_has_its_points() {
     let points = read_points(&folder()).unwrap();
     assert_eq!(with(&points.parts, JointKind::Finger), FINGERS.into());
     assert_eq!(with(&points.parts, JointKind::Ball), BALLS.into());
-    assert_eq!(points.without.len(), 1);
-    assert_eq!(points.without[0].part, "19086");
+    let without: Vec<(&str, JointKind)> = points
+        .without
+        .iter()
+        .map(|entry| (entry.part.as_str(), entry.kind))
+        .collect();
+    assert_eq!(without, [("19086", JointKind::Finger), ("46335", JointKind::Tire)]);
 }
 
 #[test]
@@ -106,6 +117,127 @@ fn the_tires_and_glass_the_set_models_use_have_the_points_of_their_partners() {
             "{part}"
         );
     }
+}
+
+/// The parts with a point of each of the two kinds `kinds`, by the group of the point.
+fn groups(parts: &[Entry], kinds: [JointKind; 2]) -> BTreeMap<&str, [BTreeSet<&str>; 2]> {
+    let mut groups: BTreeMap<&str, [BTreeSet<&str>; 2]> = BTreeMap::new();
+    for entry in parts {
+        for point in &entry.points {
+            let kind = JointKind::of(&point.kind, &point.values);
+            if let Some(half) = kinds.iter().position(|of| Some(*of) == kind) {
+                groups.entry(&point.values["group"]).or_default()[half].insert(&entry.part);
+            }
+        }
+    }
+    groups
+}
+
+#[test]
+fn every_tire_has_a_wheel_of_its_group() {
+    let points = read_points(&folder()).unwrap();
+    // The 89 with no connection file in release 2.0.3, without 46335, and 4267, which had one but no fit point.
+    assert_eq!(with(&points.parts, JointKind::Tire).len(), 89);
+    for (group, [tires, wheels]) in groups(&points.parts, [JointKind::Tire, JointKind::Wheel]) {
+        let sizes = group.strip_prefix("rim").and_then(|sizes| sizes.split_once('_'));
+        let whole = sizes.is_some_and(|(radius, width)| radius.parse::<u32>().is_ok() && width.parse::<u32>().is_ok());
+        assert!(whole, "{group}");
+        // The Shadow Library gives the partners in its own groups.
+        let library = points.library_groups.contains(group);
+        assert!(library || !(tires.is_empty() || wheels.is_empty()), "{group}");
+    }
+}
+
+#[test]
+fn a_wheel_has_its_point_where_its_tire_goes() {
+    let parts = read_points(&folder()).unwrap().parts;
+    for (part, z, group) in [
+        // Between the places two assemblies have its tires in, 2 LDU apart.
+        ("20", 1.0, "rim8_6"),
+        ("30027a", 0.0, "rim8_6"),
+        ("32004a", -1.5, "rim47_31"),
+        ("4489a", -6.5, "rim42_7"),
+        ("49294", 0.0, "rim65_76"),
+        ("5428", 30.0, "rim89_92"),
+        ("6014a", -6.0, "rim12_6"),
+        ("6527", 3.0, "rim24_18"),
+        ("7039", -2.0, "rim19_13"),
+        ("867", -16.0, "rim20_12"),
+    ] {
+        let point = fit(&parts, part);
+        assert_eq!(
+            JointKind::of(&point.kind, &point.values),
+            Some(JointKind::Wheel),
+            "{part}"
+        );
+        assert_eq!(point.position, [0.0, 0.0, z], "{part}");
+        assert_eq!(point.values["group"], group, "{part}");
+    }
+    // An axle along x, and a brick with two wheels on one.
+    let along_x = [0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0];
+    let wheel = fit(&parts, "3739");
+    assert_eq!((wheel.position, wheel.orientation), ([-30.0, 0.0, 0.0], along_x));
+    let brick = parts.iter().find(|entry| entry.part == "3137c02").unwrap();
+    let places: Vec<_> = brick
+        .points
+        .iter()
+        .map(|point| (point.position, point.orientation))
+        .collect();
+    assert_eq!(places, [([-31.0, 22.0, 0.0], along_x), ([31.0, 22.0, 0.0], along_x)]);
+    // The Shadow Library's own points of these two are elsewhere, and theirs stand beside them on purpose.
+    for part in ["30027a", "6014a"] {
+        let entry = parts.iter().find(|entry| entry.part == part).unwrap();
+        assert_eq!(entry.beside, Some(Beside(Some("rim8_6".to_owned()))), "{part}");
+    }
+}
+
+#[test]
+fn every_glass_has_a_frame_of_its_group() {
+    let points = read_points(&folder()).unwrap();
+    assert_eq!(with(&points.parts, JointKind::Glass), GLASS.into());
+    for (group, [glass, frames]) in groups(&points.parts, [JointKind::Glass, JointKind::Frame]) {
+        assert!(!glass.is_empty() && !frames.is_empty(), "{group}");
+        let named = glass.first().map(|first| format!("glass{first}"));
+        assert!(
+            points.library_groups.contains(group) || named.as_deref() == Some(group),
+            "{group}"
+        );
+    }
+}
+
+#[test]
+fn a_frame_has_its_points_where_its_glass_goes() {
+    let parts = read_points(&folder()).unwrap().parts;
+    // Each frame, its glass, and where the glass goes in the frame.
+    for (frame, glass, places) in [
+        ("11293", "11297", &[[0.0, 0.0, 0.0]][..]),
+        ("6556", "4034", &[[0.0, 0.0, 0.0]]),
+        ("3233", "4036", &[[0.0, 0.0, 0.0]]),
+        ("4447", "4448", &[[0.0, 0.0, 0.0]]),
+        ("4863", "4862", &[[-20.0, 0.0, 0.0], [20.0, 0.0, 0.0]]),
+        ("6798", "7757", &[[0.0, 4.5, 5.0]]),
+        ("30288", "30321", &[[0.0, 40.0, -52.0]]),
+        ("43967", "35157", &[[0.0, 0.0, 0.0]]),
+    ] {
+        let pane = fit(&parts, glass);
+        let openings = &parts.iter().find(|entry| entry.part == frame).unwrap().points;
+        assert_eq!(openings.len(), places.len(), "{frame}");
+        for (opening, place) in openings.iter().zip(places) {
+            assert_eq!(opening.values["group"], pane.values["group"], "{frame}");
+            assert_eq!(opening.orientation, pane.orientation, "{frame}");
+            for axis in 0..3 {
+                let off = opening.position[axis] - pane.position[axis] - place[axis];
+                assert!(off.abs() < 0.001, "{frame}: {off}");
+            }
+        }
+    }
+    // The pane of 4448 slopes, and z is square to it: it rises 60 LDU over 52 of depth.
+    let slope = fit(&parts, "4448").orientation;
+    assert!((slope[5] * 60.0 - slope[8] * 52.0).abs() < 0.1, "{slope:?}");
+    // The door 42819 is the other hand of 43967, so its glass goes in turned round.
+    let door = fit(&parts, "42819");
+    assert_eq!(door.position, [-4.0, 36.0, 30.0]);
+    assert_eq!(door.orientation, [-1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, -1.0]);
 }
 
 #[test]

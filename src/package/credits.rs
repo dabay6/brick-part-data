@@ -330,6 +330,7 @@ points placed by hand, so that release lists every such assembly as having chang
 Points of tires or of wheels in one part, of one `gender`, that lie on one axle line, within 1 LDU, and within
 15 LDU of each other along it, take one partner between them. Wheel `6014a` has two such points. The one whose
 `group` is `rim8_6` is a mistake of the Shadow Library's: the tires of that group are too small for it.
+The `rim8_6` point of wheel `2927` is a mistake of its too: no tire goes on that wheel.
 
 A frame such as `60593` also has a hinge point, for glass that opens. The two share one opening, so once
 either is used the other is not free. The points do not say so; the parts' solid grids show it.

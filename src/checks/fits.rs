@@ -359,27 +359,66 @@ struct Pair<'a> {
 }
 
 /// Every pair of parts the points of `fits` join, by the two parts' names, the wheel or frame first. Two
-/// parts that can join in several ways are one pair, by the first point of each.
+/// parts that can join in several ways are one pair, by the first point of each, or the first placed by hand
+/// of that point's group.
 fn pairs(fits: &Fits) -> BTreeMap<[&str; 2], Pair<'_>> {
     let mut pairs = BTreeMap::new();
     for (first, socket, kind) in each(fits).filter(|(.., kind)| matches!(kind, JointKind::Wheel | JointKind::Frame)) {
         for (second, half, _) in
             each(fits).filter(|(_, half, other)| kind.partner() == Some(*other) && group(half) == group(socket))
         {
-            pairs.entry([first.as_str(), second.as_str()]).or_insert(Pair {
+            let pair = pairs.entry([first.as_str(), second.as_str()]).or_insert(Pair {
                 kind,
                 points: [socket, half],
             });
+            for (known, point) in pair.points.iter_mut().zip([socket, half]) {
+                if point.added && !known.added && group(point) == group(known) {
+                    *known = point;
+                }
+            }
         }
     }
     pairs
 }
 
+/// A pair across each two sets of tires and wheels that one group holds though no assembly joins them, since
+/// they were made one by hand: the first tire by name of each later set on the first wheel by name of the first
+/// (PAG-1). `seen` is the pairs an assembly has together.
+fn across<'a>(pairs: &BTreeMap<[&'a str; 2], Pair>, seen: &BTreeMap<[&str; 2], (&str, bool)>) -> Vec<[&'a str; 2]> {
+    // The wheels, then the tires, of each set of each group.
+    let mut groups: BTreeMap<&str, Vec<[BTreeSet<&'a str>; 2]>> = BTreeMap::new();
+    for (parts, pair) in pairs {
+        if pair.kind != JointKind::Wheel || !seen.contains_key(parts) {
+            continue;
+        }
+        let sets = groups.entry(group(pair.points[0])).or_default();
+        let mut joined = parts.map(|part| BTreeSet::from([part]));
+        sets.retain(|set| {
+            let apart = !(0..2).any(|half| set[half].contains(parts[half]));
+            if !apart {
+                for half in 0..2 {
+                    joined[half].extend(&set[half]);
+                }
+            }
+            apart
+        });
+        sets.push(joined);
+    }
+    let mut across = Vec::new();
+    for mut sets in groups.into_values() {
+        sets.sort_by(|a, b| a[1].cmp(&b[1]));
+        let wheel = sets[0][0].first();
+        let tires = sets[1..].iter().map(|set| set[1].first());
+        across.extend(tires.filter_map(|tire| Some([*wheel?, *tire?])));
+    }
+    across
+}
+
 /// The pairs the review page draws of the build in `build`: every glass in its frame, one tire for each
-/// group of wheels, and every tire, wheel and frame that no assembly has with a partner, each when a point of
-/// either part is new, changed or stale; and every pair that an assembly has elsewhere (PAG-1, PAG-3). A
-/// part with several partners is drawn with the first by name that an assembly has it with, or else the
-/// first by name (PAG-2).
+/// group of wheels, one across groups made one, and every tire, wheel and frame that no assembly has with a
+/// partner, each when a point of either part is new, changed or stale; and every pair that an assembly has
+/// elsewhere (PAG-1, PAG-3). A part with several partners is drawn with the first by name that an assembly has
+/// it with, or else the first by name (PAG-2).
 ///
 /// # Errors
 ///
@@ -417,6 +456,9 @@ pub fn sample(build: &Path) -> Result<Vec<Drawn>> {
         if seen.contains_key(parts) && groups.insert(group(pair.points[0])) {
             want(Some(*parts), "one tire for each group of wheels");
         }
+    }
+    for parts in across(&pairs, &seen) {
+        want(Some(parts), "one tire across groups made one");
     }
     for (part, _, kind) in each(&list.fits) {
         let half = usize::from(matches!(kind, JointKind::Tire | JointKind::Glass));
