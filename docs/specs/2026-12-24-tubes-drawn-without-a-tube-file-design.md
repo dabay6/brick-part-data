@@ -60,7 +60,8 @@ only when asked.
   Nobody has looked at its finds on a drawn part. The scripts and their rows are not in the repository. They are in the
   folder `recon/` of the work item's report folder, which `yak work report-folder` prints. There `candidates.json` has
   one row for each candidate below: the part, the mouth, the direction into the tube, its length in LDU, whether it is
-  whole or cut, and whether the part inherits it.
+  whole or cut, and whether the part inherits it. The length joins the pieces of 6 LDU radius that follow each other
+  from the mouth, since five parts (`3049a`, `3137`, `4320`, `43720` and `43721`) draw their bore in several.
 - **The converter** is this repository's program, which makes a release. A **converted** part is one the release has.
 - A **full build** is its `build` command run on the real sources: the files of the sources release that
   `sources/pins.json` names, and an unpacked earlier release to compare with. It takes about 20 minutes, and writes
@@ -146,12 +147,16 @@ converted parts, assemblies that hold `422`, `3137` or `60474`, inherit points t
   tubes open to. A point stays when it stands at the open end of a round bore that a stud could be pushed into, with
   the point's direction into the bore. It comes out when what is drawn there is something else, such as a hole for a
   pin or a lamp, or when a stud plainly cannot go in. When in doubt it stays, by the owner's bar. A position,
-  direction or length that is off is corrected. Three whole tubes need a close look, since a third of the stud would
+  direction or length that is off is corrected. The page draws a point as a ball with a line along plus Y of its
+  `orientation`. So the line of a right tube point stands out of the mouth, away from the tube. The line has one length
+  for every point: a tube's length is checked against the part's LDraw file, for the five parts named under "The
+  count" and wherever the drawn tube does not look as long as its entry says. Three whole tubes need a close look, since a third of the stud would
   hit the part: the one at `[0, 56, 0]` of the motor case `u9327c01`, and the same tube in `21980` and `21980c01`,
   which inherit it.
 - **DRW-4** An entry's `note` says that its points are at tubes the part draws without a tube file, and whether they
   are whole or cut. When a candidate of the part was taken out, the note says which and why. A part that loses all its
-  candidates has no entry: `by-hand/README.md` lists it, with why, so nobody has to look again. (`without`, in
+  candidates has no entry. The section "Placing a tube point" of `by-hand/README.md` gets a list of those parts, with
+  why, so nobody has to look again. With no such part, it gets none. (`without`, in
   `by-hand/points.json`, does not take tubes, and changing that would be a change to the converter.)
 - **DRW-5** `by-hand/sources.json` has the files of each new part, written by the `by-hand record` command.
 
@@ -168,9 +173,12 @@ converted parts, assemblies that hold `422`, `3137` or `60474`, inherit points t
 
 - **CHD-1** A test in `tests/by_hand_points.rs` holds the names of the parts that have tube points placed by hand, how
   many points they have together, and the eight points of DRW-2 in full. So a point lost by a later edit fails the
-  tests. The test there that wants `mirror` on every point passes over tube points, which carry no values.
+  tests. The test there that wants `mirror` on every point
+  (`every_point_has_the_values_its_mates_pair_by`) fails for a tube point today, which carries no values. It is changed
+  to pass over them.
 - **CHD-2** The builder runs a full build from the sources `sources/pins.json` names, with release 2.0.5, or a later
-  one if there is one, as the release before. It passes, and its run report shows:
+  one if there is one, as the release before. The numbers of that release are in its own `run-report.json`, a file
+  beside the archive on its GitHub release. The build passes, and its run report shows:
   - as many parts given points by hand as before, plus the new entries, and none of the new ones stale or lost, as
     `by-hand/README.md` explains those words;
   - no tube point placed by hand left out as a repeat (HND-1);
