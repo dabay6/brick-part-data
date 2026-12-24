@@ -43,7 +43,10 @@ only when asked.
 - **LDU** is LDraw's unit, 0.4 mm. A stud is 6 LDU in radius and 4 high, and 20 from the next. LDraw's -y is up.
 - A tube's **bore** is the hole inside it, 6 LDU in radius. Its **mouth** is the middle of its open end.
 - An **ordinary socket** is a connection point where a stud goes in: type `cyl`, `gender` `F`, its first section round
-  and 6 in radius.
+  and 6 in radius. It has a line, which starts at its `position` and runs toward minus Y of its `orientation`. For most
+  the start is the mouth. When its `caps` is `A` the start is closed, and the mouth is the far end. The tube spec knew
+  only the first kind. The two sockets of each wing plate named above are of the second: on `54383` one starts at
+  `[10, 4, -20]`, inside the part, and opens at `[10, 8, -20]`, at its underside.
 - A tube is **whole** when its bore and its rim go all the way round, and **cut** when a wall of the part, or a missing
   piece, interrupts them.
 - A part's **solid grid** is a file of the release that says which cubes, 1 LDU wide, the part fills.
@@ -53,14 +56,25 @@ only when asked.
   the points.
 - The **review page** is a page a build makes, on which the owner looks at drawn parts before publishing a release. It
   always has every part whose entry is new or changed since the release before.
-- **The count** is a search made on 2026-12-24 with throwaway scripts, on release 2.0.5 and LDraw update 2026-11. The
-  scripts and their rows are with the work item's reports, not in the repository. Nobody has looked at its finds on a
-  drawn part.
+- **The count** is a search made on 2026-12-24 with throwaway scripts, on release 2.0.5 and LDraw update 2026-11.
+  Nobody has looked at its finds on a drawn part. The scripts and their rows are not in the repository. They are in the
+  folder `recon/` of the work item's report folder, which `yak work report-folder` prints. There `candidates.json` has
+  one row for each candidate below: the part, the mouth, the direction into the tube, its length in LDU, whether it is
+  whole or cut, and whether the part inherits it.
+- **The converter** is this repository's program, which makes a release. A **converted** part is one the release has.
+- A **full build** is its `build` command run on the real sources: the files of the sources release that
+  `sources/pins.json` names, and an unpacked earlier release to compare with. It takes about 20 minutes, and writes
+  the release, the review page and `run-report.json`, the **run report**. `CONTRIBUTING.md`, under "Releasing", says
+  what the run report holds.
+- **The builder** is whoever writes this spec's plan and carries it out. The **live check** is the builder's run of the
+  finished work before the owner's, as `.claude/rules/yak/live-check.md` says, with its results in an evidence file.
 
 ## What the count found
 
 It looked for a bore 6 LDU in radius with a rim from 6 to 8, however drawn, that has an ordinary socket of the same
-part half a stud off, facing the same way, and no tube point at its mouth.
+part half a stud off, facing the same way, and no tube point at its mouth. "A socket at the mouth" in the table is an
+ordinary socket whose `position` is the tube's mouth. The wing plates' sockets start at the other end, so their tubes
+are in the first row.
 
 | Tubes | Count | On parts | How many a stud would hit | Here |
 |---|---|---|---|---|
@@ -78,11 +92,12 @@ puts a stud, 4 LDU deep, in each tube and compares it with the part's solid grid
 The last two rows, on `30183`, `41761`, `42021`, `5518`, `57792`, `6065`, `67361` and `6051c01` to `6051c04`, are
 tubes the Shadow Library gives as ordinary sockets. By GTH-5 such a tube has a tube point too, and the designer's rule
 for the wings needs it there as well. The count also finds two studs of the tree `2518c01` in this way. They are no
-tubes, and are left out.
+tubes, and are not in the table.
 
 The four rows marked "placed" are **the candidates**: 368 tubes on 124 parts. Of those parts, 18 are assemblies that
 inherit all of theirs from another of the 124. So 106 parts need an entry, with 344 points between them. Another 13
-converted parts, assemblies that hold `422`, `3137` or `60474`, inherit points too. The last section lists them. The two halves of the boat bows
+converted parts, assemblies that hold `422`, `3137` or `60474`, inherit points too: `122c01` to `122c07`,
+`3137c01` to `3137c05`, and `61485c01`. The last section lists the 124. The two halves of the boat bows
 `6051c01` to `6051c04` are not converted, so each of the four has an entry of its own.
 
 ## Goals, non-goals and anti-goals
@@ -116,7 +131,7 @@ converted parts, assemblies that hold `422`, `3137` or `60474`, inherit points t
   for those DRW-3 takes out. An assembly that inherits its points gets no entry. Each point is written as HND-1 and
   `by-hand/README.md` say: the mouth as `position`, minus Y of the `orientation` pointing into the tube, a y direction
   as long as the tube is high over 4 LDU, and empty `values`. The builder may draft the entries with a throwaway script
-  from the count's rows.
+  from `candidates.json`.
 - **DRW-2** The four wing plates have at least these, each with `[1, 0, 0, 0, 1, 0, 0, 0, 1]` as `orientation`. They
   are whole tubes, read from the parts' files:
 
@@ -156,9 +171,11 @@ converted parts, assemblies that hold `422`, `3137` or `60474`, inherit points t
   tests. The test there that wants `mirror` on every point passes over tube points, which carry no values.
 - **CHD-2** The builder runs a full build from the sources `sources/pins.json` names, with release 2.0.5, or a later
   one if there is one, as the release before. It passes, and its run report shows:
-  - as many parts given points by hand as before, plus the new entries, and none of the new ones stale or lost;
+  - as many parts given points by hand as before, plus the new entries, and none of the new ones stale or lost, as
+    `by-hand/README.md` explains those words;
   - no tube point placed by hand left out as a repeat (HND-1);
-  - `other_points.parts` 0, and no joint added, removed or changed in `changes.json`;
+  - `other_points.parts` 0, the number of parts whose points other than tube points changed, and no joint added,
+    removed or changed in `changes.json`;
   - more tube points than the release before by as many as the entries give, counting each part that inherits them.
 
   When the release before was built from other code or sources than this branch starts from, the builder says which of
