@@ -87,7 +87,7 @@ The readme is text in `src/package/credits.rs`: a constant for each of its parts
 ## Requirements
 
 GSS-1 to GSS-6 say what the readme says. The words are the builder's. What they say the designer does was read on
-2026-12-24 from its rules for joining and from its code, which read releases of this project.
+2026-12-24 from its specs and its code. The item's brainstorm record names the commit.
 
 ### How a `cyl` or a `clp` point is read
 
@@ -131,12 +131,12 @@ These go in the readme's part "Reading a connection point".
   - as the narrow last section of a hole open at both ends that comes up through the part, `R 4 8` after `R 6 20` on
     round brick `3062b`. A bar enters it from the top, at the hole's end B.
 
-  A reader needs no way to tell a stud's hollow from another hole of radius 4, such as the one for the pivot of
-  hinge base `2429`. `id` does not tell it: `studO` is on most hollows, and also on the studs round them.
-  An `id` is a name by which the library's files drop a point they would otherwise inherit, as LDCad's page says, and
-  joining does not need it. The designer uses it for one thing: a stud could also go in a Technic pin or axle hole,
-  and it does not offer those as places for a stud. It knows them by the `id`s `connhole`, `connhol3`, `axleHole` and
-  `axleHole3`.
+  A reader needs no way to tell a stud's hollow from another hole of radius 4, such as the one for the pivot of hinge
+  base `2429`. `id` does not tell it: `studO` is on most hollows, and also on the studs round them. An `id` is a name
+  by which the library's files drop a point they would otherwise inherit, as LDCad's page says, and joining does not
+  need it. The designer uses a few to choose what it offers while a part is being placed. A stud also fits a Technic
+  pin or axle hole, for example, and it does not offer those as places for a stud: it knows them by the `id`s
+  `connhole`, `connhol3`, `axleHole` and `axleHole3`.
 
 ### How made-to-fit points join
 
@@ -154,11 +154,11 @@ These go in the readme's part "Reading a connection point".
   - Points of other shapes have their positions at one place and their y directions the same way. Their x directions
     are the same way too, or opposite. When either `bounding` starts with `cyl`, any turn about y will do.
   - A point takes one partner at a time. `filled`, which marks a point that has its partner already, is set only on
-    fit points, so an assembly may list others that are taken. This
-    project's advice: look for a partner in the same part that is in place already, and take both as used.
+    fit points, so an assembly may list others that are taken. This project's advice: look for a
+    partner in the same part that is in place already, and take both as used.
   - So the rule can let two through that do not fit: drawer `4536` and the bigger cabinet `2` have the same `group`,
     `drawer`, but `4536` goes in cupboards such as `4532`. This project's advice: with a choice of partners, take one
-    with the same `bounding` first. It keeps no `group` names of its own, as with fit points.
+    with the same `bounding` first. A reader keeps no `group` names of its own, as with fit points.
   - A few groups have points of one `gender` only, and those join nothing.
 - **GSS-5a** The sentence "How to join any other `gen` point that is no ball is not said here" goes. The sentence in
   "Balls and how far they tilt" that a reader pairs balls that are not `free` itself stays, and gets a pointer to the
@@ -174,8 +174,9 @@ These go in the readme's part "Reading a connection point".
 
 ### Checks
 
-- **GSS-7** `tests/credits.rs` checks at least a sentence for each of GSS-1 to GSS-4 and GSS-6 and for each point of
-  GSS-5, that the sentence GSS-5a drops is gone, and that the new part stands where GSS-5 puts it.
+- **GSS-7** `tests/credits.rs` checks at least a sentence for each of GSS-1, GSS-2, GSS-2a, GSS-3, GSS-3a, GSS-4 and
+  GSS-6 and for each point of GSS-5, those that say whose rule it is among them, that the sentence GSS-5a drops is
+  gone, and that the new part stands where GSS-5 puts it.
 - **GSS-8** The builder checks the parts named as examples against release 2.0.4, or a later one if there is one, from
   this repository's releases on GitHub, and puts what they found in the evidence file of the live check
   (`.claude/rules/yak/live-check.md`). No test does it, since tests run without a release. In `connections/`, each of
@@ -194,9 +195,11 @@ These go in the readme's part "Reading a connection point".
 - **Only link LDCad's page.** Rejected: it does not have the designer's rules, and does not say where a line starts.
 - **A list of every `group` and what it is for.** Rejected: 118 names that would need checking at each update of the
   library, and a reader needs only to compare them.
-- **Always compare `bounding` in a `group`.** Rejected: it would part window `60592` from its lattice pane, and
-  door frame `42205` from the glass its `group` gives it, to mend the one group in 2.0.4 seen to hold
-  two sizes that do not fit, `drawer`.
+- **Always compare `bounding` in a `group`.** Rejected: it would part window `60592` from its lattice pane, and the
+  designer does not do it. What it would mend is rare. In 2.0.4, four groups that GSS-5 covers, balls aside, hold more
+  than one `bounding`: `win-1-2-2`, the window's; `drawer`, whose two sizes do not fit; `glWnd_1x4x6`, whose 6 wide
+  door frame `42205` may not fit its 4 wide glass; and `bumper`, not looked into. The advice in GSS-5 to take the same
+  `bounding` first serves the last three.
 
 ## Risks
 
