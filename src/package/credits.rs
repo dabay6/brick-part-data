@@ -301,7 +301,8 @@ const BALLS: &str = "\
 socket's. A connection point of type `gen` whose `bounding` is `sph` and a radius is a ball when its `gender`
 is `M`, and a socket when it is `F`. A ball and a socket make a ball joint when they have the same `group`, or
 neither has one, the same `bounding`, and both a `placement` of `free`. A reader still pairs points of every
-other type itself, balls that are not `free` included. The part on other made-to-fit points, below, says how.
+other type itself, balls that are not `free` included. The part on other made-to-fit points, below, says how for
+those balls and for the other points of type `gen` that are not fit points.
 
 Such a point has two directions, each of length 1, in the part's coordinates, in its part's file in
 `connections/`. `out` is the way the ball's stem leaves it, or the socket opens. `up` is the part's own up,

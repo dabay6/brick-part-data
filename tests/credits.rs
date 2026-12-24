@@ -296,7 +296,7 @@ fn the_readme_says_how_other_made_to_fit_points_join() {
         "- A point takes one partner at a time. `filled` is set only on fit points, so an assembly can list other points\n  that are taken and do not say so. This project's advice: look for a partner in the same part that is in place\n  already, and take both as used.",
         "This project's advice: with a choice of partners, take one with the\n  same `bounding` first.",
         // Where the part on balls sends a reader.
-        "balls that are not `free` included. The part on other made-to-fit points, below, says how.",
+        "balls that are not `free` included. The part on other made-to-fit points, below, says how for\nthose balls and for the other points of type `gen` that are not fit points.",
     ] {
         assert!(readme.contains(expected), "{expected}\n---\n{readme}");
     }
