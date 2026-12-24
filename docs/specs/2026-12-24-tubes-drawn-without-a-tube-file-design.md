@@ -222,7 +222,8 @@ converted parts, assemblies that hold `422`, `3137` or `60474`, inherit points t
   reader's work. Not taken for the 178 more: that decision was about tubes the build finds by itself, where leaving one
   out takes a rule in the converter. Here each point is placed on purpose, 47 more parts would need a look, and the
   part reaches to within 4 LDU of the middle of each. A stud goes into the part at 67 of the 180 cut tubes that are
-  placed too, but only at its edge.
+  placed too, but only at its edge. The owner was asked about these 178 and left the choice to the session. One that a
+  set turns out to need can be added by hand later.
 - **Add the files that hold a piece of a tube** (`2-4stud4`, `3-4stud4` and the like) **to the tube files.** The build
   would then find their tubes by itself, later ones too. Rejected: they draw 79 of the 368 candidates, so most would
   still be placed by hand, the wing plates' among them. They also draw 127 of the 178 cut tubes left out and 26 that are
