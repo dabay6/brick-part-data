@@ -301,7 +301,7 @@ const BALLS: &str = "\
 socket's. A connection point of type `gen` whose `bounding` is `sph` and a radius is a ball when its `gender`
 is `M`, and a socket when it is `F`. A ball and a socket make a ball joint when they have the same `group`, or
 neither has one, the same `bounding`, and both a `placement` of `free`. A reader still pairs points of every
-other type itself, balls that are not `free` included.
+other type itself, balls that are not `free` included. The part on other made-to-fit points, below, says how.
 
 Such a point has two directions, each of length 1, in the part's coordinates, in its part's file in
 `connections/`. `out` is the way the ball's stem leaves it, or the socket opens. `up` is the part's own up,
@@ -375,8 +375,6 @@ when both of these hold:
 
 /// The rest of that part (REL-2).
 const FITS_JOIN: &str = "\
-How to join any other `gen` point that is no ball is not said here.
-
 Two fit points join when their `group` is the same and their `gender` opposite: `F` for a tire or a frame, `M`
 for a wheel or glass. The sizes in `bounding` are not compared, since a tire's and its wheel's differ. A
 group's name can change in a later release, so a reader compares the names and keeps none of its own.
@@ -400,6 +398,34 @@ either is used the other is not free. The points do not say so; the parts' solid
 
 A set model made by someone else may have a tire a few LDU from its place. A reader that looks for joined
 parts in one should allow for that along the axle.";
+
+/// The readme's part on the other `gen` points: which two join and how they are placed, and which of it is only what
+/// the designer does or this project's advice (GSS-5).
+const OTHER_FITS: &str = "\
+## Other made-to-fit points
+
+This part is about the points of type `gen` that are neither balls with a `placement` of `free` nor fit points.
+They mark shapes that go only with a few others, such as a drawer or a battery box. LDCad's page says only that
+such points match by `group` alone, and that `bounding` helps to choose between pairs that are close together. The
+rest of this is what the designer does (see above), but for two pieces of advice, which are this project's own.
+
+- Two such points join when one's `gender` is `M` and the other's `F`, and they have the same `group`, or neither
+  has one. One with a `group` and one without never join. A few groups have points of one `gender` only, and
+  those join nothing.
+- A ball, whose `bounding` is `sph` and a radius, joins only a socket, which is `sph` too, and only one with the
+  same `bounding`. Put their positions at one place: they may point any way. This holds too when just one of the
+  two is `free`.
+- Points of other shapes that have a `group` join whatever their `bounding`, since parts that fit can differ in
+  it: window `60592` and its lattice pane `38320` do, by half an LDU. Without a `group`, they join only when their
+  `bounding` is the same.
+- Put the positions of points of other shapes at one place and their y directions the same way. Their x directions
+  are the same way too, or opposite. When either `bounding` starts with `cyl`, any turn about y is right.
+- A point takes one partner at a time. `filled` is set only on fit points, so an assembly can list other points
+  that are taken and do not say so. This project's advice: look for a partner in the same part that is in place
+  already, and take both as used.
+- The same `group` can let two parts through that do not fit. Drawer `4536` has the `group` of the bigger cabinet
+  `2`, but goes in cupboards such as `4532`. This project's advice: with a choice of partners, take one with the
+  same `bounding` first. A reader keeps no `group` names of its own, as with fit points.";
 
 /// The readme's part on fit points, with the library groups and the tires and glass left without a point that
 /// `fits` holds (REL-2, REL-3).
@@ -431,9 +457,9 @@ fn fit_points(fits: &Fits) -> String {
 /// The readme: what is where in the release, which license covers each file and folder, how a reader treats
 /// the format version and what it does not know, how a reader opening a design goes through the lookup, how
 /// exact a point's directions are, how a shaft, a hole and a clip are read, what the entries of a hinge and a ball
-/// hold, what a tube point is, how tires, wheels, glass and frames join by the points `fits` tells of, and what a
-/// suspect grid is, with the threshold this release used (PKG-2, OUT-8, OUT-9, OUT-10, NAM-4, NAM-5, LKP-5, LKP-6,
-/// FMT-2, FIL-6, TRL-2, RND-3a, GSS-1).
+/// hold, what a tube point is, how tires, wheels, glass and frames join by the points `fits` tells of, how the other
+/// made-to-fit points join, and what a suspect grid is, with the threshold this release used (PKG-2, OUT-8, OUT-9,
+/// OUT-10, NAM-4, NAM-5, LKP-5, LKP-6, FMT-2, FIL-6, TRL-2, RND-3a, GSS-1, GSS-5).
 #[must_use]
 pub fn readme(version: Version, fits: &Fits) -> String {
     let fit_points = fit_points(fits);
@@ -523,6 +549,8 @@ cache them by the release's `version`.
 {TUBES}
 
 {fit_points}
+
+{OTHER_FITS}
 
 ## Suspect grids
 

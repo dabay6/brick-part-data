@@ -275,6 +275,41 @@ fn the_readme_says_how_a_tire_joins_its_wheel_and_glass_its_frame() {
 }
 
 #[test]
+fn the_readme_says_how_other_made_to_fit_points_join() {
+    let readme = credits::readme(Version::parse("2.0.5").unwrap(), &Fits::default());
+    for expected in [
+        // Which points, and whose rules these are.
+        "## Other made-to-fit points\n",
+        "This part is about the points of type `gen` that are neither balls with a `placement` of `free` nor fit points.",
+        "LDCad's page says only that\nsuch points match by `group` alone, and that `bounding` helps to choose between pairs that are close together.",
+        "The\nrest of this is what the designer does (see above), but for two pieces of advice, which are this project's own.",
+        // Which two join.
+        "- Two such points join when one's `gender` is `M` and the other's `F`, and they have the same `group`, or neither\n  has one. One with a `group` and one without never join.",
+        "A few groups have points of one `gender` only, and\n  those join nothing.",
+        "joins only a socket, which is `sph` too, and only one with the\n  same `bounding`.",
+        "This holds too when just one of the\n  two is `free`.",
+        "join whatever their `bounding`, since parts that fit can differ in\n  it: window `60592` and its lattice pane `38320` do, by half an LDU.",
+        "Without a `group`, they join only when their\n  `bounding` is the same.",
+        // How the two are placed.
+        "- Put the positions of points of other shapes at one place and their y directions the same way. Their x directions\n  are the same way too, or opposite. When either `bounding` starts with `cyl`, any turn about y is right.",
+        // Points that are taken, and groups that let too much through.
+        "- A point takes one partner at a time. `filled` is set only on fit points, so an assembly can list other points\n  that are taken and do not say so. This project's advice: look for a partner in the same part that is in place\n  already, and take both as used.",
+        "This project's advice: with a choice of partners, take one with the\n  same `bounding` first.",
+        // Where the part on balls sends a reader.
+        "balls that are not `free` included. The part on other made-to-fit points, below, says how.",
+    ] {
+        assert!(readme.contains(expected), "{expected}\n---\n{readme}");
+    }
+    assert!(!readme.contains("is not said here"), "it is said now");
+    let (fits, own, grids) = (
+        readme.find("## Tires on wheels").unwrap(),
+        readme.find("## Other made-to-fit points").unwrap(),
+        readme.find("## Suspect grids").unwrap(),
+    );
+    assert!(fits < own && own < grids);
+}
+
+#[test]
 fn copies_the_license_texts_from_the_sources() {
     let dir = tempfile::tempdir().unwrap();
     sources(dir.path());
