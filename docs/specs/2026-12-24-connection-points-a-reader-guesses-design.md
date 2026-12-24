@@ -1,0 +1,176 @@
+# Say in the readme what a reader still guesses about connection points
+
+<!-- cspell:ignore tyres -->
+
+**Status:** draft.
+
+**Work item:** `2026-12-18-connection-points-a-reader-guesses`. No issue. It also covers what is left of the queued
+item `2026-12-21-sockets-closed-at-the-near-end` (GSS-3).
+
+**Amends:** `docs/specs/2026-12-22-tyres-on-wheels-and-glass-in-frames-design.md`, REL-2: its sentence that how to
+join the other `gen` points "is still not said". The rest of REL-2 stands.
+
+**Whose decisions these are:** the owner is the person who owns this repository and approves this spec. A choice
+marked **session's call** was made by the assistant session that wrote it, and the owner can change it.
+
+## Intent
+
+A **release** of this project is data about brick parts. A **reader** is a program that uses it, such as a brick
+designer. For each part that has any, a release has a file, `connections/<part>.json`, of **connection points**:
+places where another part joins. Most are converted from the LDCad Shadow Library, a companion to the LDraw part
+library made for the program LDCad. The converter keeps that library's words, and the release's readme does not
+explain all of them. The designer that reads the releases worked the rest out for itself. The next reader would
+have to do so again.
+
+On 2026-12-24 the designer's side checked the list this item was queued with. It needs no change to the data. What
+is left is four things the readme does not say, and the owner decided that this item only adds them to the readme.
+
+The readme is text in `src/package/credits.rs`: a constant for each of its parts, put together by `readme`.
+`tests/credits.rs` checks its sentences.
+
+**Terms used here:**
+
+- **LDU** is LDraw's unit, 0.4 mm. A stud is 6 LDU in radius and 4 high. A bar, such as the handle of a figure's
+  tool, is 4 in radius.
+- A connection point has a `type`, a `position`, an `orientation` (the point's own x, y and z directions) and
+  `values`, a map of words. A direction such as -y below is the point's own, not the part's.
+- `cyl` is the type of a **shaft** (`gender` `M`: a stud, a pin, an axle, a bar) or a **hole** (`gender` `F`). `secs`
+  lists its sections in order, each a shape, a radius and a length: `R 6 4` is round, 6 in radius and 4 long. `clp`
+  is a clip, which holds a shaft.
+- `gen` is a **made-to-fit** point, for shapes that go only with a few others. `bounding` is its shape and size, such
+  as `sph 8`, a ball of radius 8. `box`, `cube` and `cyl` are the other shapes in use. `group` is a name shared by
+  points that fit. The readme already explains two kinds: balls that turn freely, whose `placement` is `free`
+  ("Balls and how far they tilt"), and **fit points**, for tires, wheels, window glass and frames ("Tires on wheels
+  and glass in frames").
+- **LDCad's page** is LDCad's own description of these words, https://www.melkert.net/LDCad/tech/meta, as read on
+  2026-12-24.
+
+**Measured** on release 2.0.4:
+
+| What | Count |
+|---|---|
+| `slide` is `true` | 7,728 of 54,908 holes and 1,735 of 117,966 shafts |
+| `slide` is `false` | 16 of 475 clips, and no hole or shaft |
+| `caps` of a hole | `one` 43,978, `none` 8,392, `A` 2,521 (on 547 parts), `B` 13, `two` 4 |
+| `caps` and `gender` of a `cyl` point | always given |
+| `center` of a `cyl` point | `true` on 6,760, left out on the rest |
+| A hole `R 4 4` whose `id` is `studO` | 8,838, each at the top of a stud |
+| A hole `R 4 4` with no `id` | 68, of which 28 are nowhere near a stud |
+| Groups of `gen` points | 118, of which 7 have points of one `gender` only |
+| `gen` points with no `group` that are no ball | 21, on 17 parts |
+
+## Goals, non-goals and anti-goals
+
+**Goals:**
+
+- Someone writing a reader learns the four things from the readme, without LDCad or the designer's code.
+- They can tell which rules are LDCad's and which are only what a working designer does.
+
+**Non-goals:**
+
+- Changing, adding or removing a connection point. Owner's decision.
+- A release of its own. The text ships with the next release. Owner's decision.
+- Saying which shafts fit which holes and clips: how wide, how deep, how far askew. The readme says that it leaves
+  this out, and where LDCad's page is (GSS-6). Session's call: the four things are what the designer's side asked
+  for, and those rules are a reader's own choice.
+- `mirror` and `match`, which the points also hold. `mirror` matters only to the converter. LDCad's page does not have
+  `match`, and the designer does without it. Session's call.
+
+**Anti-goals,** failures even if it technically works:
+
+- A rule of the designer's stated as if it were LDCad's or a fact about bricks.
+- A sentence elsewhere in the readme that contradicts the new text.
+
+## Requirements
+
+GSS-1 to GSS-4 and GSS-6 say what the readme says. The words are the builder's.
+
+### How a `cyl` or a `clp` point is read
+
+These go in the readme's part "Reading a connection point".
+
+- **GSS-1** A `cyl` point has a line. It runs toward -y, through the sections in the order of `secs`. It starts at
+  `position`, or has its middle there when `center` is `true`. A `center` that is left out is `false`. That the
+  sections run toward -y is on LDCad's page; where the line starts was read off the data. Session's call to add
+  this: GSS-3 makes no sense without it.
+- **GSS-2** `slide` `true` marks a point smooth enough for a part to slide along its line, as LDCad's page says. It
+  is often on the hole and not on what goes in it, so the designer lets a joined pair slide when either of the two
+  says `true`. Left out, it is `false`, except on a clip: the designer takes a clip to slide unless it says `false`,
+  since a bar can be held anywhere along its length. LDCad's page has `false` as the default for clips too, and the
+  readme says that this differs. A bar whose `slide` is `true` slides even in a clip that says `false`.
+- **GSS-3** `caps` says which ends of the line are closed. End A is where the line starts, end B the far one.
+  - `none`: both are open. `two`: both are closed. `A` or `B`: that one is closed.
+  - `one`: B is closed on a hole, and A on a shaft.
+
+  This is LDCad's page's. So most holes are entered at the end the line starts from, which is `position` unless
+  `center` is `true`, and a hole with `A` is entered from the far end, by a shaft pointing the other way. The bore
+  inside many hats, hair pieces and helmets is written so. A shaft's `caps` can be ignored: the designer does.
+- **GSS-4** A stud's hollow takes a bar. It is written in one of two ways, and a reader takes both as a hole like
+  any other:
+  - as a hole of its own, `R 4 4`, that starts at the top of the stud, as on Technic brick `3700`; or
+  - as the narrow last section of a hole that comes up through the part, `R 4 8` after `R 6 20` on round brick
+    `3062b`.
+
+  A reader needs no way to tell a stud's hollow from another hole of radius 4, such as the one for the pivot of
+  hinge base `2429`. `id` does not tell it: `studO` is on 8,838 hollows and also on 10,713 of the studs round them.
+  An `id` is a name by which the library's files drop a point they would otherwise inherit, as LDCad's page says,
+  and a reader can ignore it.
+
+### How made-to-fit points join
+
+- **GSS-5** The readme gets a part of its own after "Tires on wheels and glass in frames", on the `gen` points that
+  are neither balls with `placement` `free` nor fit points. It says that of all this LDCad's page has only that such
+  points match by `group` alone, with `bounding` used to choose between pairs that are close together, and that the
+  rest is what the designer does:
+  - Two such points join when one's `gender` is `M` and the other's `F`, and they have the same `group`, or neither
+    has one. One with a `group` and one without never join.
+  - A ball (`sph`) joins only a ball's socket, also `sph`, and the two have the same `bounding`. Either may be
+    `free`. Their positions are at one place, and they may point any way.
+  - Points of other shapes that have a `group` join whatever their `bounding`, since parts that fit can differ in it,
+    as train door `4181` and its glass `4183` do. Without a `group`, they need the same `bounding`.
+  - Points of other shapes have their positions at one place and their y directions the same way. Their x directions
+    are the same way too, or opposite. When either `bounding` starts with `cyl`, any turn about y will do.
+  - A point takes one partner at a time.
+  - Group `drawer` is an exception: it holds two sizes that do not fit each other. Drawer `4536` goes in cupboards
+    such as `4532`, and drawer `3` in cabinet `2`. There a reader compares `bounding` too.
+  - A few groups have points of one `gender` only, and those join nothing.
+- **GSS-5a** The sentence "How to join any other `gen` point that is no ball is not said here" goes. The sentence in
+  "Balls and how far they tilt" that a reader pairs balls that are not `free` itself stays true, and points to the
+  new part.
+
+### What the readme leaves out
+
+- **GSS-6** "Reading a connection point" says that the readme does not say which shafts fit which holes and clips,
+  and gives the address of LDCad's page.
+
+### Checks
+
+- **GSS-7** `tests/credits.rs` checks a sentence for each of GSS-1 to GSS-6, that the sentence GSS-5a drops is gone,
+  and that the new part stands where GSS-5 puts it.
+- **GSS-8** The parts named as examples are checked by hand against the release's connection files before the readme
+  is merged. No test reads them, since tests run without a release.
+
+## Alternatives considered
+
+- **Change the data:** turn the holes with `caps` `A` round, write every hollow one way, or give both sides of a pair
+  their `slide`. Rejected, owner's decision: the designer reads the data right as it is, and a changed point would be
+  a change for every reader.
+- **Only link LDCad's page.** Rejected: it does not have the designer's rules, and does not say where a line starts.
+- **A list of every `group` and what it is for.** Rejected: 118 names that would need checking at each update of the
+  library, and a reader needs only to compare them.
+- **Always compare `bounding` in a `group`.** Rejected: it would part a train door from its glass, and others that
+  fit, to mend the one group `drawer`.
+
+## Risks
+
+- **The text goes out of date** when the Shadow Library changes. The rules name few parts and groups, and the counts
+  stay in this spec, but for the two of GSS-4 that show why `id` does not tell a hollow. The readme may give those
+  roughly.
+- **A rule turns out wrong for some part.** Those that are the designer's are marked so, and a reader can choose
+  another. The designer joins real set models by them.
+- **LDCad's page moves.** The readme repeats what a reader needs from it, so only the link is lost.
+
+## Left to the builder
+
+- The words, the new part's title, and whether it is a constant of its own.
+- Whether the line of a `cyl` point is said before or after the paragraph on lengths in "Reading a connection point".
