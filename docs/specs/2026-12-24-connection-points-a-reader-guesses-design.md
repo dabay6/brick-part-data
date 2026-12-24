@@ -86,7 +86,8 @@ The readme is text in `src/package/credits.rs`: a constant for each of its parts
 
 ## Requirements
 
-GSS-1 to GSS-4 and GSS-6 say what the readme says. The words are the builder's.
+GSS-1 to GSS-6 say what the readme says. The words are the builder's. What they say the designer does was read on
+2026-12-24 from its rules for joining and from its code, which read releases of this project.
 
 ### How a `cyl` or a `clp` point is read
 
@@ -96,13 +97,18 @@ These go in the readme's part "Reading a connection point".
   `position`, or has its middle there when `center` is `true`. A `center` that is left out is `false`. That the
   sections run toward -y is on LDCad's page; where the line starts was read off the data. Session's call to add this:
   GSS-3 makes no sense without it. A `clp` point has such a line too, `center` included, with one section, whose size
-  is in `radius` and `length`. The middle line of a shaft it holds lies along it.
+  is in `radius` and `length`. What the readme says of lengths in `secs` when y is not one unit long holds for its
+  `length` too, though no clip in 2.0.4 is stretched. The middle line of a shaft it holds lies along it.
 - **GSS-2** `slide` `true` marks a point smooth enough for a part to slide along its line, as LDCad's page says. It is
   often on the hole and not on what goes in it, so the designer lets a joined pair slide when either of the two says
   `true`. Left out, it is `false`, as LDCad's page says, except on a clip: the designer takes a clip to slide unless
   it says `false`, since a bar can be held anywhere along its length. LDCad's page has `false` as the default for
   clips too, and the readme says that this differs. A bar whose `slide` is `true` slides even in a clip that says
   `false`.
+- **GSS-2a** Some `cyl` and `clp` points have a `group`, 527 on 247 parts in 2.0.4, such as `horseHead`. A shaft joins
+  a hole or a clip only when both have the same `group`, or neither has one. LDCad's page says that a `group` limits
+  matches to the same `group`; that one with and one without do not join is how the designer reads it. Session's call
+  to add this: a reader without it joins what should not be.
 - **GSS-3** `caps` says which ends of the line are closed. End A is where the line starts, end B the far one.
   - `none`: both are open. `two`: both are closed. `A` or `B`: that one is closed.
   - `one`: B is closed on a hole, and A on a shaft.
@@ -113,6 +119,11 @@ These go in the readme's part "Reading a connection point".
   lines run opposite ways. The bore inside many hats, hair pieces and helmets is written so, as in hair piece
   `10048`. A hole open at both ends is entered from either, so a shaft's line may run either way. A shaft's `caps`
   can be ignored: the designer does.
+- **GSS-3a** One bore can be listed as more than one hole, and their `caps` can differ. `3062b` has the hole `R 6 20
+  R 4 8`, open at both ends, and on the same line a hole `R 6 4`, stretched to 20 LDU, with `caps` `A`. In 2.0.4, 442
+  pairs of holes, on 174 parts, share a mouth. The designer takes two mouths at one place that face the same way as
+  one, for one stud, and lets a shaft in when any of the holes does. Session's call to add this: whoever follows
+  GSS-3 meets it at once.
 - **GSS-4** A stud's hollow takes a bar. It is written in one of two ways, read off the data, and the designer takes
   both as a hole like any other:
   - as a hole of its own, `R 4 4`, that starts at the top of the stud and runs down into it, as on Technic brick
@@ -122,15 +133,17 @@ These go in the readme's part "Reading a connection point".
 
   A reader needs no way to tell a stud's hollow from another hole of radius 4, such as the one for the pivot of
   hinge base `2429`. `id` does not tell it: `studO` is on most hollows, and also on the studs round them.
-  An `id` is a name by which the library's files drop a point they would otherwise inherit, as LDCad's page says,
-  and a reader can ignore it.
+  An `id` is a name by which the library's files drop a point they would otherwise inherit, as LDCad's page says, and
+  joining does not need it. The designer uses it for one thing: a stud could also go in a Technic pin or axle hole,
+  and it does not offer those as places for a stud. It knows them by the `id`s `connhole`, `connhol3`, `axleHole` and
+  `axleHole3`.
 
 ### How made-to-fit points join
 
 - **GSS-5** The readme gets a part of its own after "Tires on wheels and glass in frames", on the `gen` points that
   are neither balls with `placement` `free` nor fit points. It says that of all this LDCad's page has only that such
   points match by `group` alone, with `bounding` used to choose between pairs that are close together, and that the
-  rest is what the designer does:
+  rest is what the designer does, but for two pieces of advice that are this project's own, marked below:
   - Two such points join when one's `gender` is `M` and the other's `F`, and they have the same `group`, or neither
     has one. One with a `group` and one without never join.
   - A ball (`sph`) joins only a ball's socket, also `sph`, and the two have the same `bounding`. Their positions are
@@ -141,12 +154,11 @@ These go in the readme's part "Reading a connection point".
   - Points of other shapes have their positions at one place and their y directions the same way. Their x directions
     are the same way too, or opposite. When either `bounding` starts with `cyl`, any turn about y will do.
   - A point takes one partner at a time. `filled`, which marks a point that has its partner already, is set only on
-    fit points, so an assembly may list others that are taken. A reader finds those by looking for a partner inside the
-    assembly that is in place already.
+    fit points, so an assembly may list others that are taken. This
+    project's advice: look for a partner in the same part that is in place already, and take both as used.
   - So the rule can let two through that do not fit: drawer `4536` and the bigger cabinet `2` have the same `group`,
-    `drawer`, but `4536` goes in cupboards such as `4532`. A reader that has a
-    choice of partners takes one with the same `bounding` first. It keeps no `group` names of its own, as with fit
-    points.
+    `drawer`, but `4536` goes in cupboards such as `4532`. This project's advice: with a choice of partners, take one
+    with the same `bounding` first. It keeps no `group` names of its own, as with fit points.
   - A few groups have points of one `gender` only, and those join nothing.
 - **GSS-5a** The sentence "How to join any other `gen` point that is no ball is not said here" goes. The sentence in
   "Balls and how far they tilt" that a reader pairs balls that are not `free` itself stays, and gets a pointer to the
@@ -168,7 +180,7 @@ These go in the readme's part "Reading a connection point".
   this repository's releases on GitHub, and puts what they found in the evidence file of the live check
   (`.claude/rules/yak/live-check.md`). No test does it, since tests run without a release. In `connections/`, each of
   these must hold:
-  - `3700` has holes `R 4 4` 4 LDU above its studs' feet, and `3062b` a hole `R 6 20   R 4 8`;
+  - `3700` has holes `R 4 4` 4 LDU above its studs' feet, and `3062b` the two holes of GSS-3a;
   - `10048` has a hole `R 6 4` with `caps` `A`, whose far end is the mouth at the bottom of the hair;
   - `2429` has a hole `R 4 4` with no `id` that is not in a stud;
   - `60592` and `38320` have `gen` points of one `group`, opposite `gender` and different `bounding`;
