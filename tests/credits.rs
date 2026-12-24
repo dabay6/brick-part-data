@@ -153,6 +153,45 @@ fn the_readme_says_how_exact_a_point_is_and_that_its_place_is_good_for_one_relea
 }
 
 #[test]
+fn the_readme_says_how_a_shaft_a_hole_and_a_clip_are_read() {
+    let readme = credits::readme(Version::parse("2.0.5").unwrap(), &Fits::default());
+    for expected in [
+        // What the points are, and their lines.
+        "what is said above of the lengths in `secs` holds for that `length` too.",
+        "- It runs toward the point's -y, through the sections in the order of `secs`.",
+        "- It starts at `position`, or has its middle there when `center` is `true`. A `center` left out is `false`.",
+        // Whose rules these are, and what is left out.
+        "LDCad's page on them\nis https://www.melkert.net/LDCad/tech/meta.",
+        "What this readme says the designer does is not on that page: it is how\none brick designer that reads these releases joins parts, and a reader can choose otherwise.",
+        "This readme does not say which shafts fit which holes and\nclips: how wide, how deep or how far askew.",
+        // The words that a point can have.
+        "designer joins a shaft to a hole or a clip only when both have the same one, or neither has any.",
+        "so the designer lets a joined pair\n  slide when either of the two says `true`.",
+        "The designer also takes a clip to slide unless it says `false`, which\n  differs from LDCad's page, since a bar can be held anywhere along its length.",
+        "Joining does not need it. The designer uses a few to choose what it offers while a part is being placed",
+        "- `mirror` matters only to the converter that makes these files.",
+        "The designer does\n  not read it.",
+        // Which ends are closed, and how a stud goes in.
+        "`caps` says which ends of a `cyl` point's line are closed, as LDCad's page has it. End A is where the line starts,\nand end B is the far one:",
+        "- `none`: both are open.\n- `one`: B is closed on a hole, and A on a shaft.\n- `two`: both are closed.\n- `A` or `B`: that one is closed.",
+        "In a hole whose `caps` is `A` the mouth is end B: the stud's foot is\nthere, and the two lines run opposite ways.",
+        // One bore listed twice.
+        "The designer takes two mouths at one place that face the same way as one, for one stud, and lets a shaft in when\nany of the holes does.",
+        // A stud's hollow.
+        "A stud's hollow takes a bar, and is written in one of two ways. The designer takes both as a hole like any other:",
+        "- As a hole of its own, `R 4 4`, that starts at the top of the stud and runs down into it, as on Technic brick\n  `3700`.",
+        "- As the narrow last section of a hole open at both ends that comes up through the part: `R 4 8`, after `R 6 20`,\n  on `3062b`. A bar enters it from the top, at the hole's end B.",
+        "An `id` does not tell it: `studO` is on most hollows, and also on the studs round them.",
+    ] {
+        assert!(readme.contains(expected), "{expected}\n---\n{readme}");
+    }
+    assert!(
+        readme.find("## Reading a connection point").unwrap() < readme.find("`caps` says which ends").unwrap()
+            && readme.find("`caps` says which ends").unwrap() < readme.find("## Hinges").unwrap()
+    );
+}
+
+#[test]
 fn the_readme_says_what_a_tube_point_is_and_how_a_reader_takes_one() {
     let readme = credits::readme(Version::parse("2.0.2").unwrap(), &Fits::default());
     for expected in [

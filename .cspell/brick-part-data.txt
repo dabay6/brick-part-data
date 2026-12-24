@@ -4,6 +4,7 @@ calicense
 ccal
 checksummed
 clippy
+connhol
 connhole
 copysign
 corz
