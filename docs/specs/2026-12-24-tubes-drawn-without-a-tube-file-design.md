@@ -191,8 +191,8 @@ converted parts, assemblies that hold `422`, `3137` or `60474`, inherit points t
   (`every_point_has_the_values_its_mates_pair_by`) fails for a tube point today, which carries no values. It is changed
   to pass over them.
 - **CHD-2** Once the entries are final, the builder runs a full build from the sources `sources/pins.json` names, with
-  release 2.0.5, or a later one if there is one, as the release before. The numbers of that release are in its own `run-report.json`, a file
-  beside the archive on its GitHub release. The build passes, and its run report shows:
+  release 2.0.5, or a later one if there is one, as the release before. The numbers of that release are in
+  its own `run-report.json`, a file beside the archive on its GitHub release. The build passes, and its run report shows:
   - as many parts given points by hand as before, plus the new entries, and none of the new ones stale or lost, as
     `by-hand/README.md` explains those words;
   - no tube point placed by hand left out as a repeat (HND-1);
