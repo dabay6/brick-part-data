@@ -60,22 +60,30 @@ only when asked.
 ## What the count found
 
 It looked for a bore 6 LDU in radius with a rim from 6 to 8, however drawn, that has an ordinary socket of the same
-part half a stud off, facing the same way, and no tube point or ordinary socket opening the same way at its mouth.
+part half a stud off, facing the same way, and no tube point at its mouth.
 
 | Tubes | Count | On parts | How many a stud would hit | Here |
 |---|---|---|---|---|
 | Whole | 172 | 41 | 3 | placed |
 | Cut, at least half drawn, nothing solid near the middle | 180 | 77 | 67, by up to 19 in 100 of the stud | placed |
 | Cut, at least half drawn, something solid near the middle | 178 | 66 | all, most by 15 in 100 or more | left out |
-| Less than half drawn | 74 | 38 | not measured | left out |
+| Less than half drawn, with no ordinary socket at the mouth | 74 | 38 | not measured | left out |
+| Whole, with an ordinary socket at the mouth facing the same way | 13 | 9 | none | placed |
+| Cut, at least half drawn, the same | 3 | 2 | none | placed |
 
 "Near the middle" is within 4 LDU of the tube's line, inside the bore or right before the mouth. The fourth column
 puts a stud, 4 LDU deep, in each tube and compares it with the part's solid grid. For scale, a stud hits the part in
 266 of 3,033 tubes that the build finds itself, in a random sample of parts.
 
-The first two rows are **the candidates**: 352 tubes on 115 parts. Of those parts, 18 are assemblies that inherit all
-of theirs from another of the 115. So 97 parts need an entry, with 329 points between them. Another 13 converted
-parts, assemblies that hold `422`, `3137` or `60474`, inherit points too.
+The last two rows, on `30183`, `41761`, `42021`, `5518`, `57792`, `6065`, `67361` and `6051c01` to `6051c04`, are
+tubes the Shadow Library gives as ordinary sockets. By GTH-5 such a tube has a tube point too, and the designer's rule
+for the wings needs it there as well. The count also finds two studs of the tree `2518c01` in this way. They are no
+tubes, and are left out.
+
+The four rows marked "placed" are **the candidates**: 368 tubes on 124 parts. Of those parts, 18 are assemblies that
+inherit all of theirs from another of the 124. So 106 parts need an entry, with 344 points between them. Another 13
+converted parts, assemblies that hold `422`, `3137` or `60474`, inherit points too. The two halves of the boat bows
+`6051c01` to `6051c04` are not converted, so each of the four has an entry of its own.
 
 ## Goals, non-goals and anti-goals
 
@@ -143,10 +151,12 @@ parts, assemblies that hold `422`, `3137` or `60474`, inherit points too.
 
 ### Checks
 
-- **CHD-1** A test in `tests/by_hand_points.rs` holds the parts that have tube points placed by hand and how many each
-  has, and the eight points of DRW-2 in full. So a point lost by a later edit fails the tests.
+- **CHD-1** A test in `tests/by_hand_points.rs` holds the names of the parts that have tube points placed by hand, how
+  many points they have together, and the eight points of DRW-2 in full. So a point lost by a later edit fails the
+  tests. The test there that wants `mirror` on every point passes over tube points, which carry no values.
 - **CHD-2** `54383` joins the reference connection points in `references/points/`, made as `references/README.md`
-  says, so a build that changes or loses one of its points fails.
+  says, so a build that changes or loses one of its points fails. That file wants the owner to have looked at the part
+  first. Here the builder's look (DRW-3) comes first, and the owner sees the part in the live check, before the merge.
 - **CHD-3** The builder runs a full build from the sources `sources/pins.json` names, with release 2.0.5, or a later
   one if there is one, as the release before. It passes, and its run report shows:
   - as many parts given points by hand as before, plus the new entries, and none of the new ones stale or lost;
@@ -162,7 +172,7 @@ parts, assemblies that hold `422`, `3137` or `60474`, inherit points too.
 ## Alternatives considered
 
 - **Teach the converter to find a tube by its shape.** It would find tubes that LDraw adds later. Rejected: it needs a
-  rule to tell a tube from a Technic hole or the hole in a hat, and more code to keep, for about 115 parts. Someone
+  rule to tell a tube from a Technic hole or the hole in a hat, and more code to keep, for about 124 parts. Someone
   would still have to look at what it finds.
 - **Add `stud4o` and `stud4od`, files that draw a bore alone, to the tube files.** Rejected: it reaches 38 of the 172
   whole tubes, and also puts tube points in hats and animals.
