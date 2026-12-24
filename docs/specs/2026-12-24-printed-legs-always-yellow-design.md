@@ -6,7 +6,7 @@
 
 **Work item:** 2026-12-19-printed-legs-always-yellow. No issue.
 
-**Amends:** `docs/specs/2026-12-17-names-that-reach-a-shape-design.md`: NAM-2, which says that a print whose plain
+**Amends:** `docs/specs/2026-12-17-names-that-reach-a-shape-design.md` ("the names spec"): NAM-2, which says that a print whose plain
 name is itself a rename ends at a stand-in carrying that rename's color. It now carries the rename's position and
 rotation only (CLR-1). LKP-2, which adds a color to a stand-in's entry when its chain has one, is read the same way:
 the color of a print's plain name does not count. Every other requirement there stands, and requirement numbers not
@@ -43,7 +43,8 @@ have this entry:
 The yellow is not the prints' own. Their plain name, `73200`, is a `Physical_Colour` file that means "the yellow
 legs": it places `3815c01` in color 14. That is right for `73200`. But the converter gives a print everything the
 rename of its plain name holds, the color included (`select` in `src/tables/names.rs`). The prints' own files are
-ordinary files that say nothing of yellow.
+ordinary files that say nothing of yellow. In the pinned LDraw library, these 52 are the only prints whose plain name is
+fixed in a color.
 
 It was found while a program that reads the package was moved to 2.0.0.
 
@@ -75,17 +76,20 @@ It was found while a program that reads the package was moved to 2.0.0.
 - **CLR-2** A color still applies when it is fixed by a rename that leads to the print. In 2.0.4, 78 such names have
   a `"p"` entry with a color: each is itself a `Physical_Colour` file that leads to a print, and its entry stays as it
   is.
-- **CLR-3** The entry of each of the 52 becomes `["p", "3815c01"]`. The twelve placement numbers go too, since LKP-2
+- **CLR-3** In `lookup.json`, the entry of each of the 52 becomes `["p", "3815c01"]`. The twelve placement numbers go too, since LKP-2
   writes a placement that moves nothing only when a color follows it.
 - **CLR-4** Tests on small made-up libraries, as `tests/names.rs` has them, show that:
   - a print whose plain name is a `Physical_Colour` file that also moves and turns its part ends at that part, moved
     and turned, with no color, while the plain name itself keeps its color;
   - a `Physical_Colour` file that leads to such a print ends at the plain part in its own color, not the plain name's.
-- **CLR-5** Comments in the code that say a print is colored as its whole chain says are corrected.
+- **CLR-5** Comments that say a print is colored as its whole chain says are corrected, in `src/tables/names.rs` (the
+  file's opening comment and `End::StandIn`'s) and in the opening comment of `tests/names.rs`.
 - **CLR-6** Before the work is handed over, the `tables` command (see `README.md`) is run by the converter as it was
-  and as changed, on the same inputs: the LDraw library and Rebrickable files that `sources/pins.json` names, one
-  `shapes.json`, and the renames table of release 2.0.4 as `--previous`, as a release build has it. The two `names.json` files, from which `lookup.json` is written, differ in the 52 names `73200p…`
-  and nothing else, and there only in the color, which is gone.
+  and as changed, on the same inputs: the LDraw library and Rebrickable files that `sources/pins.json` names; one
+  `shapes.json`, which the `shapes` command writes for the whole library; and, as `--previous`, the `renames.json` in
+  the archive of release 2.0.4, as a release build has it. The two `names.json` files, from which `lookup.json` is
+  written, differ in the 52 names `73200p…` and nothing else, and there only in the color, which is gone.
+  (`names.json` always writes the placement, so it stays there.)
 
 ## Alternatives considered
 
