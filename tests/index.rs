@@ -137,7 +137,11 @@ fn records_the_commit_and_toolchain_the_program_was_built_from() {
         Some(String::from_utf8_lossy(&head.stdout).trim())
     );
     assert!(build.dirty.is_some());
-    assert!(build.toolchain.unwrap().starts_with("rustc 1.100.1 "));
+    let pinned = include_str!("../rust-toolchain.toml")
+        .lines()
+        .find_map(|line| line.strip_prefix("channel = \"")?.strip_suffix('"'))
+        .unwrap();
+    assert!(build.toolchain.unwrap().starts_with(&format!("rustc {pinned} ")));
 }
 
 #[test]
