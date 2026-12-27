@@ -16,9 +16,9 @@
   "devDependencies": {
     "@dabay6/commit-config": "2.0.0",
     "@types/node": "22.20.8",
-    "@types/three": "0.187.0",
+    "@types/three": "0.188.0",
     "esbuild": "0.28.2",
-    "three": "0.187.0",
+    "three": "0.188.0",
     "typescript": "7.1.2"
   }
 }
