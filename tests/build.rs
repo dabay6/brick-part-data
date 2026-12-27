@@ -195,9 +195,9 @@ fn builds_a_release_and_its_run_report_from_the_kept_sources() {
     assert_eq!(report["version"], "2.0.0");
     assert_eq!(
         report["counts"],
-        json!({ "parts": 2, "shapes": 2, "connections": 2, "grids": 2, "archive_files": 18, "lookup_names": 4 })
+        json!({ "parts": 2, "shapes": 2, "connections": 2, "grids": 2, "archive_files": 19, "lookup_names": 4 })
     );
-    assert!(stdout.contains("part-data-2.0.0.zip: 18 files, SHA-256 "), "{stdout}");
+    assert!(stdout.contains("part-data-2.0.0.zip: 19 files, SHA-256 "), "{stdout}");
     assert!(stdout.contains("4 names in lookup.json\n"), "{stdout}");
     assert_eq!(
         report["tubes"]["other_points"],
