@@ -1,8 +1,8 @@
 //! LIC-2, LIC-3 and LIC-4: the credits name each source with its version, link and license and the
 //! files each license covers, list every author of every LDraw file used, and carry the trademark
 //! statement; the license texts come from the sources; the readme says what is where, how a reader
-//! treats what it does not know, how it opens a design through the lookup, and what a suspect grid
-//! is (PKG-2, OUT-8, OUT-9, OUT-10, NAM-4, NAM-5, LKP-5, LKP-6, FMT-2).
+//! treats what it does not know, how it opens a design through the lookup, how it searches for a part, and
+//! what a suspect grid is (PKG-2, OUT-8, OUT-9, OUT-10, NAM-4, NAM-5, LKP-5, LKP-6, FMT-2, FND-12, FND-13).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -118,12 +118,12 @@ fn the_credits_name_each_source_its_license_what_it_covers_and_every_author() {
     for expected in [
         "The LDraw Parts Library, https://library.ldraw.org, up to update 2026-11.",
         "These licenses cover `shapes/`, `grids/`, `colors.json`,",
-        "`renames.json`, `lookup.json`, `changes.json` and `index.json`.",
+        "`renames.json`, `lookup.json`, `changes.json` and `index.json`, and the parts' names, their descriptions and the replaced numbers in `search.json`.",
         "https://github.com/RolandMelkert/LDCadShadowLibrary, commit 9b1131fb1991f8c0bfc072325e4e12f6271aba35 of",
         "under CC BY-SA 4.0 (`licenses/CC-BY-SA-4.0.md`). This license covers `connections/`, the points brick-part-data placed there by hand included, and `joints/`, which is worked out from them.",
         "The tube points in `connections/` are worked out from the LDraw library's files, whose authors are named below, and are offered under CC BY-SA 4.0 with the rest of the folder.",
         "downloaded on 2026-12-15: the",
-        "The data is sourced from Rebrickable",
+        "mappings in `catalog.json`, and the other numbers in `search.json`. The data is sourced from Rebrickable",
         "LEGO is a trademark of the LEGO Group, which does not sponsor, authorize or endorse this data.",
         "### CC BY 2.0\n\n- Bob\n\n### CC BY 4.0\n\n- Alice\n- Bob\n",
     ] {
@@ -150,6 +150,31 @@ fn the_readme_says_how_exact_a_point_is_and_that_its_place_is_good_for_one_relea
     }
     assert!(readme.find("## What is where").unwrap() < readme.find("## Reading a connection point").unwrap());
     assert!(readme.find("## Reading a connection point").unwrap() < readme.find("## Hinges").unwrap());
+}
+
+#[test]
+fn the_readme_says_how_a_reader_searches_for_a_part() {
+    let readme = credits::readme(Version::parse("2.0.7").unwrap(), &Fits::default());
+    for expected in [
+        "## Searching for a part\n\nA program in which a person searches for a part to place reads `search.json`.",
+        "It needs `index.json` only for\na part's category and credits.",
+        // What the three maps hold.
+        "- `parts`: the name of every part to offer, with its description.",
+        "- `numbers`: each number that leads to parts of other names, with the list of those parts.",
+        "both\n  are listed, Rebrickable's first.",
+        "- `without_print`: the name of a plain part, with the list of Rebrickable's numbers for its prints",
+        // How a number is found, and in which order.
+        "To find one, write what the person typed in lower case. Take the parts whose\nlist in `without_print` holds it, then those `numbers` gives for it, then the part of that name in `parts`,\neach part once.",
+        "Show a part that came from `without_print` as lacking its print.",
+        // How words are.
+        "To find words, look for them in the descriptions, ignoring case.",
+        "Release 2.0.6 and those before it have no `search.json`.",
+    ] {
+        assert!(readme.contains(expected), "{expected}\n---\n{readme}");
+    }
+    assert!(!readme.contains("parts pickers"), "{readme}");
+    assert!(readme.find("## Opening a design").unwrap() < readme.find("## Searching for a part").unwrap());
+    assert!(readme.find("## Searching for a part").unwrap() < readme.find("## What is where").unwrap());
 }
 
 #[test]
@@ -359,6 +384,7 @@ fn the_readme_says_what_is_where_and_which_license_covers_it() {
         "cache them by the release's `version`.",
         "With `shown_plain`, that name is\nthe plain part of a printed part, which a reader shows as a stand-in.",
         "- `lookup.json`: every name a design can use, and what it draws (see above).",
+        "- `search.json`: every part to offer in a search with its description, and the numbers that lead to it",
         "each of its files with their checksums, whether its grid is suspect, and\n  why it lacks any.",
         "## Hinges and where they stop\n",
         "- the same `seq`, one with `genderofs` `M` and the other with `F`; or\n",
@@ -381,6 +407,7 @@ fn the_readme_says_what_is_where_and_which_license_covers_it() {
         "A point with\n  `added` set to `true` was placed by hand by brick-part-data, whatever its type; a point of type `tube`\n  without it was worked out by brick-part-data from the LDraw files (see below); every other point is the\n  LDCad Shadow Library's.",
         "The tube points are worked out from the LDraw library's files, and are offered under that license with\n  the rest of the folder.",
         "- `catalog.json`: data sourced from Rebrickable",
+        "- `search.json`: the parts' names, their descriptions and the replaced numbers come from LDraw files, and are\n  under those files' licenses, as `index.json` is; the other numbers are sourced from Rebrickable, under its\n  terms.",
     ] {
         assert!(readme.contains(expected), "{expected}\n---\n{readme}");
     }

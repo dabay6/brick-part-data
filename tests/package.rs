@@ -1,6 +1,6 @@
-//! PKG-1, PKG-2, PKG-4, PTP-4, OUT-8, RUN-1, REP-2, LKP-1, FMT-1, CHK-10 and CHK-11 from the command
-//! line: the package command writes a build's index, lookup, color table, change list, credits,
-//! readme and license texts, packs them with every part's files into one archive beside its
+//! PKG-1, PKG-2, PKG-4, PTP-4, OUT-8, RUN-1, REP-2, LKP-1, FMT-1, CHK-10, CHK-11, FND-7, FND-8 and FND-11
+//! from the command line: the package command writes a build's index, lookup, search file, color table,
+//! change list, credits, readme and license texts, packs them with every part's files into one archive beside its
 //! `SHA256SUMS`, marks in the index the grids the grids command found suspect, gives the same content
 //! checksums whatever the thread count, and fails, once all is written, when the lookup lacks a name.
 
@@ -184,8 +184,9 @@ fn packs_a_build_into_one_archive_beside_its_checksum() {
         String::from_utf8_lossy(&output.stdout),
         format!(
             "2 parts; the first release\n3 names in lookup.json\n\
+             2 parts, 1 numbers and 0 numbers without their print in search.json\n\
              0 hinge joints and 0 ball joints; no release before to compare them with\n\
-             out-release/part-data-2.0.0.zip: 17 files, SHA-256 {sha256}\n"
+             out-release/part-data-2.0.0.zip: 18 files, SHA-256 {sha256}\n"
         )
     );
     assert_eq!(
@@ -199,6 +200,7 @@ fn packs_a_build_into_one_archive_beside_its_checksum() {
         "CREDITS.md",
         "index.json",
         "lookup.json",
+        "search.json",
         "colors.json",
         "catalog.json",
         "renames.json",
@@ -237,6 +239,13 @@ fn packs_a_build_into_one_archive_beside_its_checksum() {
         lookup,
         json!({ "format_version": 2, "version": "2.0.0",
                 "names": { "3003": "scg", "3003old": ["r", "3003"], "3004": "sg" } })
+    );
+    assert_eq!(
+        json(&dir.path().join("out/search.json")),
+        json!({ "format_version": 2, "version": "2.0.0",
+                "source": "The numbers are sourced in part from Rebrickable, https://rebrickable.com/.",
+                "parts": { "3003": "Brick 2 x 2", "3004": "Brick 1 x 2" },
+                "numbers": { "3003old": ["3003"] }, "without_print": {} })
     );
     let colors = json(&dir.path().join("out/colors.json"));
     assert_eq!(colors["colors"][0]["name"], "Red");

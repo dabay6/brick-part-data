@@ -130,8 +130,9 @@ pub fn credits(pins: &Pins, authors: &Credits) -> String {
         "- The LDraw Parts Library, https://library.ldraw.org, up to update {}. Each file is under CC BY \
          4.0, CC BY 2.0, or both, as its header says (`licenses/CC-BY-4.0.txt`, \
          `licenses/CC-BY-2.0.txt`). These licenses cover `shapes/`, `grids/`, `colors.json`, \
-         `renames.json`, `lookup.json`, `changes.json` and `index.json`. Each part's authors and \
-         licenses are in `index.json` and in its shape's copyright field.",
+         `renames.json`, `lookup.json`, `changes.json` and `index.json`, and the parts' names, their \
+         descriptions and the replaced numbers in `search.json`. Each part's authors and licenses are in \
+         `index.json` and in its shape's copyright field.",
         pins.ldraw.version
     );
     let _ = writeln!(
@@ -146,8 +147,9 @@ pub fn credits(pins: &Pins, authors: &Credits) -> String {
     let _ = writeln!(
         text,
         "- Rebrickable's downloadable data, https://rebrickable.com/downloads/, downloaded on {}: the \
-         part and color numbers and their mappings in `catalog.json`. The data is sourced from \
-         Rebrickable, under its terms, https://rebrickable.com/terms/.",
+         part and color numbers and their mappings in `catalog.json`, and the other numbers in \
+         `search.json`. The data is sourced from Rebrickable, under its terms, \
+         https://rebrickable.com/terms/.",
         pins.rebrickable.version
     );
     text.push_str(
@@ -163,6 +165,31 @@ pub fn credits(pins: &Pins, authors: &Credits) -> String {
     }
     text
 }
+
+/// The readme's part on searching for a part: what the search file holds, how a reader finds a part by a number
+/// or by words, and which releases have no such file (FND-12).
+const SEARCHING: &str = "\
+## Searching for a part
+
+A program in which a person searches for a part to place reads `search.json`. It needs `index.json` only for
+a part's category and credits. `search.json` holds `format_version`, `version`, `source`, which says where the
+numbers come from, and three maps:
+
+- `parts`: the name of every part to offer, with its description. A part with no shape is not in it.
+- `numbers`: each number that leads to parts of other names, with the list of those parts. It is one of
+  Rebrickable's part numbers, or a number LDraw has replaced. When the two lead it to different parts, both
+  are listed, Rebrickable's first.
+- `without_print`: the name of a plain part, with the list of Rebrickable's numbers for its prints that this
+  release draws as that plain part.
+
+Every number is in lower case. To find one, write what the person typed in lower case. Take the parts whose
+list in `without_print` holds it, then those `numbers` gives for it, then the part of that name in `parts`,
+each part once. A number can bring up more than one: `4738a` is a chest with slots in LDraw, and one without
+them at Rebrickable. Show a part that came from `without_print` as lacking its print.
+
+To find words, look for them in the descriptions, ignoring case. How words are matched is up to the reader.
+
+Release 2.0.6 and those before it have no `search.json`.";
 
 /// The readme's part on every point's directions and place in its part's list: how a reader makes the directions
 /// exact, when their length means something, and that a place is good for one release (RND-3a, RND-3b).
@@ -470,11 +497,12 @@ fn fit_points(fits: &Fits) -> String {
 }
 
 /// The readme: what is where in the release, which license covers each file and folder, how a reader treats
-/// the format version and what it does not know, how a reader opening a design goes through the lookup, how
-/// exact a point's directions are, how a shaft, a hole and a clip are read, what the entries of a hinge and a ball
-/// hold, what a tube point is, how tires, wheels, glass and frames join by the points `fits` tells of, how the other
-/// made-to-fit points join, and what a suspect grid is, with the threshold this release used (PKG-2, OUT-8, OUT-9,
-/// OUT-10, NAM-4, NAM-5, LKP-5, LKP-6, FMT-2, FIL-6, TRL-2, RND-3a, GSS-1, GSS-5).
+/// the format version and what it does not know, how a reader opening a design goes through the lookup, how one
+/// searches for a part, how exact a point's directions are, how a shaft, a hole and a clip are read, what the
+/// entries of a hinge and a ball hold, what a tube point is, how tires, wheels, glass and frames join by the
+/// points `fits` tells of, how the other made-to-fit points join, and what a suspect grid is, with the
+/// threshold this release used (PKG-2, OUT-8, OUT-9,
+/// OUT-10, NAM-4, NAM-5, LKP-5, LKP-6, FMT-2, FIL-6, TRL-2, RND-3a, GSS-1, GSS-5, FND-12, FND-13).
 #[must_use]
 pub fn readme(version: Version, fits: &Fits) -> String {
     let fit_points = fit_points(fits);
@@ -492,7 +520,7 @@ refuses only a `format_version` it does not know.
 ## Opening a design
 
 A reader opening a design file goes through `lookup.json`, and needs neither `index.json` nor
-`renames.json`, which are for builds, change lists, parts pickers and credits. A part the design file
+`renames.json`, which are for builds, change lists, a part's category and credits. A part the design file
 carries itself is drawn from the design file; only a part reference it does not carry is looked up.
 To turn a part reference into a name, write it in lower case, read `\\` as `/`, and remove a trailing
 `.dat`. A reference that still holds a `/`, such as `s/3001s01`, is not a part a design can use, and
@@ -524,9 +552,13 @@ the entry of a name the lookup holds, never by building a path from a name in a 
 the plain part of a printed part, which a reader shows as a stand-in. A release's files never change:
 cache them by the release's `version`.
 
+{SEARCHING}
+
 ## What is where
 
 - `lookup.json`: every name a design can use, and what it draws (see above).
+- `search.json`: every part to offer in a search with its description, and the numbers that lead to it (see
+  above).
 - `index.json`: the format version, what the build came from, and every part with its description,
   its authors and licenses, each of its files with their checksums, whether its grid is suspect, and
   why it lacks any.
@@ -585,6 +617,9 @@ trip, not that the grid is right: a hollow grid with thick enough walls passes i
   the rest of the folder.
 - `joints/`: CC BY-SA 4.0 too, since it is worked out from those points.
 - `catalog.json`: data sourced from Rebrickable, under its terms.
+- `search.json`: the parts' names, their descriptions and the replaced numbers come from LDraw files, and are
+  under those files' licenses, as `index.json` is; the other numbers are sourced from Rebrickable, under its
+  terms.
 "
     )
 }

@@ -195,9 +195,10 @@ fn builds_a_release_and_its_run_report_from_the_kept_sources() {
     assert_eq!(report["version"], "2.0.0");
     assert_eq!(
         report["counts"],
-        json!({ "parts": 2, "shapes": 2, "connections": 2, "grids": 2, "archive_files": 18, "lookup_names": 4 })
+        json!({ "parts": 2, "shapes": 2, "connections": 2, "grids": 2, "archive_files": 19, "lookup_names": 4,
+                "search_parts": 2, "search_numbers": 1, "search_without_print": 0 })
     );
-    assert!(stdout.contains("part-data-2.0.0.zip: 18 files, SHA-256 "), "{stdout}");
+    assert!(stdout.contains("part-data-2.0.0.zip: 19 files, SHA-256 "), "{stdout}");
     assert!(stdout.contains("4 names in lookup.json\n"), "{stdout}");
     assert_eq!(
         report["tubes"]["other_points"],
@@ -216,6 +217,8 @@ fn builds_a_release_and_its_run_report_from_the_kept_sources() {
     assert_eq!(report["growth"]["archive_bytes"], zip);
     let lookup = fs::metadata(dir.path().join("work/build/lookup.json")).unwrap().len();
     assert_eq!(report["growth"]["lookup"]["raw"], lookup);
+    let search = fs::metadata(dir.path().join("work/build/search.json")).unwrap().len();
+    assert_eq!(report["growth"]["search"]["raw"], search);
     assert_eq!(report["growth"]["previous_archive_bytes"], Value::Null);
     assert!(stdout.contains(&format!("lookup.json: {lookup} bytes, ")), "{stdout}");
     assert!(report["run"]["seconds"].as_f64().unwrap() > 0.0);

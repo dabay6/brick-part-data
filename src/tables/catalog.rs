@@ -8,7 +8,7 @@ use std::path::Path;
 
 use anyhow::{Context, Result, bail};
 use flate2::read::GzDecoder;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::ldraw::file::Color;
 use crate::ldraw::library::{Library, part_name};
@@ -25,7 +25,7 @@ const LDRAW: &str = "LD";
 const PRINT_OF: &str = "P";
 
 /// How a part number got its LDraw name.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Matched {
     /// Through its row in `part_mappings`.
@@ -36,7 +36,7 @@ pub enum Matched {
 }
 
 /// One of the catalog's part numbers, and its LDraw name, if it has one.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CatalogPart {
     /// The catalog's part number.
     pub number: String,
@@ -49,7 +49,7 @@ pub struct CatalogPart {
     pub matched: Option<Matched>,
     /// Whether `file` is the name of the plain part this part is a print of, another part number, so a
     /// reader can say it is shown plain.
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub shown_plain: bool,
 }
 
@@ -261,4 +261,20 @@ pub fn write(catalog: &Catalog, out: &Path) -> Result<()> {
     let mut text = serde_json::to_string_pretty(&table)?;
     text.push('\n');
     fs::write(&path, text).with_context(|| format!("writing {}", path.display()))
+}
+
+/// Reads the part numbers of a catalog table, as a build wrote it.
+///
+/// # Errors
+///
+/// Fails when the file cannot be read, or is not a catalog table.
+pub fn read(path: &Path) -> Result<Vec<CatalogPart>> {
+    #[derive(Deserialize)]
+    struct Table {
+        parts: Vec<CatalogPart>,
+    }
+    let text = fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
+    let table: Table =
+        serde_json::from_str(&text).with_context(|| format!("{} is not a catalog table", path.display()))?;
+    Ok(table.parts)
 }

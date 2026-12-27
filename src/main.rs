@@ -18,7 +18,7 @@ use brick_part_data::grids::convert as grids_convert;
 use brick_part_data::joints::{by_hand as stops_by_hand, convert as joints_convert, tilts};
 use brick_part_data::ldraw::library::Library;
 use brick_part_data::package::{
-    archive as release, changes, colors, credits, drawn, index, joints as package_joints, lookup,
+    archive as release, changes, colors, credits, drawn, index, joints as package_joints, lookup, search,
 };
 use brick_part_data::references::check as references_check;
 use brick_part_data::shapes::convert;
@@ -138,8 +138,8 @@ enum Command {
         #[arg(long)]
         out: PathBuf,
     },
-    /// Package a build as a release: write its index, lookup, color table, change list, credits,
-    /// readme and license texts into the build's folder, then the archive and its `SHA256SUMS`. Fails,
+    /// Package a build as a release: write its index, lookup, search file, color table, change list,
+    /// credits, readme and license texts into the build's folder, then the archive and its `SHA256SUMS`. Fails,
     /// once all is written, when the lookup lacks a name a design can use, holds an entry that leads
     /// nowhere, or does not agree with the index.
     Package {
@@ -804,6 +804,8 @@ fn package(
     let unreached = lookup::check(&lookup, &lookup::names(&library, &renames), &index);
     index::write(&index, build)?;
     lookup::write(&lookup, build)?;
+    let search = search::build(&index, &lookup, &catalog::read(&build.join(catalog::CATALOG_FILE))?);
+    search::write(&search, build)?;
     let redrawn = match (previous_index.and_then(Path::parent), &previous) {
         (Some(folder), Some(previous)) => drawn::compare(
             &drawn::read(folder, previous.format_version)?,
@@ -844,6 +846,13 @@ fn package(
         None => println!("{} parts; the first release", index.parts.len()),
     }
     println!("{} names in {}", lookup.names.len(), lookup::LOOKUP_FILE);
+    println!(
+        "{} parts, {} numbers and {} numbers without their print in {}",
+        search.parts.len(),
+        search.numbers.len(),
+        search.numbers_without_print(),
+        search::SEARCH_FILE
+    );
     match changes.joints {
         Some(counts) => println!(
             "{} hinge joints and {} ball joints: {} added, {} removed, {} changed",
