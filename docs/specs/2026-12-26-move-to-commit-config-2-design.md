@@ -74,13 +74,17 @@ outside `commit-config.jsonc`.
   `.githooks/commit-msg`, `.githooks/pre-commit` and `.githooks/.gitattributes`. `setup` also changes the
   `prepare` script in `package.json` to `dabay6-commit-config hooks`.
 - **PKG-2** The old setup is deleted: `.husky/`, `.cspell/`, `cspell.json`, `commitlint.config.mjs`, the `spell`
-  script, and the development dependencies `husky`, `@commitlint/cli` and `cspell`. `yak.json`, a settings file git
-  does not track, also names `.husky/_/`; it is no part of the pull request, and the owner can remove that line
-  once the old folder is gone.
+  script, and the development dependencies `husky`, `@commitlint/cli` and `cspell`. Two traces of it stay on each
+  machine, neither tracked by git nor part of the pull request: `.husky/_/`, a folder husky generated, and the
+  line naming it in `yak.json`, the settings file of the owner's work tracker. Both do no harm once `npm ci` has
+  run (see Risks), and the owner can delete them.
 - **PKG-3** In `.github/dependabot.yml`, the exceptions for `@commitlint/cli` and `cspell` go, with the part of the
   comment that explains them. The exception for `@types/node` and the `three` group stay.
 
 ### Settings
+
+`setup` creates `commit-config.jsonc` with only a `$schema` line. The settings below are added to it by hand, in the
+form the README's "Settings" section shows, each a list at the top level of the file.
 
 - **SET-1** `words` in `commit-config.jsonc` holds the 57 words of `.cspell/brick-part-data.txt` except `dabay`,
   which nothing needs any more: the package allows it. That leaves 56, in alphabetical order. A word this
@@ -90,10 +94,12 @@ outside `commit-config.jsonc`.
   `cspell.json`, for which 2.0.0 has no setting.
 - **SET-3** `skip` holds `by-hand/sources.json`, `references/points/**` and `references/shapes/**`. They hold
   data and not prose, `cspell.json` skips them today, and without this the trial found over 2,400 problems in
-  them. Nothing else is skipped.
+  them. No other `skip` entry is needed: the other ten paths `cspell.json` skips are ones git does not track,
+  ones the package always skips (such as lock files), or files PKG-2 deletes.
 - **SET-4** `exceptions` holds one entry, which allows the British word `tyres` in
   `docs/specs/2026-12-22-tyres-on-wheels-and-glass-in-frames-design.md`. The word is in that file's name, which
-  the check now reads. (Session's call, shown to the owner.)
+  the check now reads. (Session's call, shown to the owner.) The entry is
+  `{ "files": ["<that path>"], "britishWords": ["tyres"] }`.
 - **SET-5** `commit-config.jsonc` holds no comments, so that the tests can read it as they read any JSON file. The
   reasons for its entries are in this spec. (Session's call.)
 
@@ -142,39 +148,50 @@ The owner approved the three deletions, since the project's rules let no code be
     until then.
 - **DOC-3** "What you need" and "Commit messages" say:
   - two hooks run at each commit: one checks the message, the other the spelling of the staged files;
-  - `npm ci` turns them on, in every clone and every worktree, and again whenever `package-lock.json` changes. In
-    a fresh clone nothing is checked before that, and git says nothing. In a new worktree of a clone that has the
-    hooks on, every commit is refused until then;
+  - a contributor runs `npm ci` to turn them on, in every clone and every worktree, and runs it again whenever
+    `package-lock.json` changes;
+  - what happens to a commit before that: in a fresh clone nothing is checked, and git says nothing; in a new
+    worktree of a clone that has the hooks on, every commit is refused, and the refusal says to run `npm ci`;
+  - a word refused in a message is handled as in a file, in `words` or `britishWords`. `exceptions` and
+    `cspell:ignore` comments do not count for messages. This replaces the sentence that sends such a word to
+    `.cspell/brick-part-data.txt`;
   - how to check a branch's messages by hand, which the check does only when told the commits:
     `npx --no-install dabay6-commit-config check --from origin/main --to HEAD`.
 - **DOC-4** "The gates" says that GitHub requires both CI jobs before a merge to `main`, through a ruleset that names
-  them (GATE-1), so a renamed job has to be renamed there too.
+  them (GATE-1), so a renamed job has to be renamed there too. The sentence becomes true when the owner does GATE-1,
+  right after the merge.
 - **DOC-5** The `description` in `package.json`, which lists what its tools are for, still fits what is there.
 
 ### After the merge
 
+The work is done when its pull request is merged. What follows is for the owner to do then, and no part of building
+or validating the work.
+
 - **GATE-1** Both CI jobs, "Spelling and commit messages" and "Format, lint, test and check the viewer", are
-  required to pass before a pull request can be merged to `main`. (Owner's decision.) The owner sets this on
-  GitHub once the pull request is merged: Settings, Rules, Rulesets, a new branch ruleset for the default branch,
-  with "Require status checks to pass" and both names, from GitHub Actions. `eslint-config` has a ruleset of the
-  same kind. "Require branches to be up to date before merging" stays off, and organization administrators may
-  bypass the ruleset on a pull request, as they may the one `main` has now. (Both are the session's calls. The
-  bypass has to be added to the new ruleset, since each ruleset has its own.)
+  required to pass before a pull request can be merged to `main`. (Owner's decision.) A ruleset is GitHub's set of
+  rules for a branch. `main` has one now, "protect default branch", which belongs to the `dabay6` organization and
+  covers its other repositories too, so it can't name this repository's jobs. The owner adds a second, for this
+  repository alone, as `eslint-config` has:
+  - in the repository's Settings, Rules, Rulesets, a new branch ruleset for the default branch;
+  - with "Require status checks to pass" and both job names, from GitHub Actions;
+  - with "Require branches to be up to date before merging" off (session's call);
+  - with organization administrators allowed to bypass it on pull requests, as they are in the organization's
+    ruleset. Each ruleset has its own list of who may, so it has to be added (session's call).
 - **GATE-2** The pull request's description says to run `npm ci` once, after pulling, in each clone and each
   worktree still in use.
 
 ### Checks
 
-- **CHK-1** The six commands of DOC-1 pass, as does the check with `--from origin/main --to HEAD` on this work's
-  branch.
+- **CHK-1** On the branch's last commit, the six commands of DOC-1 pass, and so does the check when it is given
+  the branch's commits, with `--from origin/main --to HEAD`.
 - **CHK-2** The live check, what a person does to see the change working. In a checkout where `npm ci` has run:
   - a commit with the message `Bad Message` is refused, and the refusal names the rules it broke;
   - a commit whose subject holds a British spelling is refused, and the refusal names the American one;
   - a commit that stages a file with a misspelled word is refused, and the refusal names the file and the word;
   - a good commit is made.
 
-  On this work's pull request, both CI jobs run and pass. After GATE-1, the page of a pull request marks both
-  as required.
+  On this work's pull request, both CI jobs run and pass. (Once the owner has done GATE-1, the page of the next pull
+  request marks both as required.)
 
 ## Alternatives considered
 
@@ -224,5 +241,5 @@ The owner approved the three deletions, since the project's rules let no code be
 
 - How the work is split into commits, in one pull request. The README gives the order: install, `setup`, move the
   settings, delete the old setup, then the check. Every commit in the branch has to follow the package's message
-  rules, since CI reads them all.
+  rules, since CI reads them all; the six commands have to pass on the last one only.
 - The wording of the comments and of the `CONTRIBUTING.md` text.
