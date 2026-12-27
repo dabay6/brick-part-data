@@ -7,8 +7,8 @@
 **Amends:** `docs/specs/2026-12-14-part-data-converter-design.md` ("the converter spec"): PKG-2, whose list of what the
 archive holds gains `search.json`; and `docs/specs/2026-12-17-names-that-reach-a-shape-design.md` ("the names spec"):
 KND-4, LKP-4 and LKP-6, which say that parts pickers read `index.json`. A picker that only searches now reads
-`search.json`; the index stays for a part's category and credits. Everything else in those three, and every other
-requirement of both specs, stands. Requirement numbers not defined here are the converter spec's.
+`search.json`; the index stays for a part's category and credits. Everything else in both
+specs stands. Requirement numbers not defined here are the converter spec's.
 
 A choice marked **session's call** was made by the assistant session that wrote this spec, not by the owner, who can
 change it while reviewing.
@@ -25,7 +25,7 @@ sets, gives the ingot. Nothing came up, because LDraw, and so this data, calls t
 A release already holds what would have found it, in files made for other uses:
 
 - `index.json` (11 MB) lists every part with its description. Its `pick` is true for a part that a parts picker should
-  offer, a **part to pick** below. There are 8,046.
+  offer. Those that also have a shape are the **parts to pick** below. There are 8,046, and today none lacks a shape.
 - `lookup.json` (0.6 MB) says what each LDraw name draws. A **replaced number** is an old LDraw name that leads to
   another part (`["r", "96910"]`). A **print** is a part with decoration, and most prints are drawn as their
   **plain part**, the same part without it (`["p", "3626c"]`).
@@ -108,8 +108,10 @@ published release 2.0.6.
   entry in `catalog.json` says `shown_plain`, or its `file` has a `p` entry in `lookup.json`. A number whose print is
   drawn is in `numbers` instead: `10128pr0001` leads to `10128p02`, a Hulk body with the print on it. That a reader can
   tell the two apart is the owner's decision; two maps rather than a mark on each entry is the session's call.
-- **FND-5** A number that leads to no part to pick is left out of both maps. So is a number of FND-3 that is the name of
-  the very part it leads to, as `parts` has it already. The two are compared as FND-6 writes them, in lower case.
+- **FND-5** A part whose shape could not be built is not in `parts`, even when the index's `pick` is true for it, as a
+  person could not place it. A number that leads to no part to pick is left out of both maps. So is a number of FND-3
+  that is the name of the very part it leads to, as `parts` has it already. The two are compared as FND-6 writes them,
+  in lower case.
 - **FND-6** Every number is written in lower case, as LDraw's names are. 74 of Rebrickable's numbers here have a capital
   letter, such as `1021B`. Numbers that become the same this way, which none do today, share one entry that lists each
   of their parts. Session's call.
@@ -125,10 +127,13 @@ published release 2.0.6.
   has no limit and fails nothing. It is there because the time to read the file grows with it: Risks says what 1.02 MB
   takes. Session's call.
 - **FND-9** Tests on small made-up inputs, as `tests/lookup.rs` has them, cover each case of FND-2 to FND-6, among them
-  that a number leading to a part that is not to pick, or to none, is in neither map.
+  that a number leading to a part that is not to pick, that has no shape, or to none, is in neither map.
 - **FND-10** Before the work is handed over, the changed converter makes a whole release with the `build` command, from
   the sources that `sources/pins.json` names, with the latest published release, unpacked, as `--previous`. Today that
-  is 2.0.6, which was built from the same sources, so the new version is 2.0.7. In its `search.json`:
+  is 2.0.6, which was built from the same sources, so the new version is 2.0.7. This build is a check only: the release
+  itself is made later by the release workflow, started by the owner. This repository's `README.md` gives the command
+  and what must be built before it, and `.github/workflows/` how a release build gets its two inputs. In its
+  `search.json`:
   - `99563` leads to `96910`; `3665` to `3665b`, then `3665a`; `4738a` to `4738b`, and `4738b` to `4738a`; and
     `10128pr0001` to `10128p02`, all in `numbers`;
   - `3626cpr0001` leads to `3626c` in `without_print`;
@@ -152,14 +157,14 @@ published release 2.0.6.
   - A part that came from `without_print` is shown as lacking its print.
   - A missing `without_print` is read as an empty one. So a later release can move it to a file of its own, if reading
     it proves too slow, with no new format version.
-  - A release before this one has no such file.
+  - Releases before the first that has the file, named by its version, do not have it.
 
   Where the readme says that parts pickers read `index.json`, it says instead that a search reads `search.json`, and
   that the index is for a part's category and credits.
-- **FND-13** The readme's license list and the release's `CREDITS.md`, written by the same code, name the file
-  under both of its sources: the descriptions, names and replaced numbers are from LDraw files, under their licenses,
-  and the other numbers are sourced from Rebrickable, under its terms. This repository's `README.md` describes the file where
-  it describes the release's others, and its sentence on what parts pickers read changes as the readme's does.
+- **FND-13** The readme's license list and the release's `CREDITS.md`, written by the same code, name the file under
+  both of its sources: the descriptions, names and replaced numbers are from LDraw files, under their licenses, and the
+  other numbers are sourced from Rebrickable, under its terms. This repository's `README.md` describes the file where it
+  describes the release's others, and its sentence on what parts pickers read changes as the readme's does.
 
 ## Alternatives considered
 
