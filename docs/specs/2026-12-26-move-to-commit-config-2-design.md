@@ -11,7 +11,9 @@ repository on version 1.2.0 of the same package:
 
 - Its requirements MSG-1 to MSG-5, SPELL-1, SPELL-2, SPELL-7, DOC-1 to DOC-3 and CHK-1 to CHK-3 describe the
   old setup, and the requirements here take their place. MSG-2a still holds, and so do SPELL-3 to SPELL-6 for
-  the text of the documents they changed; the word list of SPELL-6 moves (SET-1).
+  the text of the documents they changed; the word list of SPELL-6 moves (SET-1). Its live check, CHK-4, was for
+  that work and is done. Of the tests its CHK-3 asks for, the one that every Node tool is pinned to one exact
+  version stays as it is.
 - Three of its non-goals are reversed: requiring a check before a merge to `main` (GATE-1), checking spelling
   when a commit is made, and checking the spelling of file names. The first is the owner's decision. The other
   two come with 2.0.0, which offers no way to turn them off; the owner was shown both.
@@ -33,7 +35,8 @@ Terms used below:
 ## Intent
 
 The package exists so that every dabay6 repository checks commit messages and spelling by the same rules. On
-1.2.0 the rules are shared, but each repository still wires them up itself. Here that is a husky hook,
+1.2.0 the rules are shared, but each repository still wires them up itself. Here that is a hook installed by
+husky, a tool that turns on git hooks kept in a repository,
 `commitlint.config.mjs`, `cspell.json`, a word list, a `spell` script, three development dependencies, two CI
 steps, two Dependabot exceptions, and five tests that hold it all in place.
 
@@ -54,9 +57,10 @@ outside `commit-config.jsonc`.
 **Non-goals:**
 
 - Changing the text of any existing spec or plan. None needs it.
-- Removing the cspell comments already in specs, plans, `tests/ldraw.rs` and `tests/names.rs`, which allow a word
-  or turn the check off for a quoted passage. The README allows both kinds, and the owner's rule is about how the
-  package is set up. (Session's call, shown to the owner.)
+- Removing the cspell comments already in specs, plans, `tests/ldraw.rs` and `tests/names.rs`, which allow a word or
+  a pattern, or turn the check off for a quoted passage. The README names only some of the forms used here; the
+  trial showed that all of them still work. The owner's rule is about how the package is set up, not about these.
+  (Session's call, shown to the owner.)
 - Changing the converter, the part data or how a release is built.
 
 **Anti-goals,** failures even if it technically works:
@@ -139,9 +143,9 @@ The owner approved the three deletions, since the project's rules let no code be
   `npm run spell`. There are still six commands.
 - **DOC-2** "Spelling" says:
   - the check reads the files git tracks, so a new file is read once it is staged;
-  - where a refused word goes: corrected or respelled first; a real name or term in `words`; a British spelling
-    that cannot change in `britishWords`; and a word only some files need in `exceptions` or in a `cspell:ignore`
-    comment;
+  - where a refused word goes: corrected or respelled first; a real name or term in `words`; a British spelling that
+    cannot change in `britishWords`, its plural and possessive as entries of their own; and a word only some files
+    need in `exceptions` or in a `cspell:ignore` comment;
   - what it says today about updates of the package and about approved specs, with its meaning unchanged;
   - after a major update of the package, such as one Dependabot proposes, run
     `npx --no-install dabay6-commit-config setup` on the update's branch and commit what it changes. The check fails
@@ -160,12 +164,18 @@ The owner approved the three deletions, since the project's rules let no code be
 - **DOC-4** "The gates" says that GitHub requires both CI jobs before a merge to `main`, through a ruleset that names
   them (GATE-1), so a renamed job has to be renamed there too. The sentence becomes true when the owner does GATE-1,
   right after the merge.
-- **DOC-5** The `description` in `package.json`, which lists what its tools are for, still fits what is there.
+- **DOC-5** The `description` in `package.json` stays as it is: it names the spelling and commit message checks, not
+  the tools behind them.
+
+### The pull request
+
+- **PR-1** Its description, written when it is opened, tells whoever has a clone to run `npm ci` once after pulling
+  the merge, in each clone and each worktree still in use.
 
 ### After the merge
 
-The work is done when its pull request is merged. What follows is for the owner to do then, and no part of building
-or validating the work.
+The work is done when its pull request is merged. GATE-1 is for the owner to do then, and no part of building or
+validating the work.
 
 - **GATE-1** Both CI jobs, "Spelling and commit messages" and "Format, lint, test and check the viewer", are
   required to pass before a pull request can be merged to `main`. (Owner's decision.) A ruleset is GitHub's set of
@@ -177,8 +187,6 @@ or validating the work.
   - with "Require branches to be up to date before merging" off (session's call);
   - with organization administrators allowed to bypass it on pull requests, as they are in the organization's
     ruleset. Each ruleset has its own list of who may, so it has to be added (session's call).
-- **GATE-2** The pull request's description says to run `npm ci` once, after pulling, in each clone and each
-  worktree still in use.
 
 ### Checks
 
@@ -216,7 +224,7 @@ or validating the work.
 
 - **Clones and worktrees that have not run `npm ci` since the merge check nothing, silently.** Git finds the hooks
   through one setting, `core.hooksPath`, that all worktrees of a clone share. Until `npm ci` runs, it points at
-  husky's leftover folder, whose script accepts every commit once `.husky/commit-msg` is gone. GATE-2 and DOC-3
+  husky's leftover folder, whose script accepts every commit once `.husky/commit-msg` is gone. PR-1 and DOC-3
   say to run it, and CI checks every pull request.
 - **`npm ci` on a branch from before the move turns the new hooks off** for the whole clone, for the same reason.
   Running `npm ci` in a moved checkout puts it right.
@@ -227,9 +235,9 @@ or validating the work.
   accepts any message. The refusal says what to run, and so does DOC-3.
 - **Every commit takes longer,** about 3.4 seconds by the README's figure, against 1.8 with the old hook, and can
   be refused for a misspelling in a staged file. The owner was shown this cost.
-- **A CI failure that is not the change's fault holds up every pull request,** Dependabot's and the "Update
-  sources" workflow's included. The bypass in GATE-1 is the way out. That workflow's commit message was tried
-  against the rules and passes, and its pull requests do start CI.
+- **A CI failure that is not the change's fault holds up every pull request,** Dependabot's included, and those of the
+  "Update sources" workflow, which proposes newer versions of the part libraries. The bypass in GATE-1 is the way out.
+  That workflow's commit message was tried against the rules and passes, and its pull requests do start CI.
 - **Renaming a job later would leave a required check that never reports,** and block every merge until the
   ruleset names the new one. DOC-4 says so, and so do the comments of CI-3.
 - **Pull requests open at the merge** still run the old commands until their branches are updated, and lack the
@@ -242,4 +250,5 @@ or validating the work.
 - How the work is split into commits, in one pull request. The README gives the order: install, `setup`, move the
   settings, delete the old setup, then the check. Every commit in the branch has to follow the package's message
   rules, since CI reads them all; the six commands have to pass on the last one only.
-- The wording of the comments and of the `CONTRIBUTING.md` text.
+- The wording of the comments and of the `CONTRIBUTING.md` text. A sentence that gives cspell's comment for turning
+  the check off by name has the same effect as the comment, and the check then refuses the file.
