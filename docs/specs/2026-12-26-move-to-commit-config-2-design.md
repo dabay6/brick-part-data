@@ -35,10 +35,10 @@ Terms used below:
 ## Intent
 
 The package exists so that every dabay6 repository checks commit messages and spelling by the same rules. On
-1.2.0 the rules are shared, but each repository still wires them up itself. Here that is a hook installed by
-husky, a tool that turns on git hooks kept in a repository,
-`commitlint.config.mjs`, `cspell.json`, a word list, a `spell` script, three development dependencies, two CI
-steps, two Dependabot exceptions, and five tests that hold it all in place.
+1.2.0 the rules are shared, but each repository still wires them up itself. Here that is a hook installed by husky, a
+tool that turns on git hooks kept in a repository; `commitlint.config.mjs`; `cspell.json`; a word list; a `spell`
+script; three development dependencies; two CI steps; two Dependabot exceptions; and five tests that hold it all in
+place.
 
 Version 2.0.0 does that work itself. A repository installs it, runs one command, adds one CI step and edits one
 file. The owner asked for the move because "the latest version handles more of the work than it did before".
@@ -117,7 +117,8 @@ form the README's "Settings" section shows, each a list at the top level of the 
   so that a misspelling and a failing test show as separate results.)
 - **CI-2** The `gates` job loses its spelling step and is named "Format, lint, test and check the viewer". Its
   other steps do not change.
-- **CI-3** The comments in `ci.yml` that describe the old steps are brought up to date.
+- **CI-3** The comments in `ci.yml` that describe the old steps are brought up to date. One beside the
+  jobs says that a ruleset on GitHub names both, so renaming either means changing it there too.
 
 ### Tests
 
@@ -170,7 +171,8 @@ The owner approved the three deletions, since the project's rules let no code be
 ### The pull request
 
 - **PR-1** Its description, written when it is opened, tells whoever has a clone to run `npm ci` once after pulling
-  the merge, in each clone and each worktree still in use.
+  the merge, in each clone and each worktree still in use. It also gives the owner the steps of GATE-1, to do right
+  after the merge.
 
 ### After the merge
 
@@ -184,7 +186,8 @@ validating the work.
   repository alone, as `eslint-config` has:
   - in the repository's Settings, Rules, Rulesets, a new branch ruleset for the default branch;
   - with "Require status checks to pass" and both job names, from GitHub Actions;
-  - with "Require branches to be up to date before merging" off (session's call);
+  - with "Require branches to be up to date before merging" off, since it would make every open pull request wait for
+    a fresh CI run after each merge (session's call);
   - with organization administrators allowed to bypass it on pull requests, as they are in the organization's
     ruleset. Each ruleset has its own list of who may, so it has to be added (session's call).
 
@@ -238,6 +241,13 @@ validating the work.
 - **A CI failure that is not the change's fault holds up every pull request,** Dependabot's included, and those of the
   "Update sources" workflow, which proposes newer versions of the part libraries. The bypass in GATE-1 is the way out.
   That workflow's commit message was tried against the rules and passes, and its pull requests do start CI.
+- **Two pull requests that each pass can fail together on `main`,** since neither has to be up to date with the other.
+  CI runs on `main` after each merge and shows it. This is so today.
+- **A CI run started by hand checks no messages,** since it belongs to no pull request, yet reports under the same job
+  name. Started on a pull request's branch, it might stand in for that pull request's own result; how GitHub weighs
+  the two was not tried. Only someone who can write to the repository can start one, so this is accepted.
+- **GATE-1 is forgotten.** Then a failing pull request can still be merged, as today, and the sentence of DOC-4 is
+  untrue. PR-1 puts the steps where the owner merges.
 - **Renaming a job later would leave a required check that never reports,** and block every merge until the
   ruleset names the new one. DOC-4 says so, and so do the comments of CI-3.
 - **Pull requests open at the merge** still run the old commands until their branches are updated, and lack the
