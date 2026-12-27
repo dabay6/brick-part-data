@@ -43,9 +43,9 @@ number as it stands, 96.1% with LDraw's replaced numbers too, and 98.5% with Reb
 parts are 2.6% of the pieces that are not stickers. 1.1% of those are found by their number as it stands, and 69.6% when
 the plain part counts as found.
 
-The other counts in this spec were measured on 2026-12-27 with a script that built a trial file from the published
-release 2.0.6. The script and the timing program that Risks tells of are kept outside the repository, in the folder
-`measure` of the work item's report folder.
+The other counts in this spec were measured on 2026-12-27 from the published release 2.0.6, with a script that built a
+trial file. The script and the timing program that Risks tells of are kept outside the repository, as `trial.py` and
+`time.mjs` in the folder `measure` of the work item's report folder.
 
 ## Goals, non-goals and anti-goals
 
@@ -84,7 +84,9 @@ release 2.0.6. The script and the timing program that Risks tells of are kept ou
   - `source`: a statement that the numbers are sourced in part from Rebrickable, with its address (LIC-2).
   - `parts`: a map from the name of every part to pick to its description.
   - `numbers`: a map from a number to a list of the parts it leads to (FND-3).
-  - `without_print`: a map of the same form, from the number of a printed part to its plain part (FND-4).
+  - `without_print`: a map from the name of a plain part to a list of the numbers of its prints (FND-4). It goes the
+    other way round from `numbers`, since 23,474 numbers share 1,348 plain parts, and grouped like this they are read
+    about twice as fast (see Alternatives considered).
 
   For example, shortened:
 
@@ -95,7 +97,7 @@ release 2.0.6. The script and the timing program that Risks tells of are kept ou
     "source": "...",
     "parts": { "3626c": "...", "3665a": "...", "3665b": "...", "4738a": "...", "4738b": "...", "96910": "..." },
     "numbers": { "3665": ["3665b", "3665a"], "4738a": ["4738b"], "4738b": ["4738a"], "99563": ["96910"] },
-    "without_print": { "3626cpr0001": ["3626c"] }
+    "without_print": { "3626c": ["3626cpr0001", "3626cpr0002"] }
   }
   ```
 
@@ -110,17 +112,18 @@ release 2.0.6. The script and the timing program that Risks tells of are kept ou
   Where the two lead a number to different parts to pick, the list holds both, Rebrickable's first: `3665` leads to
   `3665b`, then `3665a`. That a number brings up every part it stands for is the owner's decision; the order is the
   session's call.
-- **FND-4** `without_print` holds every Rebrickable number that leads to a part to pick shown without its print: its
-  entry in `catalog.json` says `shown_plain`, or its `file` has a `p` entry in `lookup.json`. A number whose print is
-  drawn is in `numbers` instead: `10128pr0001` leads to `10128p02`, a Hulk body with the print on it. That a reader can
-  tell the two apart is the owner's decision; two maps rather than a mark on each entry is the session's call.
+- **FND-4** `without_print` holds, sorted, every Rebrickable number that leads to a part to pick shown without its
+  print: its entry in `catalog.json` says `shown_plain`, or its `file` has a `p` entry in `lookup.json`. A number whose
+  print is drawn is in `numbers` instead: `10128pr0001` leads to `10128p02`, a Hulk body with the print on it. That a
+  reader can tell the two apart is the owner's decision; two maps rather than a mark on each entry is the session's
+  call.
 - **FND-5** A part whose shape could not be built is not in `parts`, even when the index's `pick` is true for it, as a
   person could not place it. A number that leads to no part to pick is left out of both maps. So is a number of FND-3
   that is the name of the very part it leads to, as `parts` has it already. The two are compared as FND-6 writes them,
   in lower case.
 - **FND-6** Every number is written in lower case, as LDraw's names are. 74 of Rebrickable's numbers here have a capital
-  letter, such as `1021B`. Numbers that become the same this way, which none do today, share one entry that lists each
-  of their parts. Session's call.
+  letter, such as `1021B`. Numbers that become the same this way, which none do today, are one number that leads to
+  each of their parts. Session's call.
 
 ### Checks
 
@@ -128,10 +131,12 @@ release 2.0.6. The script and the timing program that Risks tells of are kept ou
   the catalog table of the same build. It needs no check of its own that can fail a build: the lookup's check has
   already compared the lookup with the index, FND-5 keeps out any number that leads elsewhere than to a part in
   `parts`, and the tests of FND-9 hold it to that. Session's call.
-- **FND-8** The `package` command prints how many entries `parts`, `numbers` and `without_print` each have. The `build`
-  command's run report gives the file's size, plain, with gzip and with brotli, as it does for `lookup.json`. The size
-  has no limit and fails nothing. It is there because the time to read the file grows with it: Risks says what 1.02 MB
-  takes. Session's call.
+- **FND-8** The `package` command prints how many parts `parts` has, how many numbers `numbers` has, and how many
+  numbers the lists of `without_print` hold. The `build` command's run report gives the same three among its `counts`,
+  beside the number of names in the lookup, and the file's size, plain, with gzip and with brotli, as it does for
+  `lookup.json`. None of them has a limit or fails anything. The counts show a sources update that loses numbers, and
+  the size stands for the time to read the file. The step of `CONTRIBUTING.md` on checking a draft release names them.
+  Session's call.
 - **FND-9** Tests on small made-up inputs, as `tests/lookup.rs` has them, cover each case of FND-2 to FND-6, among them
   that a number standing for two parts, one of them not to pick, lists only the other, as `3660` does today, and that a
   number leading to a part that is not to pick, that has no shape, or to none, is in neither map.
@@ -143,8 +148,8 @@ release 2.0.6. The script and the timing program that Risks tells of are kept ou
   `search.json`:
   - `99563` leads to `96910`; `3665` to `3665b`, then `3665a`; `4738a` to `4738b`, and `4738b` to `4738a`; and
     `10128pr0001` to `10128p02`, all in `numbers`;
-  - `3626cpr0001` leads to `3626c` in `without_print`;
-  - the counts are 8,046 parts, 2,279 entries in `numbers` and 23,474 in `without_print`, as in the trial file.
+  - `3626cpr0001` is listed under `3626c` in `without_print`;
+  - the counts of FND-8 are 8,046 parts, 2,279 numbers and 23,474 numbers without their print, as in the trial file.
 
   `lookup.json` and `catalog.json` are the same as those of the release before, but for the version in the lookup. The
   evidence handed to the owner with the work gives each result, and the reason for any that differs.
@@ -155,10 +160,10 @@ release 2.0.6. The script and the timing program that Risks tells of are kept ou
   release as before.
 - **FND-12** The release's readme, whose text is in `src/package/credits.rs`, lists the file and says how to
   search with it:
-  - To find a number, write what was typed in lower case. Take the parts `without_print` gives for it, then those
-    `numbers` gives, then the part of that name in `parts`, each part once. So `4738a`, a chest with slots in LDraw and
-    without them at Rebrickable, brings up both. 111 numbers are both the name of one part to pick and a number for
-    another.
+  - To find a number, write what was typed in lower case. Take the parts whose list in `without_print` holds it, then
+    those `numbers` gives for it, then the part of that name in `parts`, each part once. So `4738a`, a chest with slots
+    in LDraw and without them at Rebrickable, brings up both. 111 numbers are both the name of one part to pick and a
+    number for another.
   - To find words, look for them in the descriptions, ignoring case, as those have capitals. How words are matched is up
     to the reader.
   - A part that came from `without_print` is shown as lacking its print.
@@ -183,37 +188,44 @@ release 2.0.6. The script and the timing program that Risks tells of are kept ou
 - **Leave out LDraw's replaced numbers, which `lookup.json` already has.** It saves about 25 KB, but the reader would
   have to combine two files, and work out Rebrickable's-first itself.
 - **Leave out the printed numbers and have the reader cut the print code off,** so that `3626cpr0001` becomes `3626c`.
-  It saves about half the file. But, counted on release 2.0.4, 1,623 numbers would still have to be listed as
+  It saves two fifths of the file. But, counted on release 2.0.4, 1,623 numbers would still have to be listed as
   exceptions; it finds a part for 683 numbers that the catalog leads to nothing; it accepts mistyped ones, such as
   `3626cpr9999`; and every reader would hold a copy of the rule.
 - **Put the printed numbers in a second file,** which a reader could load later or not at all. The owner decided on one
-  file. On the laptop the 50 ms is set for, one read should fit well: at full speed it took 13 to 15 ms on the session's
-  computer. Only at four times slower did it not (see Risks).
+  file, and grouped as they are, reading them with the rest fits in the 50 ms down to four times slower than the
+  session's computer (see Risks).
+- **Give each printed number an entry of its own in `without_print`,** as `numbers` has. Both maps would then read
+  alike. But the file is 1.02 MB instead of 0.80, and the first read, timed as in Risks, takes 12 to 17 ms instead of 8
+  to 9, and 58 to 74 ms instead of 30 to 38 with the processor slowed four times. Going through all the lists for one
+  number takes about 0.05 ms, so grouping costs a search nothing.
 - **Give only Rebrickable's answer when the two sources differ.** Someone who types `4738a`, the name the designer
   itself shows for one part, would get only another. The owner chose to see both.
-- **One map, with a mark on each entry whose print is missing.** Nine in ten entries would carry the mark, and every
-  entry would need a longer form to have room for it.
+- **One map, with a mark on each entry whose print is missing.** Nine in ten entries would carry the mark, and the
+  printed numbers could not be grouped.
 
 ## Risks
 
-- **The file is too slow to read on a weak device.** The trial file is 1.02 MB (0.18 MB with gzip). To time it, a
+- **The file is too slow to read on a weak device.** The trial file is 0.80 MB (0.18 MB with gzip). To time it, a
   throwaway Rust program was compiled to WebAssembly, with the JSON library (`serde_json`) and build settings that the
   designer uses in a web page. It read the whole file into three hash maps, once in each of five fresh starts of Chrome
   159 on the session's computer:
 
   | Processor | First read | One search of all descriptions |
   |---|---|---|
-  | full speed | 13 to 15 ms | 3 to 4 ms |
-  | slowed 3 times | 39 to 43 ms | 9 to 11 ms |
-  | slowed 4 times | 58 to 74 ms | 11 to 14 ms |
+  | full speed | 8 to 9 ms | 3 to 4 ms |
+  | slowed 3 times | 24 to 32 ms | 9 to 11 ms |
+  | slowed 4 times | 30 to 38 ms | 12 to 14 ms |
+  | slowed 6 times | 53 to 76 ms | 18 to 25 ms |
 
-  So on a device four times slower the first read goes over the 50 ms, once. It was not timed on a phone. If that proves
+  So on a device six times slower the first read goes over the 50 ms, once. It was not timed on a phone. If that proves
   a problem, a later release can add the same data split over smaller files, beside this one, for the designer to read
   instead. Adding files is no format change; taking `without_print` out of this one would be (FMT-2 of the names spec).
   Accepted, session's call.
-- **Two printed numbers come up with nothing to say that the print is missing:** `51704pr0001` and `973c03h10pr0002`.
-  Rebrickable gives each an LDraw name that is the plain part, and neither file marks that. Catching them would need a
-  rule that guesses from names and descriptions, for 2 of 23,476. Accepted, session's call.
+- **Seven printed or patterned numbers come up with nothing to say that the pattern is missing:** `51704pr0001`,
+  `973c03h10pr0002`, and `93549pat0001` to `93549pat0005`, a flask with its fluid in five colors. Rebrickable gives each
+  an LDraw name that is the plain part, and neither file marks that. There may be a few more: these were found by
+  comparing names and descriptions by hand and by script. Catching them would need a rule that guesses the same way, for
+  a handful of numbers beside the 23,474 that are marked. Accepted, session's call.
 - **Eleven LDraw names come up marked as lacking a print,** because Rebrickable uses the same number for the printed
   part: `36069a` is a plain sail in LDraw, and at Rebrickable the sail with a print. The part found is right either
   way. Accepted, session's call.
