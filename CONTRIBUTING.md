@@ -4,9 +4,9 @@
 
 - Rust, at the one exact version `rust-toolchain.toml` names. With `rustup` installed, `cargo` fetches that
   version by itself the first time it runs here.
-- Node 22.18 or later, for the spelling check, the review page's viewer, and the check of each commit's message,
-  so every commit needs it. Run `npm ci` in every clone and every worktree before the first commit there: it
-  installs the tools and the commit message hook.
+- Node 22.18 or later, for the spelling check, the review page's viewer, and the checks of each commit, so every
+  commit needs it. Run `npm ci` in every clone and every worktree before the first commit there: it installs the
+  tools and turns on the commit hooks.
 
 Every dependency in `Cargo.toml` is pinned to one exact version, written with `=`, and `Cargo.lock` is
 committed. The Node tools are pinned the same way in `package.json`, with `package-lock.json` committed.
@@ -19,10 +19,14 @@ Six commands. All six pass before a change is reviewable, and CI runs them on ev
 cargo fmt --check
 cargo clippy --all-targets --locked -- -D warnings
 cargo test --locked
-npm run spell
+npx --no-install dabay6-commit-config check
 npm run viewer:types
 npm run viewer:test
 ```
+
+CI runs them in two jobs, "Format, lint, test and check the viewer" and "Spelling and commit messages". A ruleset
+on GitHub requires both, by name, before a merge to `main`, so a job renamed in `ci.yml` has to be renamed in the
+ruleset too.
 
 ### Lints
 
@@ -45,16 +49,22 @@ lint gate until it fixes them in that same pull request.
 
 ### Spelling
 
-cspell checks every file Git does not ignore, in American English. Its rules come from
+`npx --no-install dabay6-commit-config check` checks every file Git tracks, its name included, in American
+English; a new file is checked once it is staged. The rules come from
 [`@dabay6/commit-config`](https://github.com/dabay6/commit-config), the package every dabay6 repository shares,
-with a list of British spellings to refuse and the American one to use for each. `cspell.json` adds only what
-belongs to this repository.
+with a list of British spellings to refuse and the American one to use for each. `commit-config.jsonc` adds only
+what belongs to this repository, and holds no comments, since a test reads it as JSON.
 
-- A word cspell does not know is corrected, or, when it is a real name or term, added to
-  `.cspell/brick-part-data.txt`, one word a line in alphabetical order.
-- A word on the British list is respelled; the word list cannot allow it. A real name that cannot change goes
-  in `ignoreWords` in `cspell.json`, its plural and possessive as entries of their own.
+- A word the check does not know is corrected, or, when it is a real name or term, added to `words`, in
+  alphabetical order.
+- A word on the British list is respelled; `words` cannot allow it. A real name that cannot change goes in
+  `britishWords`, its plural and possessive as entries of their own.
+- A word that only some files need goes in `exceptions`, with those files, or in a `cspell:ignore` comment in the
+  file itself.
 - An update of the package can refuse text that passed before. Fix the text in the update's own pull request.
+- After a major update of the package, such as one Dependabot proposes, run
+  `npx --no-install dabay6-commit-config setup` on the update's branch and commit what it changes. The check
+  fails until then.
 - When the check comes to refuse a word in an approved spec whose work is merged, correct the spelling alone, in
   an ordinary commit, and change nothing else in it. A spec whose work is still open needs the owner's
   correction instead.
@@ -74,12 +84,22 @@ In this TypeScript, a variable or parameter has a one-letter name only when it i
 
 A commit message is `type(scope): subject`, such as `fix(package): keep an empty folder out of the archive`. The
 rules come from `@dabay6/commit-config`, and its
-[README](https://github.com/dabay6/commit-config#what-it-checks) lists them. They include the spelling, checked
-as in files: a real name cspell does not know goes in `.cspell/brick-part-data.txt`.
+[README](https://github.com/dabay6/commit-config#what-it-checks) lists them. They include the spelling: a refused
+word is handled as in a file, in `words` or `britishWords`, but what only some files allow does not count here.
 
-A git hook checks each message as it is written, and CI checks every commit of a pull request. The hook is there
-only once `npm ci` has run in that clone or worktree; run it again whenever `package-lock.json` changes. Without
-it git accepts any message and says nothing, and the mistake shows only in CI.
+Two git hooks run at each commit: one checks its message, the other the spelling of the staged files. CI checks
+every commit of a pull request. Run `npm ci` to turn the hooks on, in every clone and every worktree, and again
+whenever `package-lock.json` changes. Until then:
+
+- In a fresh clone, git checks nothing and says nothing, and a mistake shows only in CI.
+- In a new worktree of a clone that has the hooks on, every commit is refused, and the refusal says to run
+  `npm ci`.
+
+The check reads messages by hand only when it is told which commits. For those of a branch:
+
+```bash
+npx --no-install dabay6-commit-config check --from origin/main --to HEAD
+```
 
 A refusal names each rule the message broke. The package's README says
 [how to fix a refused message](https://github.com/dabay6/commit-config#fixing-a-refused-message).

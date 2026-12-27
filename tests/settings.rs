@@ -1,6 +1,6 @@
 //! The formatting and lint settings CONTRIBUTING.md describes: rustfmt's width, clippy's pedantic group, the
-//! compiler's `missing_docs`, the panic and unsafe lints, every dependency pinned to one exact version, the spell
-//! checker's shared rules and word list, the commit message rules and their hook, and Dependabot moving each pin.
+//! compiler's `missing_docs`, the panic and unsafe lints, every dependency pinned to one exact version, the files
+//! the spelling check skips, and Dependabot moving each pin.
 
 use std::fs;
 use std::path::Path;
@@ -66,45 +66,11 @@ fn dependabot_moves_the_crates_the_spell_checker_the_actions_and_the_toolchain()
 }
 
 #[test]
-fn dependabot_leaves_new_majors_of_commitlint_and_cspell_to_the_shared_package() {
-    let config = read(".github/dependabot.yml");
-    for tool in ["\"@commitlint/cli\"", "cspell"] {
-        assert!(
-            config.contains(&format!(
-                "- dependency-name: {tool}\n        update-types: [\"version-update:semver-major\"]\n"
-            )),
-            "dependabot proposes new majors of {tool}"
-        );
-    }
-}
-
-#[test]
-fn commit_messages_follow_the_shared_rules_in_a_hook_that_npm_ci_installs() {
-    assert!(read("commitlint.config.mjs").contains("\nexport default { extends: ['@dabay6/commit-config'] };\n"));
-    assert_eq!(read_json("package.json")["scripts"]["prepare"], "husky");
-    assert!(read(".husky/commit-msg").contains("\nnode node_modules/@commitlint/cli/cli.js --edit \"$1\"\n"));
-}
-
-#[test]
-fn cspell_takes_its_rules_from_the_shared_package_and_adds_the_project_word_list() {
-    let config = read_json("cspell.json");
-    assert_eq!(config["import"], json!(["@dabay6/commit-config/cspell-base.json"]));
-    assert!(
-        config.get("flagWords").is_none(),
-        "the British list is the package's, not copied here"
-    );
+fn the_spelling_check_skips_three_sets_of_data_files_and_no_document() {
     assert_eq!(
-        config["dictionaryDefinitions"][0]["path"],
-        "./.cspell/brick-part-data.txt"
+        read_json("commit-config.jsonc")["skip"],
+        json!(["by-hand/sources.json", "references/points/**", "references/shapes/**"])
     );
-}
-
-#[test]
-fn cspell_skips_no_file_under_docs() {
-    let config = read_json("cspell.json");
-    for path in config["ignorePaths"].as_array().unwrap() {
-        assert!(!path.as_str().unwrap().contains("docs/"), "cspell skips {path}");
-    }
 }
 
 #[test]
