@@ -888,10 +888,11 @@ fn read_search(build: &Path, report: &mut RunReport) -> Result<()> {
 ```markdown edit path=README.md
 <<<<<<< find
 size of `lookup.json` as it is, with gzip and with brotli, how many parts are converted because they are
-obsolete,
+obsolete, a helper file a rename leads to, or printed with no plain part, and how many of those have
 =======
 size of `lookup.json` and of `search.json` as they are, with gzip and with brotli, how many parts and numbers
-`search.json` holds, how many parts are converted because they are obsolete,
+`search.json` holds, how many parts are converted because they are obsolete, a helper file a rename leads to,
+or printed with no plain part, and how many of those have
 >>>>>>> replace
 ```
 
@@ -1054,10 +1055,15 @@ Release 2.0.6 and those before it have no `search.json`.";
 >>>>>>> replace
 <<<<<<< find
 /// the format version and what it does not know, how a reader opening a design goes through the lookup, how
-/// exact a point's directions are,
+/// exact a point's directions are, how a shaft, a hole and a clip are read, what the entries of a hinge and a ball
+/// hold, what a tube point is, how tires, wheels, glass and frames join by the points `fits` tells of, how the other
+/// made-to-fit points join, and what a suspect grid is, with the threshold this release used (PKG-2, OUT-8, OUT-9,
 =======
 /// the format version and what it does not know, how a reader opening a design goes through the lookup, how one
-/// searches for a part, how exact a point's directions are,
+/// searches for a part, how exact a point's directions are, how a shaft, a hole and a clip are read, what the
+/// entries of a hinge and a ball hold, what a tube point is, how tires, wheels, glass and frames join by the
+/// points `fits` tells of, how the other made-to-fit points join, and what a suspect grid is, with the
+/// threshold this release used (PKG-2, OUT-8, OUT-9,
 >>>>>>> replace
 <<<<<<< find
 /// OUT-10, NAM-4, NAM-5, LKP-5, LKP-6, FMT-2, FIL-6, TRL-2, RND-3a, GSS-1, GSS-5).
@@ -1117,11 +1123,16 @@ It writes the index, the lookup, the search file, the joints, the color table, t
 a readme and the license texts into `<folder>`,
 >>>>>>> replace
 <<<<<<< find
-or no shape, with why. The command fails,
+or no shape, with why. The command fails, once all is written, when the lookup lacks a name a design can
+use, holds a name that leads to no part drawn as itself, or does not agree with the index on a part's
+files. The index gives every part's files with their checksums, whether its grid is suspect, its authors
 =======
 or no shape, with why. The search file, `search.json`, gives every part to pick its description, and leads
 Rebrickable's part numbers and the numbers LDraw has replaced to those parts; the numbers of prints that are
-drawn as their plain part are listed apart, by that part. The command fails,
+drawn as their plain part are listed apart, by that part. The command fails, once all is written, when the
+lookup lacks a name a design can use, holds a name that leads to no part drawn as itself, or does not agree
+with the index on a part's files. The index gives every part's files with their checksums, whether its grid
+is suspect, its authors
 >>>>>>> replace
 ```
 
