@@ -5,8 +5,9 @@
 //! given the release before's archive and run report (CHK-14), and its draft release is made only
 //! after it, with every asset. The pins pull request is pushed and opened with the pins App's token,
 //! which only the two jobs that name the `pins` environment make, and it starts no workflow by hand.
-//! Every commit message of a pull request is checked. CLN-1 to CLN-5: the converter is compiled before
-//! anything is downloaded into the checkout, right after a check that stops when the checkout is not clean.
+//! Every CI run checks the spelling, and a pull request's commit messages with it, and CI's two jobs keep the
+//! names a ruleset on GitHub requires. CLN-1 to CLN-5: the converter is compiled before anything is
+//! downloaded into the checkout, right after a check that stops when the checkout is not clean.
 
 use std::fs;
 use std::path::Path;
@@ -237,10 +238,10 @@ fn the_clean_check_stops_when_git_fails() {
 }
 
 #[test]
-fn every_commit_message_of_a_pull_request_is_checked() {
+fn every_ci_run_checks_the_spelling_and_a_pull_requests_commit_messages() {
     let ci = workflow("ci.yml");
     let job = &ci["jobs"]["commits"];
-    assert_eq!(job["if"].as_str(), Some("github.event_name == 'pull_request'"));
+    assert_eq!(job["if"], Yaml::BadValue, "some runs skip the check");
     let steps = job["steps"].as_vec().unwrap();
     assert_eq!(
         steps[0]["with"]["fetch-depth"].as_i64(),
@@ -250,7 +251,25 @@ fn every_commit_message_of_a_pull_request_is_checked() {
     assert!(
         steps
             .iter()
-            .any(|step| step["run"].as_str() == Some("npx --no-install dabay6-commit-check"))
+            .any(|step| step["run"].as_str() == Some("npx --no-install dabay6-commit-config check"))
+    );
+}
+
+#[test]
+fn the_ci_jobs_keep_the_names_the_ruleset_on_github_requires() {
+    let ci = workflow("ci.yml");
+    let names: Vec<&str> = ci["jobs"]
+        .as_hash()
+        .unwrap()
+        .values()
+        .map(|job| job["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        names,
+        [
+            "Format, lint, test and check the viewer",
+            "Spelling and commit messages"
+        ]
     );
 }
 
