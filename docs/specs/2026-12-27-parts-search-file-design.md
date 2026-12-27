@@ -103,8 +103,7 @@ published release 2.0.6.
 
   Where the two lead a number to different parts, the list holds both, Rebrickable's first: `3665` leads to `3665b`,
   then `3665a`. That a number brings up every part it stands for is the owner's decision; the order is the session's
-  call. A replaced number that is also in `without_print` stays in `numbers` when it leads to another part than there.
-  None does today.
+  call.
 - **FND-4** `without_print` holds every Rebrickable number that leads to a part to pick shown without its print: its
   entry in `catalog.json` says `shown_plain`, or its `file` has a `p` entry in `lookup.json`. A number whose print is
   drawn is in `numbers` instead: `10128pr0001` leads to `10128p02`, a Hulk body with the print on it. That a reader can
@@ -112,20 +111,20 @@ published release 2.0.6.
 - **FND-5** A number that leads to no part to pick is left out of both maps. So is a number of FND-3 that is the name of
   the very part it leads to, as `parts` has it already.
 - **FND-6** Every number is written in lower case, as LDraw's names are. 74 of Rebrickable's numbers here have a capital
-  letter, such as `1021B`. If two of Rebrickable's numbers ever differ only in capitals, which none do today, they
-  become one, whose list holds the parts of both, in the catalog table's order. Session's call.
+  letter, such as `1021B`. Numbers that become the same this way, which none do today, share one entry that lists each
+  of their parts. Session's call.
 
 ### Checks
 
 - **FND-7** The `package` command, which writes `lookup.json`, also writes `search.json`, from the index, the lookup and
-  the catalog table of the same build. It then checks that every number in either map leads only to names in `parts`,
-  and fails, once all is written, as it does for the lookup's check, naming each number that does not. That `parts`
-  agrees with the lookup on what to pick needs no check here: the lookup's own check compares it with the index already.
+  the catalog table of the same build. It needs no check of its own that can fail a build: the lookup's check has
+  already compared the lookup with the index, FND-5 keeps out any number that leads elsewhere than to a part in
+  `parts`, and the tests of FND-9 hold it to that. Session's call.
 - **FND-8** The command prints how many parts and numbers the file holds, and the `build` command's run report gives the
   file's size, plain, with gzip and with brotli, as it does for `lookup.json`, so growth toward the 50 ms is seen.
   Session's call.
-- **FND-9** Tests on small made-up inputs, as `tests/lookup.rs` has them, cover each case of FND-2 to FND-6, with
-  those that do not occur today, and the problem of FND-7.
+- **FND-9** Tests on small made-up inputs, as `tests/lookup.rs` has them, cover each case of FND-2 to FND-6, among them
+  that a number leading to a part that is not to pick, or to none, is in neither map.
 - **FND-10** Before the work is handed over, the changed converter packages a whole build made from the sources that
   `sources/pins.json` names. In its `search.json`:
   - `99563` leads to `96910`; `3665` to `3665b`, then `3665a`; `4738a` to `4738b`, and `4738b` to `4738a`; and
@@ -145,6 +144,8 @@ published release 2.0.6.
     the part of that name in `parts`, each part once. So `4738a`, a chest with slots in LDraw and without them at
     Rebrickable, brings up both. 111 numbers are both the name of one part to pick and a number for another.
   - A part that came from `without_print` is shown as lacking its print.
+  - A missing `without_print` is read as an empty one. So a later release can move it to a file of its own, if reading
+    it proves too slow, with no new format version.
   - A release before this one has no such file.
 
   Where the readme says that parts pickers read `index.json`, it says instead that a search reads `search.json`, and
@@ -158,6 +159,9 @@ published release 2.0.6.
 
 - **Let the designer read `index.json` and `catalog.json`.** No change here, but the two are 16 MB together, far over
   what it can read in 50 ms.
+- **Make the file where an application is deployed, from the release's other files.** It needs nothing else, and the
+  50 ms binds only the running page. But the designer is a library that applications on several platforms use, each with
+  a deploy of its own, and each would need the step. The owner chose to have the data hold it.
 - **Add the descriptions and Rebrickable's numbers to `lookup.json`.** Every program that opens a design reads that file
   first, and it would grow to over twice its size for data only a search needs.
 - **Leave out LDraw's replaced numbers, which `lookup.json` already has.** It saves about 25 KB, but the reader would
@@ -175,12 +179,12 @@ published release 2.0.6.
 
 ## Risks
 
-- **The file is too slow to read on a weak device.** The trial file is 1.02 MB (0.18 MB with gzip). One of the same
-  size, made from 2.0.4, was read by a throwaway program built as the designer's is, in Node, which runs the same engine
-  as Chrome, in 14 to 20 ms, and one search over all descriptions took about 4 ms. It was not timed in a browser or on a
-  phone. A device three times slower would go over 50 ms, once, at the first read. Without the printed numbers, over half
-  the file, the read took under 6 ms, so if this proves a problem, a later release can move them to a file of their own.
-  That would be a change of format, made together with the designer. Accepted, session's call.
+- **The file is too slow to read on a weak device.** The trial file is 1.02 MB (0.18 MB with gzip). A throwaway program
+  built as the designer's is read it, once in each of five fresh starts of Chrome 159 on the session's computer, in 13
+  to 15 ms, and in 39 to 43 ms with the processor slowed three times. Slowed four times it took 58 to 74 ms, over the
+  50. One search over all descriptions took 3 to 4 ms at full speed. It was not timed on a phone. The first read on a slow
+  device may thus go over the limit, once. FND-12 leaves a way to move the printed numbers, over half the file, out of
+  it later. Accepted, session's call.
 - **Two printed numbers come up with nothing to say that the print is missing:** `51704pr0001` and `973c03h10pr0002`.
   Rebrickable gives each an LDraw name that is the plain part, and neither file marks that. Catching them would need a
   rule that guesses from names and descriptions, for 2 of 23,476. Accepted, session's call.
