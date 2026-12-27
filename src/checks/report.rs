@@ -28,6 +28,7 @@ use crate::package::changes::CHANGES_FILE;
 use crate::package::drawn::{REDRAWN_FILE, Redrawn};
 use crate::package::index::{INDEX_FILE, Previous};
 use crate::package::lookup::LOOKUP_FILE;
+use crate::package::search::SEARCH_FILE;
 use crate::package::version::Version;
 use crate::references::check::{self as references, REPORT_FILE as REFERENCES_FILE};
 use crate::shapes::convert as shapes;
@@ -142,13 +143,15 @@ pub struct OtherPoints {
     pub first: Vec<String>,
 }
 
-/// How much the release grew: the lookup's size, the archive's size and the wall time against the
-/// release before's, how many parts KND-1 newly converts and how many of those have connection
-/// points, and which printed parts are converted as their own shape (CHK-14).
+/// How much the release grew: the lookup's size and the search file's, the archive's size and the wall
+/// time against the release before's, how many parts KND-1 newly converts and how many of those have
+/// connection points, and which printed parts are converted as their own shape (CHK-14, FND-8).
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct Growth {
     /// The lookup's size.
     pub lookup: Sizes,
+    /// The search file's size.
+    pub search: Sizes,
     /// The archive's size, in bytes.
     pub archive_bytes: u64,
     /// The release before's archive's size, in bytes, when its files were given.
@@ -255,6 +258,12 @@ pub struct Counts {
     pub archive_files: usize,
     /// How many names the lookup holds (TRL-5).
     pub lookup_names: usize,
+    /// How many parts to pick the search file holds (FND-8).
+    pub search_parts: usize,
+    /// How many numbers its `numbers` leads to parts (FND-8).
+    pub search_numbers: usize,
+    /// How many numbers the lists of its `without_print` hold (FND-8).
+    pub search_without_print: usize,
 }
 
 /// An output a part lacks, and why.
@@ -410,6 +419,14 @@ struct ConnectionsView {
     tube_finds: tubes::Finds,
 }
 
+/// What the search file holds, as far as the run report counts it.
+#[derive(Deserialize)]
+struct SearchView {
+    parts: BTreeMap<String, String>,
+    numbers: BTreeMap<String, Vec<String>>,
+    without_print: BTreeMap<String, Vec<String>>,
+}
+
 /// The run report of the build in `build`, from what each of its steps wrote there and the archive it
 /// wrote at `archive`, set against the index of the release before, `previous`, and what that release
 /// measured, `before`.
@@ -503,7 +520,20 @@ pub fn build(build: &Path, previous: Option<&Previous>, run: Run, archive: &Path
     let files = count_parts(index.parts, &mut report);
     report.largest = largest(build, files)?;
     read_lists(build, &mut report)?;
+    read_search(build, &mut report)?;
     Ok(report)
+}
+
+/// Reads into `report` how many parts and numbers the search file holds, and its size (FND-8).
+fn read_search(build: &Path, report: &mut RunReport) -> Result<()> {
+    let path = build.join(SEARCH_FILE);
+    let bytes = fs::read(&path).with_context(|| format!("reading {}", path.display()))?;
+    let search: SearchView = serde_json::from_slice(&bytes).with_context(|| format!("reading {}", path.display()))?;
+    report.counts.search_parts = search.parts.len();
+    report.counts.search_numbers = search.numbers.len();
+    report.counts.search_without_print = search.without_print.values().map(Vec::len).sum();
+    report.growth.search = sizes(&bytes)?;
+    Ok(())
 }
 
 /// The overlapping pairs in `now` that the release before, `previous`, did not have.

@@ -1,4 +1,4 @@
-//! RUN-3, PTP-4, CHK-12 to CHK-14, TCK-3, TRL-5: the run report gives the sources, the counts, every
+//! RUN-3, PTP-4, CHK-12 to CHK-14, TCK-3, TRL-5, FND-8: the run report gives the sources, the counts, every
 //! failed part, what each check found against the release before, what became of the tubes, the largest
 //! files, how much the release grew, and how the run went.
 
@@ -41,6 +41,12 @@ const FITS: &str = r#"{ "placed": { "tire": 2, "wheel": 4 }, "without": { "glass
     "filled": 8, "out_of_place": [ { "assembly": "15038c01", "parts": ["15038", "44771"], "is_at": [0.0, 0.0, 3.0],
     "put_at": [0.0, 0.0, 0.0], "turned": 0.0 } ], "alone": [ { "part": "7860", "kind": "tire", "group": "rim1_1" } ],
     "other_groups": [], "unlisted": {}, "together": [] }"#;
+
+/// What the build's search file holds: two parts to pick, three numbers and five numbers of prints.
+const SEARCH: &str = r#"{ "parts": { "3001": "Brick 2 x 4", "3002": "Brick 2 x 3" },
+    "numbers": { "3001old": ["3001"], "3002a": ["3002", "3001"], "3002b": ["3002"] },
+    "without_print": { "3001": ["3001pr0001", "3001pr0002"],
+                       "3002": ["3002pr0001", "3002pr0002", "3002pr0003"] } }"#;
 
 /// A build of three parts: 3001, printed and converted as its own shape, with every output; 3002 too
 /// big for a grid and given no connection points; 3003, obsolete, whose shape failed; with what every
@@ -121,6 +127,7 @@ fn build(dir: &Path) {
                 r#"[ { "number": "925pr0001", "previous": "3008", "now": "925" } ]"#,
             ),
             ("lookup.json", &json!({ "names": names }).to_string()),
+            ("search.json", SEARCH),
             ("release/.keep", ""),
         ],
     );
@@ -454,6 +461,11 @@ fn sets_the_lookup_the_archive_and_the_new_parts_against_the_release_before() {
     assert_eq!(raw, 271);
     assert!(gzip > 0 && gzip < raw, "{gzip} of {raw}");
     assert!(brotli > 0 && brotli < raw, "{brotli} of {raw}");
+    let Sizes { raw, gzip, brotli } = growth.search;
+    let written = std::fs::metadata(dir.path().join("search.json")).unwrap().len();
+    assert_eq!(raw, written);
+    assert!(gzip > 0 && gzip < raw, "{gzip} of {raw}");
+    assert!(brotli > 0 && brotli < raw, "{brotli} of {raw}");
     assert_eq!(
         growth.archive_bytes,
         std::fs::metadata(archive(dir.path())).unwrap().len()
@@ -496,7 +508,7 @@ fn sets_the_lookup_the_archive_and_the_new_parts_against_the_release_before() {
 }
 
 #[test]
-fn counts_the_files_of_the_archive_and_the_names_of_the_lookup() {
+fn counts_the_files_of_the_archive_the_names_of_the_lookup_and_what_the_search_file_holds() {
     let dir = tempfile::tempdir().unwrap();
     build(dir.path());
     let report = report::build(dir.path(), None, run(), &archive(dir.path()), Before::default()).unwrap();
@@ -505,7 +517,8 @@ fn counts_the_files_of_the_archive_and_the_names_of_the_lookup() {
     let written = json(&dir.path().join("run-report.json"));
     assert_eq!(
         written["counts"],
-        json!({ "parts": 3, "shapes": 2, "connections": 1, "grids": 1, "archive_files": 3, "lookup_names": 20 })
+        json!({ "parts": 3, "shapes": 2, "connections": 1, "grids": 1, "archive_files": 3, "lookup_names": 20,
+                "search_parts": 2, "search_numbers": 3, "search_without_print": 5 })
     );
 }
 

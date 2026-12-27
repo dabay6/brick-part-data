@@ -211,8 +211,9 @@ the draft release must hold, for looking over before the release is published. G
 release's unpacked archive with `--previous`, it carries its renames forward and lists the changes since;
 given also the folder its archive and run report were downloaded into, with `--previous-assets`, the run
 report sets the archive's size and the wall time against that release's. The run report also gives the
-size of `lookup.json` as it is, with gzip and with brotli, how many parts are converted because they are
-obsolete, a helper file a rename leads to, or printed with no plain part, and how many of those have
+size of `lookup.json` and of `search.json` as they are, with gzip and with brotli, how many parts and numbers
+`search.json` holds, how many parts are converted because they are obsolete, a helper file a rename leads to,
+or printed with no plain part, and how many of those have
 connection points, each printed part converted as its own shape, and each print that does not sit on its
 plain part. It counts the hinges and the ball joints that have stops, never stop, or are not worked out, by
 reason, and gives the size of `joints.json`, how long the step took, the joints whose stops moved, the
