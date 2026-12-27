@@ -1,0 +1,190 @@
+# A small file for searching the parts
+
+**Status:** draft.
+
+**Work item:** 2026-12-27-parts-search-file. No issue.
+
+**Amends:** `docs/specs/2026-12-14-part-data-converter-design.md` ("the converter spec"): PKG-2, whose list of what the
+archive holds gains `search.json`. Every other requirement there stands. Requirement numbers not defined here are that
+spec's, except LKP and KND numbers, which are those of `docs/specs/2026-12-17-names-that-reach-a-shape-design.md`.
+
+A choice marked **session's call** was made by the assistant session that wrote this spec, not by the owner, who can
+change it while reviewing.
+
+## Intent
+
+This repository converts the LDraw brick library into releases of part data. **The designer** is a separate program of
+the owner's that reads a release and lets a person build a set on screen. A person finds a part in it by typing its
+number or words of its description.
+
+The owner was building set 30708-1 and typed `99563`, the number that Rebrickable, a site that lists the parts of LEGO
+sets, gives the ingot. Nothing came up, because LDraw, and so this data, calls the part `96910`.
+
+A release already holds what would have found it, in files made for other uses:
+
+- `index.json` (11 MB) lists every part with its description. Its `pick` is true for a part that a parts picker should
+  offer, a **part to pick** below. There are 8,046.
+- `lookup.json` (0.6 MB) says what each LDraw name draws. A **replaced number** is an old LDraw name that leads to
+  another part (`["r", "96910"]`). A **print** is a part with decoration, and most prints are drawn as their
+  **plain part**, the same part without it (`["p", "3626c"]`).
+- `catalog.json` (4.8 MB) gives each of Rebrickable's 65,118 part numbers the LDraw name it is drawn as, or none. When
+  that name is the plain part's because the print itself could not be drawn, the entry says `shown_plain`.
+
+The part of the designer that will search runs in a web page, among other places, and may work for at most 50 ms in one
+go. It can't read the index and the catalog in that time. So each release gets one small file with only what a search
+needs. The designer does the searching. Its own work on this waits for a release that has the file.
+
+How much each source adds, measured by the designer's own work item on release 2.0.6 over the pieces in all the sets
+Rebrickable lists, printed parts and stickers left out: 90.4% are found by their number as it stands, 96.1% with
+LDraw's replaced numbers too, and 98.5% with Rebrickable's numbers as well.
+
+The other counts in this spec were measured on 2026-12-27 with a throwaway script that built a trial file from the
+published release 2.0.6.
+
+## Goals, non-goals and anti-goals
+
+**Goals:**
+
+- A person types a number from a Rebrickable parts list and the right part can be found, also when LDraw calls it
+  something else.
+- The number of a printed part leads to its plain part, and a reader can tell that the print is missing.
+- A number that stands for more than one part leads to every one of them.
+
+**Non-goals:**
+
+- The searching itself, and how a result or a missing print looks. Those are the designer's.
+- LDraw's own numbers for prints that are drawn as their plain part, such as `3626cp01`.
+- Telling a real number that has no part to pick here from a typing mistake. Neither is in the file, so a search finds
+  nothing for both. 22,392 of Rebrickable's printed numbers are such numbers.
+- Rebrickable's names for parts. A person who types "ingot" still finds nothing.
+- Saying that a number stands for a part in one fixed color. 239 of the replaced numbers do: `300321` is a red `3003`,
+  and leads to `3003` with no color.
+
+**Anti-goals,** failures even if it technically works:
+
+- A program that reads today's releases refusing the new one, or reading it differently.
+- A number that leads to a part the file does not list.
+
+## Requirements
+
+### The file
+
+- **FND-1** Each release holds `search.json` at the top of its archive. It is JSON on one line, as `lookup.json` is,
+  with these fields. The name and the layout are the session's call.
+  - `format_version` and `version`: the release's, as in `lookup.json`, so a reader can tell which release it is from.
+  - `source`: a statement that the numbers are sourced in part from Rebrickable, with its address (LIC-2).
+  - `parts`: a map from the name of every part to pick to its description.
+  - `numbers`: a map from a number to a list of the parts it leads to (FND-3).
+  - `without_print`: a map from the number of a printed part to the plain part it leads to (FND-4).
+
+  For example, shortened:
+
+  ```json
+  {
+    "format_version": 2,
+    "version": "2.0.7",
+    "source": "...",
+    "parts": { "3626c": "...", "3665a": "...", "3665b": "...", "4738a": "...", "4738b": "...", "96910": "..." },
+    "numbers": { "3665": ["3665b", "3665a"], "4738a": ["4738b"], "4738b": ["4738a"], "99563": ["96910"] },
+    "without_print": { "3626cpr0001": "3626c" }
+  }
+  ```
+
+- **FND-2** A description is the index's, with each run of spaces written as one. LDraw pads numbers with a second space
+  ("Tile  1 x  2 Chamfered"), in 4,260 of the descriptions, so a plain text search for "tile 1 x 2" would miss them.
+  Session's call.
+- **FND-3** `numbers` holds every number, other than those of FND-4, that leads to a part to pick under another name:
+  - Rebrickable's: the number's `file` in `catalog.json`, followed through `lookup.json` to the part it draws;
+  - LDraw's replaced numbers: the `r` entries of `lookup.json`.
+
+  Where the two lead a number to different parts, the list holds both, Rebrickable's first: `3665` leads to `3665b`,
+  then `3665a`. That a number brings up every part it stands for is the owner's decision; the order is the session's
+  call.
+- **FND-4** `without_print` holds every Rebrickable number that leads to a part to pick shown without its print: its
+  entry in `catalog.json` says `shown_plain`, or its `file` has a `p` entry in `lookup.json`. A number whose print is
+  drawn is in `numbers` instead: `10128pr0001` leads to `10128p02`, a Hulk body with the print on it. That a reader can
+  tell the two apart is the owner's decision; two maps rather than a mark on each entry is the session's call.
+- **FND-5** A number that leads to no part to pick is left out of both maps. So is a number of FND-3 that is the name of
+  the very part it leads to, as `parts` has it already.
+- **FND-6** Every number is written in lower case, as LDraw's names are. 74 of Rebrickable's numbers here have a capital
+  letter, such as `1021B`. Session's call.
+
+### Checks
+
+- **FND-7** The `package` command, which writes `lookup.json`, also writes `search.json`, from the index, the lookup and
+  the catalog table of the same build. It then checks the file, and fails, once all is written, as it does for the
+  lookup's check, naming each problem:
+  - the names in `parts` are not exactly the names whose entry in `lookup.json` is a string without `-` (the lookup's
+    own mark for "do not offer in a picker");
+  - a number in either map leads to a name that is not in `parts`;
+  - two of Rebrickable's numbers differ only in capitals. None do today.
+- **FND-8** The command prints how many parts and numbers the file holds, and the `build` command's run report gives the
+  file's size, plain, with gzip and with brotli, as it does for `lookup.json`, so growth toward the 50 ms is seen.
+  Session's call.
+- **FND-9** Tests on small made-up inputs, as `tests/lookup.rs` has them, cover each case of FND-2 to FND-6 and each
+  problem of FND-7.
+- **FND-10** Before the work is handed over, the changed converter packages a whole build made from the sources that
+  `sources/pins.json` names. In its `search.json`:
+  - `99563` leads to `96910`; `3665` to `3665b`, then `3665a`; `4738a` to `4738b`, and `4738b` to `4738a`; and
+    `10128pr0001` to `10128p02`, all in `numbers`;
+  - `3626cpr0001` leads to `3626c` in `without_print`;
+  - the counts are 8,046 parts, 2,279 entries in `numbers` and 23,474 in `without_print`, as in the trial file, or the
+    difference is explained.
+
+  `lookup.json` and `catalog.json` are the same as those of 2.0.6, but for the version in the lookup.
+
+### What a reader is told
+
+- **FND-11** The format version stays 2 (OUT-1): the file is an addition, and a reader that does not know it reads the
+  release as before.
+- **FND-12** The release's readme lists the file and says how to search with it:
+  - Write what was typed in lower case. Take the part `without_print` gives for it, then those `numbers` gives, then
+    the part of that name in `parts`, each part once. So `4738a`, a chest with slots in LDraw and without them at
+    Rebrickable, brings up both. 111 numbers are both the name of one part to pick and a number for another.
+  - A part that came from `without_print` is shown as lacking its print.
+  - A release before this one has no such file.
+- **FND-13** The readme's license list and `CREDITS.md` name the file under both of its sources: the descriptions, names
+  and replaced numbers are from LDraw files, under their licenses, and the other numbers are sourced from Rebrickable,
+  under its terms. This repository's `README.md` describes the file where it describes the release's others.
+
+## Alternatives considered
+
+- **Let the designer read `index.json` and `catalog.json`.** No change here, but the two are 16 MB together, far over
+  what it can read in 50 ms.
+- **Add the descriptions and Rebrickable's numbers to `lookup.json`.** Every program that opens a design reads that file
+  first, and it would grow to over twice its size for data only a search needs.
+- **Leave out LDraw's replaced numbers, which `lookup.json` already has.** It saves about 25 KB, but the reader would
+  have to combine two files, and work out Rebrickable's-first itself.
+- **Leave out the printed numbers and have the reader cut the print code off,** so that `3626cpr0001` becomes `3626c`.
+  It saves about half the file. But, counted on release 2.0.4, 1,623 numbers would still have to be listed as
+  exceptions; it finds a part for 683 numbers that the catalog leads to nothing; it accepts mistyped ones, such as
+  `3626cpr9999`; and every reader would hold a copy of the rule.
+- **Give only Rebrickable's answer when the two sources differ.** Someone who types `4738a`, the name the designer
+  itself shows for one part, would get only another. The owner chose to see both.
+- **One map, with a mark on each entry whose print is missing.** Nine in ten entries would carry the mark, and every
+  entry would need a longer form to have room for it.
+
+## Risks
+
+- **The file is too slow to read on a weak device.** The trial file is 0.97 MB (0.18 MB with gzip). A slightly larger
+  one, made from 2.0.4, was read by a throwaway program built as the designer's is, in Node, which runs the same engine
+  as Chrome, in 14 to 20 ms, and one search over all descriptions took about 4 ms. A device three times slower would
+  go over 50 ms on the first read. It was not timed in a browser or on a phone. Over half the file is `without_print`,
+  so a reader short of time has one clear part to put off. Accepted.
+- **Two printed numbers come up with nothing to say that the print is missing:** `51704pr0001` and `973c03h10pr0002`.
+  Rebrickable gives each an LDraw name that is the plain part, and neither file marks that. Catching them would need a
+  rule that guesses from names and descriptions, for 2 of 23,476. Accepted, session's call.
+- **Eleven LDraw names come up marked as lacking a print,** because Rebrickable uses the same number for the printed
+  part: `36069a` is a plain sail in LDraw, and at Rebrickable the sail with a print. The part found is right either
+  way. Accepted, session's call.
+- **Rebrickable changes a number.** Its mappings are read from the pinned copy, so the file changes only when the
+  sources are updated, as the catalog table does. The run report already lists the numbers that draw another part than
+  in the release before.
+- **Rebrickable's terms.** The file holds only numbers and which part each leads to, as `catalog.json` does already,
+  with the same kind of statement.
+
+## Left to the builder
+
+- Where the code goes, and how it reads the catalog table.
+- The wording of the source statement, the readme and the credits.
+- Whether the run report's sizes for the two files share one form.
