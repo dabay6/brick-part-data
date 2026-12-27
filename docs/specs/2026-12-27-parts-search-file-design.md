@@ -6,9 +6,9 @@
 
 **Amends:** `docs/specs/2026-12-14-part-data-converter-design.md` ("the converter spec"): PKG-2, whose list of what the
 archive holds gains `search.json`; and `docs/specs/2026-12-17-names-that-reach-a-shape-design.md` ("the names spec"):
-LKP-4 and LKP-6, which say that parts pickers read `index.json`. A picker that only searches now reads `search.json`;
-the index stays for a part's category and credits. Every other requirement of both stands. Requirement numbers not
-defined here are the converter spec's.
+KND-4, LKP-4 and LKP-6, which say that parts pickers read `index.json`. A picker that only searches now reads
+`search.json`; the index stays for a part's category and credits. Everything else in those three, and every other
+requirement of both specs, stands. Requirement numbers not defined here are the converter spec's.
 
 A choice marked **session's call** was made by the assistant session that wrote this spec, not by the owner, who can
 change it while reviewing.
@@ -109,7 +109,7 @@ published release 2.0.6.
   drawn is in `numbers` instead: `10128pr0001` leads to `10128p02`, a Hulk body with the print on it. That a reader can
   tell the two apart is the owner's decision; two maps rather than a mark on each entry is the session's call.
 - **FND-5** A number that leads to no part to pick is left out of both maps. So is a number of FND-3 that is the name of
-  the very part it leads to, as `parts` has it already.
+  the very part it leads to, as `parts` has it already. The two are compared as FND-6 writes them, in lower case.
 - **FND-6** Every number is written in lower case, as LDraw's names are. 74 of Rebrickable's numbers here have a capital
   letter, such as `1021B`. Numbers that become the same this way, which none do today, share one entry that lists each
   of their parts. Session's call.
@@ -120,29 +120,35 @@ published release 2.0.6.
   the catalog table of the same build. It needs no check of its own that can fail a build: the lookup's check has
   already compared the lookup with the index, FND-5 keeps out any number that leads elsewhere than to a part in
   `parts`, and the tests of FND-9 hold it to that. Session's call.
-- **FND-8** The command prints how many parts and numbers the file holds, and the `build` command's run report gives the
-  file's size, plain, with gzip and with brotli, as it does for `lookup.json`, so growth toward the 50 ms is seen.
-  Session's call.
+- **FND-8** The `package` command prints how many entries `parts`, `numbers` and `without_print` each have. The `build`
+  command's run report gives the file's size, plain, with gzip and with brotli, as it does for `lookup.json`. The size
+  has no limit and fails nothing. It is there because the time to read the file grows with it: Risks says what 1.02 MB
+  takes. Session's call.
 - **FND-9** Tests on small made-up inputs, as `tests/lookup.rs` has them, cover each case of FND-2 to FND-6, among them
   that a number leading to a part that is not to pick, or to none, is in neither map.
-- **FND-10** Before the work is handed over, the changed converter packages a whole build made from the sources that
-  `sources/pins.json` names. In its `search.json`:
+- **FND-10** Before the work is handed over, the changed converter makes a whole release with the `build` command, from
+  the sources that `sources/pins.json` names, with the latest published release, unpacked, as `--previous`. Today that
+  is 2.0.6, which was built from the same sources, so the new version is 2.0.7. In its `search.json`:
   - `99563` leads to `96910`; `3665` to `3665b`, then `3665a`; `4738a` to `4738b`, and `4738b` to `4738a`; and
     `10128pr0001` to `10128p02`, all in `numbers`;
   - `3626cpr0001` leads to `3626c` in `without_print`;
-  - the counts are 8,046 parts, 2,279 entries in `numbers` and 23,474 in `without_print`, as in the trial file, or the
-    difference is explained.
+  - the counts are 8,046 parts, 2,279 entries in `numbers` and 23,474 in `without_print`, as in the trial file.
 
-  `lookup.json` and `catalog.json` are the same as those of 2.0.6, but for the version in the lookup.
+  `lookup.json` and `catalog.json` are the same as those of the release before, but for the version in the lookup. The
+  evidence handed to the owner with the work gives each result, and the reason for any that differs.
 
 ### What a reader is told
 
 - **FND-11** The format version stays 2 (OUT-1): the file is an addition, and a reader that does not know it reads the
   release as before.
-- **FND-12** The release's readme lists the file and says how to search with it:
-  - Write what was typed in lower case. Take the part `without_print` gives for it, then those `numbers` gives, then
-    the part of that name in `parts`, each part once. So `4738a`, a chest with slots in LDraw and without them at
-    Rebrickable, brings up both. 111 numbers are both the name of one part to pick and a number for another.
+- **FND-12** The release's readme, whose text is in `src/package/credits.rs`, lists the file and says how to
+  search with it:
+  - To find a number, write what was typed in lower case. Take the parts `without_print` gives for it, then those
+    `numbers` gives, then the part of that name in `parts`, each part once. So `4738a`, a chest with slots in LDraw and
+    without them at Rebrickable, brings up both. 111 numbers are both the name of one part to pick and a number for
+    another.
+  - To find words, look for them in the descriptions, ignoring case, as those have capitals. How words are matched is up
+    to the reader.
   - A part that came from `without_print` is shown as lacking its print.
   - A missing `without_print` is read as an empty one. So a later release can move it to a file of its own, if reading
     it proves too slow, with no new format version.
@@ -150,10 +156,10 @@ published release 2.0.6.
 
   Where the readme says that parts pickers read `index.json`, it says instead that a search reads `search.json`, and
   that the index is for a part's category and credits.
-- **FND-13** The readme's license list and `CREDITS.md` name the file under both of its sources: the descriptions, names
-  and replaced numbers are from LDraw files, under their licenses, and the other numbers are sourced from Rebrickable,
-  under its terms. This repository's `README.md` describes the file where it describes the release's others, and its
-  sentence on what parts pickers read changes as the readme's does.
+- **FND-13** The readme's license list and the release's `CREDITS.md`, written by the same code, name the file
+  under both of its sources: the descriptions, names and replaced numbers are from LDraw files, under their licenses,
+  and the other numbers are sourced from Rebrickable, under its terms. This repository's `README.md` describes the file where
+  it describes the release's others, and its sentence on what parts pickers read changes as the readme's does.
 
 ## Alternatives considered
 
@@ -179,12 +185,19 @@ published release 2.0.6.
 
 ## Risks
 
-- **The file is too slow to read on a weak device.** The trial file is 1.02 MB (0.18 MB with gzip). A throwaway program
-  built as the designer's is read it, once in each of five fresh starts of Chrome 159 on the session's computer, in 13
-  to 15 ms, and in 39 to 43 ms with the processor slowed three times. Slowed four times it took 58 to 74 ms, over the
-  50. One search over all descriptions took 3 to 4 ms at full speed. It was not timed on a phone. The first read on a slow
-  device may thus go over the limit, once. FND-12 leaves a way to move the printed numbers, over half the file, out of
-  it later. Accepted, session's call.
+- **The file is too slow to read on a weak device.** The trial file is 1.02 MB (0.18 MB with gzip). To time it, a
+  throwaway Rust program was compiled to WebAssembly, with the JSON library (`serde_json`) and build settings that the
+  designer uses in a web page. It read the whole file into three hash maps, once in each of five fresh starts of Chrome
+  159 on the session's computer:
+
+  | Processor | First read | One search of all descriptions |
+  |---|---|---|
+  | full speed | 13 to 15 ms | 3 to 4 ms |
+  | slowed 3 times | 39 to 43 ms | 9 to 11 ms |
+  | slowed 4 times | 58 to 74 ms | 11 to 14 ms |
+
+  So on a device four times slower the first read goes over the 50 ms, once. It was not timed on a phone. FND-12 leaves
+  a way to move the printed numbers, over half the file, out of it later. Accepted, session's call.
 - **Two printed numbers come up with nothing to say that the print is missing:** `51704pr0001` and `973c03h10pr0002`.
   Rebrickable gives each an LDraw name that is the plain part, and neither file marks that. Catching them would need a
   rule that guesses from names and descriptions, for 2 of 23,476. Accepted, session's call.
