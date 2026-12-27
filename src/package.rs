@@ -15,6 +15,7 @@ pub mod drawn;
 pub mod index;
 pub mod joints;
 pub mod lookup;
+pub mod search;
 pub mod version;
 
 /// The file directly in `dir` whose name is `name`, case ignored, as LDraw matches names (CNV-3).
