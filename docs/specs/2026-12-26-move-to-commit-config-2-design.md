@@ -1,0 +1,217 @@
+# Move to commit-config 2.0.0
+
+<!-- cspell:ignore tyres -->
+
+**Status:** draft.
+
+**Work item:** 2026-12-27-move-to-commit-config-2. No issue.
+
+**Amends:** `docs/specs/2026-12-20-shared-commit-config-design.md` ("the earlier spec"), which put this
+repository on version 1.2.0 of the same package:
+
+- Its requirements MSG-1 to MSG-5, SPELL-1, SPELL-2, SPELL-7, DOC-1 to DOC-3 and CHK-1 to CHK-3 describe the
+  old setup, and the requirements here take their place. MSG-2a still holds, and so do SPELL-3 to SPELL-6 for
+  the text of the documents they changed; the word list of SPELL-6 moves (SET-1).
+- Three of its non-goals are reversed: requiring a check before a merge to `main` (GATE-1), checking spelling
+  when a commit is made, and checking the spelling of file names. The first is the owner's decision. The other
+  two come with 2.0.0, which offers no way to turn them off; the owner was shown both.
+
+Terms used below:
+
+- *The owner* is the repository's maintainer. *Session's call* marks a choice made by the assistant session
+  that wrote this spec; the owner can change it while reviewing.
+- *The package* is `@dabay6/commit-config`, a public npm package (<https://github.com/dabay6/commit-config>)
+  with the commit message and spelling rules every dabay6 repository shares. Version 2.0.0 brings its own copies
+  of commitlint, which checks the form of a commit message, and cspell, a spell checker. *The README* is the
+  package's.
+- *The check* is its command `npx --no-install dabay6-commit-config check`. It checks that the package is set up
+  as the README says, the spelling of every file git tracks and of each file's path, and, on a pull request, the
+  message of each commit.
+- *The trial* is a throwaway clone of `main` at `b816c2f`, in which the package was installed, set up and given
+  the settings below on 2026-12-26. The check passed there with 0 problems, on 223 files.
+
+## Intent
+
+The package exists so that every dabay6 repository checks commit messages and spelling by the same rules. On
+1.2.0 the rules are shared, but each repository still wires them up itself. Here that is a husky hook,
+`commitlint.config.mjs`, `cspell.json`, a word list, a `spell` script, three development dependencies, two CI
+steps, two Dependabot exceptions, and five tests that hold it all in place.
+
+Version 2.0.0 does that work itself. A repository installs it, runs one command, adds one CI step and edits one
+file. The owner asked for the move because "the latest version handles more of the work than it did before".
+`biome-config` and `eslint-config`, two other dabay6 repositories, have already moved. The owner's rule for every
+repository on the package is that it is used the one way its README gives, with nothing of the repository's own
+outside `commit-config.jsonc`.
+
+## Goals, non-goals and anti-goals
+
+**Goals:**
+
+- This repository uses 2.0.0 as the README sets out, and its settings are all in `commit-config.jsonc`.
+- What is checked today stays checked: every file, every message, and nothing under `docs/` skipped.
+- A pull request that fails CI cannot be merged by accident.
+
+**Non-goals:**
+
+- Changing the text of any existing spec or plan. None needs it.
+- Removing the cspell comments already in specs, plans and `tests/ldraw.rs`, which allow a word or turn the check
+  off for a quoted passage. The README allows both kinds, and the owner's rule is about how the package is set
+  up. (Session's call, shown to the owner.)
+- Changing the converter, the part data or how a release is built.
+
+**Anti-goals,** failures even if it technically works:
+
+- A wrapper script, an extra config file or a copy of one of the package's rules: a way of using the package that
+  is this repository's own.
+- A file skipped, or a word allowed, only because the check refused it.
+
+## Requirements
+
+### The package
+
+- **PKG-1** `@dabay6/commit-config` is a development dependency pinned to exactly `2.0.0`, with
+  `package-lock.json` updated. The files its `setup` command writes are committed unchanged: `cspell.config.mjs`,
+  `.githooks/commit-msg`, `.githooks/pre-commit` and `.githooks/.gitattributes`. `setup` also changes the
+  `prepare` script in `package.json` to `dabay6-commit-config hooks`.
+- **PKG-2** The old setup is deleted: `.husky/`, `.cspell/`, `cspell.json`, `commitlint.config.mjs`, the `spell`
+  script, and the development dependencies `husky`, `@commitlint/cli` and `cspell`.
+- **PKG-3** In `.github/dependabot.yml`, the exceptions for `@commitlint/cli` and `cspell` go, with the part of the
+  comment that explains them. The exception for `@types/node` and the `three` group stay.
+
+### Settings
+
+- **SET-1** `words` in `commit-config.jsonc` holds the 57 words of `.cspell/brick-part-data.txt` except `dabay`,
+  which nothing needs any more: the package allows it. That leaves 56, in alphabetical order. A word this
+  work's own text needs and the check does not know is added only when it is a real name or term.
+- **SET-2** `britishWords` holds `!COLOUR` and `Physical_Colour`, names in LDraw's file format that cannot change.
+  LDraw is the open library of brick shapes the part data is made from. These two replace the two patterns in
+  `cspell.json`, for which 2.0.0 has no setting.
+- **SET-3** `skip` holds `by-hand/sources.json`, `references/points/**` and `references/shapes/**`. They hold
+  data and not prose, `cspell.json` skips them today, and without this the trial found over 2,400 problems in
+  them. Nothing else is skipped.
+- **SET-4** `exceptions` holds one entry, which allows the British word `tyres` in
+  `docs/specs/2026-12-22-tyres-on-wheels-and-glass-in-frames-design.md`. The word is in that file's name, which
+  the check now reads. (Session's call, shown to the owner.)
+
+### CI
+
+- **CI-1** In `.github/workflows/ci.yml`, the `commits` job runs the check in place of `dabay6-commit-check`. It
+  is named "Spelling and commit messages", and it runs on every event `ci.yml` does, not only on pull requests:
+  on a push to `main` it checks the setup and the files, and there are no messages to check. Its other steps stay
+  as they are, with the full history (`fetch-depth: 0`), `npm ci --ignore-scripts`, and this repository's pinned
+  actions and Node version, which `tests/workflows.rs` partly enforces. (A job of its own is the session's call,
+  so that a misspelling and a failing test show as separate results.)
+- **CI-2** The `gates` job loses its spelling step and is named "Format, lint, test and check the viewer". Its
+  other steps do not change.
+- **CI-3** The comments in `ci.yml` that describe the old steps are brought up to date.
+
+### Tests
+
+The owner approved the three deletions, since the project's rules let no code be removed without that.
+
+- **TEST-1** Three tests in `tests/settings.rs` are deleted:
+  - `dependabot_leaves_new_majors_of_commitlint_and_cspell_to_the_shared_package`, which has nothing left to
+    check after PKG-3;
+  - `commit_messages_follow_the_shared_rules_in_a_hook_that_npm_ci_installs` and
+    `cspell_takes_its_rules_from_the_shared_package_and_adds_the_project_word_list`, whose subject the check
+    covers: it refuses changed hooks, a missing `prepare` script, and any other cspell or commitlint config.
+- **TEST-2** `cspell_skips_no_file_under_docs` in `tests/settings.rs` is rewritten to read `skip` in
+  `commit-config.jsonc`. The package cannot know that this repository skips no document.
+- **TEST-3** `every_commit_message_of_a_pull_request_is_checked` in `tests/workflows.rs` is rewritten: the
+  `commits` job has no condition, checks out the full history, and runs the check. The package cannot check that
+  CI runs it.
+- **TEST-4** The module comments of both files say what their tests now cover.
+
+### What CONTRIBUTING.md and package.json say
+
+- **DOC-1** In `CONTRIBUTING.md`, "The gates" lists `npx --no-install dabay6-commit-config check` in place of
+  `npm run spell`. There are still six commands.
+- **DOC-2** "Spelling" says:
+  - the check reads the files git tracks, so a new file is read once it is staged;
+  - where a refused word goes: corrected or respelled first; a real name or term in `words`; a British spelling
+    that cannot change in `britishWords`; and a word only some files need in `exceptions` or in a `cspell:ignore`
+    comment;
+  - what it says today about updates of the package and about approved specs, with its meaning unchanged.
+- **DOC-3** "What you need" and "Commit messages" say:
+  - two hooks run at each commit: one checks the message, the other the spelling of the staged files;
+  - `npm ci` turns them on, in every clone and every worktree, and again whenever `package-lock.json` changes. In
+    a fresh clone nothing is checked before that, and git says nothing. In a new worktree of a clone that has the
+    hooks on, every commit is refused until then;
+  - how to check a branch's messages by hand, which the check does only when told the commits:
+    `npx --no-install dabay6-commit-config check --from origin/main --to HEAD`.
+- **DOC-4** The `description` in `package.json`, which lists what its tools are for, still fits what is there.
+
+### After the merge
+
+- **GATE-1** Both CI jobs, "Spelling and commit messages" and "Format, lint, test and check the viewer", are
+  required to pass before a pull request can be merged to `main`. (Owner's decision.) The owner sets this on
+  GitHub once the pull request is merged: Settings, Rules, Rulesets, a new branch ruleset for the default branch,
+  with "Require status checks to pass" and both names, from GitHub Actions. `eslint-config` has a ruleset of the
+  same kind. "Require branches to be up to date before merging" stays off, and organization administrators may
+  bypass the ruleset on a pull request, as they may the one `main` has now. (Both are the session's calls. The
+  bypass has to be added to the new ruleset, since each ruleset has its own.)
+- **GATE-2** The pull request's description says to run `npm ci` once, after pulling, in each clone and each
+  worktree still in use.
+
+### Checks
+
+- **CHK-1** The six commands of DOC-1 pass, as does the check with `--from origin/main --to HEAD` on this work's
+  branch.
+- **CHK-2** The live check, what a person does to see the change working. In a checkout where `npm ci` has run:
+  - a commit with the message `Bad Message` is refused, and the refusal names the rules it broke;
+  - a commit whose subject holds a British spelling is refused, and the refusal names the American one;
+  - a commit that stages a file with a misspelled word is refused, and the refusal names the file and the word;
+  - a good commit is made.
+
+  On this work's pull request, both CI jobs run and pass. After GATE-1, the page of a pull request marks both
+  as required.
+
+## Alternatives considered
+
+- **Stay on 1.2.0.** Nothing is broken today. Rejected: the owner wants every repository on the package set up
+  the same way, and the wiring kept here is what 2.0.0 takes over.
+- **Run the check as a step of `gates`,** as spelling is today. It would save one job and one name to require.
+  Rejected: one red result would then stand for a misspelling, a bad message or a failing test alike.
+- **Require only the spelling and message job,** which is all the README asks for. Rejected by the owner: a
+  misspelling would block a merge and a failing test would not.
+- **Rewrite all five tests.** They run in `cargo test`, without the check. Rejected: two would repeat what the
+  package checks about itself, and one would have nothing to check.
+- **Rename the file of SET-4** to the American spelling. Rejected: two plans and a spec name it by its path, and
+  they are finished documents.
+- **Remove the cspell comments and list their words in `commit-config.jsonc`,** as `biome-config` did. Rejected:
+  it would edit about twenty files, most of them finished specs and plans, and allow everywhere what one file
+  needs.
+
+## Risks
+
+- **Clones and worktrees that have not run `npm ci` since the merge check nothing, silently.** Git finds the hooks
+  through one setting, `core.hooksPath`, that all worktrees of a clone share. Until `npm ci` runs, it points at
+  husky's leftover folder, whose script accepts every commit once `.husky/commit-msg` is gone. GATE-2 and DOC-3
+  say to run it, and CI checks every pull request.
+- **`npm ci` on a branch from before the move turns the new hooks off** for the whole clone, for the same reason.
+  Running `npm ci` in a moved checkout puts it right.
+- **While this work is built, other checkouts of the same clone go unchecked.** `setup` in the work's worktree
+  points the shared setting at `.githooks`, which `main` lacks until the merge. CI still checks their pull
+  requests.
+- **A new worktree refuses every commit until `npm ci` has run there.** This is the reverse of today, when it
+  accepts any message. The refusal says what to run, and so does DOC-3.
+- **Every commit takes longer,** about 3.4 seconds by the README's figure, against 1.8 with the old hook, and can
+  be refused for a misspelling in a staged file. The owner was shown this cost.
+- **A CI failure that is not the change's fault holds up every pull request,** Dependabot's and the "Update
+  sources" workflow's included. The bypass in GATE-1 is the way out. That workflow's commit message was tried
+  against the rules and passes, and its pull requests do start CI.
+- **Renaming a job later would leave a required check that never reports,** and block every merge until the
+  ruleset names the new one. The comments of CI-3 say that the ruleset names both jobs.
+- **Pull requests open at the merge** still run the old commands until their branches are updated, and lack the
+  new job name that GATE-1 requires. Dependabot rebases its own; any other is updated from `main`.
+- **The edited workflow has not run on GitHub.** The trial ran the check, the hooks and the message check, but not
+  `ci.yml`. This work's own pull request is its first run, before anything is required.
+
+## Left to the builder
+
+- How the work is split into commits, in one pull request. The README gives the order: install, `setup`, move the
+  settings, delete the old setup, then the check. Every commit in the branch has to follow the package's message
+  rules, since CI reads them all.
+- Whether `commit-config.jsonc` has comments, and how the test of TEST-2 reads it, given that `serde_json` accepts
+  none.
+- The wording of the comments and of the `CONTRIBUTING.md` text.
