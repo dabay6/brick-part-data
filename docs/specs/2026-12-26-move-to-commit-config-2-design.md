@@ -54,9 +54,9 @@ outside `commit-config.jsonc`.
 **Non-goals:**
 
 - Changing the text of any existing spec or plan. None needs it.
-- Removing the cspell comments already in specs, plans and `tests/ldraw.rs`, which allow a word or turn the check
-  off for a quoted passage. The README allows both kinds, and the owner's rule is about how the package is set
-  up. (Session's call, shown to the owner.)
+- Removing the cspell comments already in specs, plans, `tests/ldraw.rs` and `tests/names.rs`, which allow a word
+  or turn the check off for a quoted passage. The README allows both kinds, and the owner's rule is about how the
+  package is set up. (Session's call, shown to the owner.)
 - Changing the converter, the part data or how a release is built.
 
 **Anti-goals,** failures even if it technically works:
@@ -74,7 +74,9 @@ outside `commit-config.jsonc`.
   `.githooks/commit-msg`, `.githooks/pre-commit` and `.githooks/.gitattributes`. `setup` also changes the
   `prepare` script in `package.json` to `dabay6-commit-config hooks`.
 - **PKG-2** The old setup is deleted: `.husky/`, `.cspell/`, `cspell.json`, `commitlint.config.mjs`, the `spell`
-  script, and the development dependencies `husky`, `@commitlint/cli` and `cspell`.
+  script, and the development dependencies `husky`, `@commitlint/cli` and `cspell`. `yak.json`, a settings file git
+  does not track, also names `.husky/_/`; it is no part of the pull request, and the owner can remove that line
+  once the old folder is gone.
 - **PKG-3** In `.github/dependabot.yml`, the exceptions for `@commitlint/cli` and `cspell` go, with the part of the
   comment that explains them. The exception for `@types/node` and the `three` group stay.
 
@@ -92,6 +94,8 @@ outside `commit-config.jsonc`.
 - **SET-4** `exceptions` holds one entry, which allows the British word `tyres` in
   `docs/specs/2026-12-22-tyres-on-wheels-and-glass-in-frames-design.md`. The word is in that file's name, which
   the check now reads. (Session's call, shown to the owner.)
+- **SET-5** `commit-config.jsonc` holds no comments, so that the tests can read it as they read any JSON file. The
+  reasons for its entries are in this spec. (Session's call.)
 
 ### CI
 
@@ -115,8 +119,9 @@ The owner approved the three deletions, since the project's rules let no code be
   - `commit_messages_follow_the_shared_rules_in_a_hook_that_npm_ci_installs` and
     `cspell_takes_its_rules_from_the_shared_package_and_adds_the_project_word_list`, whose subject the check
     covers: it refuses changed hooks, a missing `prepare` script, and any other cspell or commitlint config.
-- **TEST-2** `cspell_skips_no_file_under_docs` in `tests/settings.rs` is rewritten to read `skip` in
-  `commit-config.jsonc`. The package cannot know that this repository skips no document.
+- **TEST-2** `cspell_skips_no_file_under_docs` in `tests/settings.rs` is rewritten, and renamed to fit: `skip` in
+  `commit-config.jsonc` is exactly the three entries of SET-3. The package cannot know that this repository skips
+  no document, and looking for `docs/` alone would miss an entry such as `**/*.md`.
 - **TEST-3** `every_commit_message_of_a_pull_request_is_checked` in `tests/workflows.rs` is rewritten: the
   `commits` job has no condition, checks out the full history, and runs the check. The package cannot check that
   CI runs it.
@@ -131,7 +136,10 @@ The owner approved the three deletions, since the project's rules let no code be
   - where a refused word goes: corrected or respelled first; a real name or term in `words`; a British spelling
     that cannot change in `britishWords`; and a word only some files need in `exceptions` or in a `cspell:ignore`
     comment;
-  - what it says today about updates of the package and about approved specs, with its meaning unchanged.
+  - what it says today about updates of the package and about approved specs, with its meaning unchanged;
+  - after a major update of the package, such as one Dependabot proposes, run
+    `npx --no-install dabay6-commit-config setup` on the update's branch and commit what it changes. The check fails
+    until then.
 - **DOC-3** "What you need" and "Commit messages" say:
   - two hooks run at each commit: one checks the message, the other the spelling of the staged files;
   - `npm ci` turns them on, in every clone and every worktree, and again whenever `package-lock.json` changes. In
@@ -139,7 +147,9 @@ The owner approved the three deletions, since the project's rules let no code be
     hooks on, every commit is refused until then;
   - how to check a branch's messages by hand, which the check does only when told the commits:
     `npx --no-install dabay6-commit-config check --from origin/main --to HEAD`.
-- **DOC-4** The `description` in `package.json`, which lists what its tools are for, still fits what is there.
+- **DOC-4** "The gates" says that GitHub requires both CI jobs before a merge to `main`, through a ruleset that names
+  them (GATE-1), so a renamed job has to be renamed there too.
+- **DOC-5** The `description` in `package.json`, which lists what its tools are for, still fits what is there.
 
 ### After the merge
 
@@ -172,6 +182,9 @@ The owner approved the three deletions, since the project's rules let no code be
   the same way, and the wiring kept here is what 2.0.0 takes over.
 - **Run the check as a step of `gates`,** as spelling is today. It would save one job and one name to require.
   Rejected: one red result would then stand for a misspelling, a bad message or a failing test alike.
+- **Add a third job that passes only when the other two do,** and require that one, as `biome-config` does. Jobs could
+  then be renamed or added without a change on GitHub. Rejected for now: it is one more job to stand for two
+  names, and this repository has rarely changed its jobs. (Session's call.)
 - **Require only the spelling and message job,** which is all the README asks for. Rejected by the owner: a
   misspelling would block a merge and a failing test would not.
 - **Rewrite all five tests.** They run in `cargo test`, without the check. Rejected: two would repeat what the
@@ -201,7 +214,7 @@ The owner approved the three deletions, since the project's rules let no code be
   sources" workflow's included. The bypass in GATE-1 is the way out. That workflow's commit message was tried
   against the rules and passes, and its pull requests do start CI.
 - **Renaming a job later would leave a required check that never reports,** and block every merge until the
-  ruleset names the new one. The comments of CI-3 say that the ruleset names both jobs.
+  ruleset names the new one. DOC-4 says so, and so do the comments of CI-3.
 - **Pull requests open at the merge** still run the old commands until their branches are updated, and lack the
   new job name that GATE-1 requires. Dependabot rebases its own; any other is updated from `main`.
 - **The edited workflow has not run on GitHub.** The trial ran the check, the hooks and the message check, but not
@@ -212,6 +225,4 @@ The owner approved the three deletions, since the project's rules let no code be
 - How the work is split into commits, in one pull request. The README gives the order: install, `setup`, move the
   settings, delete the old setup, then the check. Every commit in the branch has to follow the package's message
   rules, since CI reads them all.
-- Whether `commit-config.jsonc` has comments, and how the test of TEST-2 reads it, given that `serde_json` accepts
-  none.
 - The wording of the comments and of the `CONTRIBUTING.md` text.
