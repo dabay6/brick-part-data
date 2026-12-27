@@ -1,0 +1,80 @@
+{
+  "$schema": "./node_modules/@dabay6/commit-config/settings.schema.json",
+  "words": [
+    "arseny",
+    "autotests",
+    "calicense",
+    "ccal",
+    "checksummed",
+    "clippy",
+    "connhol",
+    "connhole",
+    "copysign",
+    "corz",
+    "cyli",
+    "dedup",
+    "descr",
+    "eprintln",
+    "flate",
+    "genderofs",
+    "gltf",
+    "hexdigit",
+    "idents",
+    "invertnext",
+    "jessiman",
+    "jfil",
+    "kapoulkine",
+    "lckhng",
+    "ldcad",
+    "ldconfig",
+    "ldraw",
+    "mapfile",
+    "melkert",
+    "meshopt",
+    "meshoptimizer",
+    "metalness",
+    "nofile",
+    "octree",
+    "pearlescent",
+    "peekable",
+    "powi",
+    "println",
+    "rebrickable",
+    "ronly",
+    "rrggbb",
+    "rustc",
+    "rustup",
+    "serde",
+    "signum",
+    "stug",
+    "subarray",
+    "submodel",
+    "submodels",
+    "unreviewed",
+    "usize",
+    "vfraction",
+    "writeln",
+    "yand",
+    "yandr",
+    "yonly"
+  ],
+  "britishWords": [
+    "!COLOUR",
+    "Physical_Colour"
+  ],
+  "skip": [
+    "by-hand/sources.json",
+    "references/points/**",
+    "references/shapes/**"
+  ],
+  "exceptions": [
+    {
+      "files": [
+        "docs/specs/2026-12-22-tyres-on-wheels-and-glass-in-frames-design.md"
+      ],
+      "britishWords": [
+        "tyres"
+      ]
+    }
+  ]
+}
