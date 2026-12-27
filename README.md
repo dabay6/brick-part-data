@@ -110,8 +110,9 @@ dropped, each with the reason. `<folder>/names.json` says where every name a des
 at a part drawn as itself, at a part drawn in its place as a rename or as the plain part of a
 print, with how it is placed and colored, or at no shape, with why. The `package` command below
 turns it into the release's `lookup.json`, which is what a program opening a design reads: the
-renames table and the index are for builds, change lists, parts pickers and credits. The archive's
-readme says how a reader goes through the lookup.
+renames table and the index are for builds, change lists, a part's category and credits. A program that
+searches the parts reads the release's `search.json`, which `package` makes too. The archive's readme says
+how a reader goes through each.
 
 From the folder those four commands and the `overlap` command below wrote into, the unpacked LDraw
 library and Shadow Library, the pins file, and the release's version:
@@ -121,14 +122,17 @@ cargo run --release -- package --build <folder> --ldraw <library>/ldraw --shadow
   --pins sources/pins.json --version 2.0.0 --out <release>
 ```
 
-It writes the index, the lookup, the joints, the color table, the change list, the credits, a readme and
-the license texts into `<folder>`, then packs them with every part's files into
+It writes the index, the lookup, the search file, the joints, the color table, the change list, the credits,
+a readme and the license texts into `<folder>`, then packs them with every part's files into
 `<release>/part-data-2.0.0.zip`, beside a `SHA256SUMS` that lists its checksum. The lookup maps every name
 a design can use to what it draws, in a few characters: a part drawn as itself, with which files it has; a
 part drawn in its place, as a rename or as the plain part of a print, with how it is placed and colored;
-or no shape, with why. The command fails, once all is written, when the lookup lacks a name a design can
-use, holds a name that leads to no part drawn as itself, or does not agree with the index on a part's
-files. The index gives every part's files with their checksums, whether its grid is suspect, its authors
+or no shape, with why. The search file, `search.json`, gives every part to pick its description, and leads
+Rebrickable's part numbers and the numbers LDraw has replaced to those parts; the numbers of prints that are
+drawn as their plain part are listed apart, by that part. The command fails, once all is written, when the
+lookup lacks a name a design can use, holds a name that leads to no part drawn as itself, or does not agree
+with the index on a part's files. The index gives every part's files with their checksums, whether its grid
+is suspect, its authors
 and licenses, and why it lacks any output; it also records the converter's commit, the Rust toolchain and
 the pins it was built from, and the check results the next release compares against: the overlap check's
 share and pairs, the set models' names with no shape, and the share of Rebrickable's part numbers that
