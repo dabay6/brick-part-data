@@ -29,6 +29,9 @@ pub const HEADER_BYTES: usize = 24;
 /// and the box the fill works in, is centered well inside `i32`'s range.
 const FARTHEST: f64 = 1e9;
 
+/// How many bytes of cube centers the content checksum gathers before it hashes them: 4096 cubes of 12.
+const HASH_BYTES: usize = 4096 * 12;
+
 /// A solid grid: the cubes, 1 LDU on a side and each centered on whole LDU in the part's
 /// coordinates, that the part fills, in the box of `size` cubes whose first cube is centered on
 /// `origin`.
@@ -74,19 +77,24 @@ impl Grid {
     #[must_use]
     pub fn cubes(&self) -> Vec<[i32; 3]> {
         let mut cubes = Vec::new();
+        self.each_cube(|cube| cubes.push(cube));
+        cubes
+    }
+
+    /// Calls `visit` with the center of every solid cube, in the order `cubes` lists them.
+    fn each_cube(&self, mut visit: impl FnMut([i32; 3])) {
         let mut index = 0;
         for z in 0..self.size[2] {
             for y in 0..self.size[1] {
                 for x in 0..self.size[0] {
                     if self.bits[index / 8] & (1 << (index % 8)) != 0 {
                         let at = [x, y, z].map(to_i32);
-                        cubes.push([0, 1, 2].map(|axis| self.origin[axis] + at[axis]));
+                        visit([0, 1, 2].map(|axis| self.origin[axis] + at[axis]));
                     }
                     index += 1;
                 }
             }
         }
-        cubes
     }
 
     /// How many cubes are solid.
@@ -162,10 +170,17 @@ impl Grid {
     #[must_use]
     pub fn content_checksum(&self) -> String {
         let mut hasher = Sha256::new();
-        for cubes in self.cubes().chunks(4096) {
-            let bytes: Vec<u8> = cubes.iter().flatten().flat_map(|value| value.to_le_bytes()).collect();
-            hasher.update(bytes);
-        }
+        let mut bytes = Vec::with_capacity(HASH_BYTES);
+        self.each_cube(|cube| {
+            for value in cube {
+                bytes.extend(value.to_le_bytes());
+            }
+            if bytes.len() == HASH_BYTES {
+                hasher.update(&bytes);
+                bytes.clear();
+            }
+        });
+        hasher.update(&bytes);
         hex(&hasher.finalize())
     }
 }
