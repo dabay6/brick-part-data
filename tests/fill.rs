@@ -264,6 +264,22 @@ fn lists_the_cubes_by_z_then_y_then_x_and_checksums_their_centers() {
 }
 
 #[test]
+fn checksums_every_center_of_a_grid_hashed_in_several_pieces() {
+    // The checksum hashes 4096 cubes at a time: exactly two pieces, then two and part of a third.
+    for (high, count) in [([17.0, 33.0, 17.0], 8192), ([17.0, 34.0, 17.0], 8448)] {
+        let grid = grid(&cuboid([0.0; 3], high, &[]));
+        assert_eq!(grid.count(), count);
+        let bytes: Vec<u8> = grid
+            .cubes()
+            .iter()
+            .flatten()
+            .flat_map(|value| value.to_le_bytes())
+            .collect();
+        assert_eq!(grid.content_checksum(), sha256_bytes(&bytes));
+    }
+}
+
+#[test]
 fn the_checksum_does_not_change_with_the_order_of_the_triangles() {
     let mut reversed = body();
     reversed.reverse();
