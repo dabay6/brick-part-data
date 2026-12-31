@@ -7,11 +7,13 @@
 **Work item:** `2026-12-31-renamed-bricks-turned-wrong`. No issue.
 
 **Amends:** `docs/specs/2026-12-14-part-data-converter-design.md`: TBL-4, which gives each old name the position and
-rotation LDraw's file gives it. For two names it no longer does (RDR-1). Every other requirement there stands.
+rotation LDraw's file gives it, and TBL-5, which carries the previous release's old names forward as they are. For two
+names neither does any longer (RDR-1, RDR-2). Every other requirement there stands.
 
 **Whose decisions these are:** the owner is the person who owns this repository and approves this spec. The owner
 asked for the fault to be queued, and left the choices to the assistant session that wrote this spec. So every choice
-here is the **session's call**, and the owner can change any of them while reviewing.
+here is the **session's call**, and the owner can change any of them while reviewing. **The builder** is whoever carries
+this spec out, and **the handover** is their message to the owner when the work is done.
 
 ## Intent
 
@@ -30,7 +32,8 @@ Two redirects turn the new part when they should not:
 
 Both place it at the origin with the rotation `0 0 -1, 0 1 0, 1 0 0` (row by row), a quarter turn about the vertical
 axis. A design that uses the old name gets the brick sideways, through its neighbors. In release 2.0.7 this shows in
-published sets. Counting pairs of parts that reach 2 LDU or more into each other (an LDU is LDraw's unit, 0.4 mm):
+published sets. The work item counted pairs of parts that reach 2 LDU or more into each other (an LDU is LDraw's unit,
+0.4 mm). The build's own check, in RDR-7, counts otherwise and gives other numbers:
 
 | Old name | Bricks | Set files | Pairs with the turn | Pairs without it |
 |---|---|---|---|---|
@@ -39,7 +42,8 @@ published sets. Counting pairs of parts that reach 2 LDU or more into each other
 
 **The redirects are wrong, not the sets.** Before they were redirects, `32531.dat` and `32532.dat` held the bricks
 themselves. Those files, published in Update 2004-04 and still in the library at Update 2020-02, face the same way as
-today's `32531a` and `32532a`. Compared with the new part, placed with and without the turn:
+today's `32531a` and `32532a`. Compared with the new part, placed with and without the turn, where a corner is on the
+new part when one of its corners is in the same or a neighboring cell of a grid of 1 LDU cubes:
 
 | Old name | Corners of the old shape on the new part, with the turn | Without it |
 |---|---|---|
@@ -47,7 +51,8 @@ today's `32531a` and `32532a`. Compared with the new part, placed with and witho
 | `32532` | 13% | 99% |
 
 The boxes around old and new are the same without the turn, and 20 LDU apart with it. The old files came from a public
-mirror of the library, `github.com/rabevers/ldraw-parts-library`, at commit `6c84326`.
+mirror of the library, `github.com/rabevers/ldraw-parts-library`, at commit `6c84326`. Both, and the script that
+compared them, `audit.py`, are kept with the work item's reports, outside the repository.
 
 **No other wrong turn was found.** The same comparison was made for each redirect whose old shape is in a copy of the
 library from 2017, 2018 or 2020: 410 of them, 30 of which move or turn the part. Only these two fit clearly better
@@ -80,19 +85,23 @@ without what the redirect does.
 
 - **RDR-1** A fixed list in `src/tables/renames.rs` holds the two old names. Each entry gives the new name, and the
   position and rotation LDraw's file is known to have wrong, which are those under Intent. When the old name's file is
-  a redirect that places exactly that part with exactly that position and rotation, the converter uses the origin and
-  no turn instead. In every other case it uses what the file says.
+  a redirect that places exactly that part with exactly that position and rotation, in no fixed color, the converter
+  uses the origin and no turn instead. In every other case it uses what the file says.
 - **RDR-2** The correction is made to the redirect's own step, before chains of renames are combined, so a name that
-  leads to `32531` or `32532` comes out right too. None does in the pinned library. It is made wherever the converter
-  works out the renames from the library, not only in the `tables` command.
-- **RDR-3** In `lookup.json` the two entries become `["r", "32531a"]` and `["r", "32532a"]`, since a placement that
-  moves nothing is left out. In `renames.json` each has position `0 0 0` and rotation `1 0 0, 0 1 0, 0 0 1`.
+  leads to `32531` or `32532` comes out right too. None does in the pinned library, the one `sources/pins.json` names.
+  The same correction is made to an entry carried forward from the previous release's `renames.json` because LDraw has
+  deleted its file (TBL-5), since release 2.0.7 holds the wrong turns. It is made wherever the converter works out the
+  renames from the library, not only in the `tables` command.
+- **RDR-3** In `lookup.json` the two entries become `["r", "32531a"]` and `["r", "32532a"]`: `"r"` marks an old name
+  drawn as another part, and a placement that moves nothing is left out. In `renames.json` each has position `0 0 0` and rotation `1 0 0, 0 1 0, 0 0 1`.
 
 ### Saying when an entry can go
 
-- **RDR-4** An entry of the list that is not used is reported, with the old name and why: the file is gone, is no
-  longer a redirect that can be followed, or places another part or places it differently. The `tables` command prints
-  one line for each, which says to remove the entry from `src/tables/renames.rs`. `tables.json` and the run report,
+- **RDR-4** An entry of the list that corrects nothing is unused, and is reported with the old name and why: the file is
+  gone, is no longer a redirect that can be followed, or places another part or places it differently. The `tables`
+  command, and `build`, which runs the same step, print one line for each, which says to remove the entry from
+  `src/tables/renames.rs`. The other commands that work out the renames print nothing, as they do today of files left
+  out. `tables.json` and the run report,
   `run-report.json`, list them. It does not fail the build. Nothing is said of an entry that is used.
 
 ### Tests and documents
@@ -102,7 +111,8 @@ without what the redirect does.
   - a rename that leads to one of them, with a placement of its own, keeps only its own placement;
   - with the file's turn changed or taken out, or with the file leading to another part, the file's own placement is
     used and the entry is reported;
-  - with the file gone, the entry is reported;
+  - with the file gone, a wrong turn in the previous release's table is corrected, and with a right one there, or no
+    entry, the list's entry is reported;
   - another redirect with the same turn keeps it.
 
   A test of the run report shows that it lists an unused entry.
@@ -115,17 +125,26 @@ without what the redirect does.
 
 - **RDR-7** Before the work is handed over, the `tables` command is run by the converter as it was and as changed, on
   the same inputs: the LDraw library and Rebrickable files that `sources/pins.json` names, one `shapes.json` for the
-  whole library, and the `renames.json` of release 2.0.7 as `--previous`. `renames.json` and `names.json`, from which
-  `lookup.json` is written, differ in the entries of `32531` and `32532` and nothing else. No entry is reported as
-  unused.
+  whole library, and as `--previous` the `renames.json` in the archive of release 2.0.7, from this repository's GitHub
+  releases. `renames.json` and `names.json`, from which `lookup.json` is written, differ in the entries of `32531` and
+  `32532` and nothing else. No entry is reported as unused.
 
-  The `overlap` command is then run on each result, with the pinned set models and the same solid grids, which the
-  `grids` command makes once for the whole library, since this change does not touch them. As changed, it finds fewer
-  overlapping pairs that hold a `32531a` or a `32532a`.
+  The `overlap` command is then run on each result, with the pinned set models and the same solid grids (the cubes each
+  part fills), which the `grids` command makes once for the whole library, since this change does not touch them. It
+  counts pairs of parts that share a cube, however little, and only where their grids line up:
 
-  The owner's look is at one of the sets above that uses the old names, such as 10179-1, in a program that draws from
-  the package, with the package built from this branch: the open-centered bricks line up with their neighbors. If the
-  program cannot take a package that is not released, the look waits for the next release, and the handover says so.
+  | `overlap.json` | As it was | As changed |
+  |---|---|---|
+  | Overlapping pairs | 392 | 299 |
+  | Of those, pairs with a `32531a` or a `32532a` | 93 | 0 |
+  | Share of checked pairs | 0.3027% | 0.2307% |
+
+  The first column is also what release 2.0.7 reports. The second was measured for this spec by running the command on an
+  earlier build's grids, with the two turns taken out of `names.json` by hand. Other pairs that overlap stay as they are.
+
+  That settles it, so the owner has no step to carry out before the work is accepted. Once the next release is out, one
+  of the sets above, such as 10179-1, can be looked at in the designer, the owner's program that draws from this
+  package: the open-centered bricks sit in line with their neighbors. The handover says so.
 
 ### Telling LDraw
 
@@ -143,8 +162,8 @@ without what the redirect does.
 - **Fail the build when an entry is no longer used.** An unused entry does no harm, so it should not hold up a release.
 - **Look for wrong turns on every build.** It needs old copies of the library, which are not among the pinned sources,
   and the search already made found only these two.
-- **Keep the list in `by-hand/`.** Those files hold points and stops that are added often, with commands to record and
-  check them. Two entries do not need that. The four prints drawn turned from their plain part are a list in the source
+- **Keep the list in `by-hand/`.** Those files hold connection points and the angles at which joints stop, which are
+  added often, with a command to record and a check for them. Two entries do not need that. The four prints drawn turned from their plain part are a list in the source
   too (`TURNED` in `src/tables/names.rs`).
 
 ## Risks
@@ -157,9 +176,6 @@ without what the redirect does.
 - **LDraw turns `32531a` or `32532a` itself, and leaves the redirect as it is.** The redirect would then be right and
   the correction wrong, and RDR-4 would not notice. It is unlikely, since it would turn the part in every design that
   uses the new name. Accepted.
-- **LDraw deletes a redirect before a release has this correction.** The old name would then be carried forward from
-  release 2.0.7 with its wrong turn (TBL-5). It takes a new library in the pins before the next release. Accepted.
-  After that release, what is carried forward is right.
 
 ## Left to the builder
 
