@@ -117,9 +117,11 @@ without what the redirect does.
   the same inputs: the LDraw library and Rebrickable files that `sources/pins.json` names, one `shapes.json` for the
   whole library, and the `renames.json` of release 2.0.7 as `--previous`. `renames.json` and `names.json`, from which
   `lookup.json` is written, differ in the entries of `32531` and `32532` and nothing else. No entry is reported as
-  unused. The `overlap` command is then run on each result, with the pinned set models and the same solid grids, which the
-  `grids` command makes once for the whole library, since this change does not touch them. As changed, it finds fewer overlapping pairs that hold a
-  `32531a` or a `32532a`.
+  unused.
+
+  The `overlap` command is then run on each result, with the pinned set models and the same solid grids, which the
+  `grids` command makes once for the whole library, since this change does not touch them. As changed, it finds fewer
+  overlapping pairs that hold a `32531a` or a `32532a`.
 
   The owner's look is at one of the sets above that uses the old names, such as 10179-1, in a program that draws from
   the package, with the package built from this branch: the open-centered bricks line up with their neighbors. If the
