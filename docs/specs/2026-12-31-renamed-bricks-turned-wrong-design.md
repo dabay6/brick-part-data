@@ -100,7 +100,8 @@ without what the redirect does. `audit.py` prints both shares for each of the 30
   corrected; 2.0.7 holds none. The correction is made wherever the converter works out the renames from the library,
   not only in the `tables` command.
 - **RDR-3** In `lookup.json` the two entries become `["r", "32531a"]` and `["r", "32532a"]`: `"r"` marks an old name
-  drawn as another part, and a placement that moves nothing is left out. In `renames.json` each has position `0 0 0` and rotation `1 0 0, 0 1 0, 0 0 1`.
+  drawn as another part, and a placement that moves nothing is left out. In `renames.json` each has position `0 0 0`
+  and rotation `1 0 0, 0 1 0, 0 0 1`.
 
 ### Saying when an entry can go
 
