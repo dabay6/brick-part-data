@@ -73,8 +73,10 @@ without what the redirect does. `audit.py` prints both shares for each of the 30
 
 - Looking for wrong turns on every build.
 - Any other redirect.
-- Listing the two in the release's change list, which does not cover changed placements today. The handover gives the
-  owner a sentence for the release's notes instead, saying that the two old names now draw their bricks unturned.
+- Listing the two in the release's change list, which does not cover changed placements today. PKG-3 of the
+  converter's spec says a turn is in the renames table and the change list, but the list has only parts of the release
+  before that are now old names, and these two already were. The renames table does show the change, and the handover
+  gives the owner a sentence for the release's notes, saying that the two old names now draw their bricks unturned.
 
 **Anti-goals,** failures even if it technically works:
 
@@ -93,21 +95,23 @@ without what the redirect does. `audit.py` prints both shares for each of the 30
 - **RDR-2** The correction is made to the redirect's own step, before chains of renames are combined, so a name that
   leads to `32531` or `32532` comes out right too. None does in the pinned library, the one `sources/pins.json` names.
   The same correction is made to an entry carried forward from the previous release's `renames.json` because LDraw has
-  deleted its file (TBL-5), since release 2.0.7 holds the wrong turns. It is made wherever the converter works out the
-  renames from the library, not only in the `tables` command.
+  deleted its file (TBL-5), since release 2.0.7 holds the wrong turns. A carried
+  entry of another name, which led through one of the two and so has the turn mixed into its own placement, is not
+  corrected; 2.0.7 holds none. The correction is made wherever the converter works out the renames from the library,
+  not only in the `tables` command.
 - **RDR-3** In `lookup.json` the two entries become `["r", "32531a"]` and `["r", "32532a"]`: `"r"` marks an old name
-  drawn as another part, and a placement that moves nothing is left out. In `renames.json` each has
-  position `0 0 0` and rotation `1 0 0, 0 1 0, 0 0 1`.
+  drawn as another part, and a placement that moves nothing is left out. In `renames.json` each has position `0 0 0` and rotation `1 0 0, 0 1 0, 0 0 1`.
 
 ### Saying when an entry can go
 
-- **RDR-4** An entry of the list that corrects nothing is unused, and is reported with the old name and why: the file is
-  gone and no wrong turn was carried forward for it (RDR-2), is no longer a redirect that can be followed, or places
-  another part or places it differently. The `tables`
-  command, and `build`, which runs the same step, print one line for each, which says to remove the entry from
-  `src/tables/renames.rs`. The other commands that work out the renames print nothing, as they do today of files left
-  out. `tables.json` and the run report,
-  `run-report.json`, list them. It does not fail the build. Nothing is said of an entry that is used.
+- **RDR-4** An entry of the list is unused when neither the old name's file nor an entry carried forward for it matches
+  RDR-1: the file is gone and no wrong turn was carried forward, is no longer a redirect that can be followed, or places
+  another part or places it differently. An entry that matches is used, whatever then becomes of the name. An unused
+  entry is reported with the old name and why. The `tables` command, and `build`, which runs the same step, print one
+  line for each. It says to remove the entry from `src/tables/renames.rs`, and, when the file is there but places
+  something else, to check first that what LDraw's file now says is right. The other commands that work out the renames
+  print nothing, as they do today of files left out. `tables.json` and the run report, `run-report.json`, list the
+  unused entries too. It does not fail the build. Nothing is said of an entry that is used.
 
 ### Tests and documents
 
@@ -120,11 +124,14 @@ without what the redirect does. `audit.py` prints both shares for each of the 30
     entry, the list's entry is reported;
   - another redirect with the same turn keeps it.
 
-  A test of the run report shows that it lists an unused entry.
+  A test of the run report shows that it lists an unused entry. The made-up libraries of other tests hold neither name,
+  so the `tables` command reports both entries there. Tests that compare all it prints, or the whole of `tables.json`,
+  as `tests/tables.rs` does, are changed to expect that.
 - **RDR-6** `README.md` says, where it describes `renames.json` and `tables.json`, that two redirects are corrected and
   where unused corrections are listed. The step of `CONTRIBUTING.md` that says what to read in `run-report.json` before
-  publishing names the new list. Comments in the code that say an old name is always placed as its file places it are
-  corrected.
+  publishing names the new list. The readme inside the release's archive (`src/package/credits.rs`) says, where it
+  describes `renames.json`, that two old names are placed otherwise than LDraw's files place them, and why.
+  Comments in the code that say an old name is always placed as its file places it are corrected.
 
 ### How it is shown to work
 
