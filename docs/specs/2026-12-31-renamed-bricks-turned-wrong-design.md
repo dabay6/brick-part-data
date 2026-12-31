@@ -66,7 +66,8 @@ without what the redirect does.
 
 - Looking for wrong turns on every build.
 - Any other redirect.
-- Listing the two in the release's change list, which does not cover changed placements today.
+- Listing the two in the release's change list, which does not cover changed placements today. The handover gives the
+  owner a sentence for the release's notes instead, saying that the two old names now draw their bricks unturned.
 
 **Anti-goals,** failures even if it technically works:
 
@@ -116,7 +117,8 @@ without what the redirect does.
   the same inputs: the LDraw library and Rebrickable files that `sources/pins.json` names, one `shapes.json` for the
   whole library, and the `renames.json` of release 2.0.7 as `--previous`. `renames.json` and `names.json`, from which
   `lookup.json` is written, differ in the entries of `32531` and `32532` and nothing else. No entry is reported as
-  unused. The `overlap` command, run on both with the pinned set models, then finds fewer overlapping pairs that hold a
+  unused. The `overlap` command is then run on each result, with the pinned set models and the same solid grids, which the
+  `grids` command makes once for the whole library, since this change does not touch them. As changed, it finds fewer overlapping pairs that hold a
   `32531a` or a `32532a`.
 
   The owner's look is at one of the sets above that uses the old names, such as 10179-1, in a program that draws from
