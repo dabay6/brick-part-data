@@ -93,7 +93,8 @@ without what the redirect does.
   deleted its file (TBL-5), since release 2.0.7 holds the wrong turns. It is made wherever the converter works out the
   renames from the library, not only in the `tables` command.
 - **RDR-3** In `lookup.json` the two entries become `["r", "32531a"]` and `["r", "32532a"]`: `"r"` marks an old name
-  drawn as another part, and a placement that moves nothing is left out. In `renames.json` each has position `0 0 0` and rotation `1 0 0, 0 1 0, 0 0 1`.
+  drawn as another part, and a placement that moves nothing is left out. In `renames.json` each has
+  position `0 0 0` and rotation `1 0 0, 0 1 0, 0 0 1`.
 
 ### Saying when an entry can go
 
@@ -139,8 +140,9 @@ without what the redirect does.
   | Of those, pairs with a `32531a` or a `32532a` | 93 | 0 |
   | Share of checked pairs | 0.3027% | 0.2307% |
 
-  The first column is also what release 2.0.7 reports. The second was measured for this spec by running the command on an
-  earlier build's grids, with the two turns taken out of `names.json` by hand. Other pairs that overlap stay as they are.
+  The first column is also what release 2.0.7 reports. The second was measured for this spec by running the command
+  on an earlier build's grids, with the two turns taken out of `names.json` by hand. Every other overlapping pair stays
+  as it is.
 
   That settles it, so the owner has no step to carry out before the work is accepted. Once the next release is out, one
   of the sets above, such as 10179-1, can be looked at in the designer, the owner's program that draws from this
@@ -163,8 +165,8 @@ without what the redirect does.
 - **Look for wrong turns on every build.** It needs old copies of the library, which are not among the pinned sources,
   and the search already made found only these two.
 - **Keep the list in `by-hand/`.** Those files hold connection points and the angles at which joints stop, which are
-  added often, with a command to record and a check for them. Two entries do not need that. The four prints drawn turned from their plain part are a list in the source
-  too (`TURNED` in `src/tables/names.rs`).
+  added often, with a command to record and a check for them. Two entries do not need that. The four prints
+  drawn turned from their plain part are a list in the source too (`TURNED` in `src/tables/names.rs`).
 
 ## Risks
 
