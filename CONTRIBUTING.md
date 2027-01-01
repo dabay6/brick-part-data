@@ -146,7 +146,9 @@ To publish a draft:
    is now used but is of a group not listed in `by-hand/points.json`. Under `prints`, read `turns`, the
    prints whose listed turn from their plain part is in doubt, and `unused_turns`, the listed prints whose
    turn was not used, with why: either may need its entry in `src/tables/names.rs` changed. A listed print
-   can also be under `unresolved`, when its file could not be read. `counts` gives the number of files in
+   can also be under `unresolved`, when its file could not be read. Read `renames_unused_corrections`, the old
+   names whose placement is no longer corrected, with why: each says what to do with its entry in
+   `src/tables/renames.rs`. `counts` gives the number of files in
    the archive and of names in `lookup.json`, for anyone who checks a release by them. It also gives what
    `search.json` holds: `search_parts`, the parts to pick; `search_numbers`, the numbers that lead to them; and
    `search_without_print`, the numbers of prints that lead to a plain part. A fall in one after a sources update

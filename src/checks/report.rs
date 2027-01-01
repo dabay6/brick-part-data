@@ -89,6 +89,9 @@ pub struct RunReport {
     pub joints: JointsReport,
     /// The files left out of the renames table, with why, as the tables command wrote them (TBL-4).
     pub renames_left_out: Vec<serde_json::Value>,
+    /// The corrections of LDraw's wrong redirects that were not used, by old name, with why, as the tables
+    /// command wrote them (RDR-4).
+    pub renames_unused_corrections: BTreeMap<String, String>,
     /// The change list in short: how many parts it lists of each kind (PKG-4).
     pub changes: BTreeMap<String, usize>,
     /// What the reference checks found (CHK-2, CHK-2a, CHK-5, CHK-6).
@@ -487,6 +490,8 @@ pub fn build(build: &Path, previous: Option<&Previous>, run: Run, archive: &Path
         },
         joints: joints::report(build, sizes)?,
         renames_left_out: tables["left_out"].as_array().cloned().unwrap_or_default(),
+        renames_unused_corrections: BTreeMap::deserialize(&tables["unused_corrections"])
+            .with_context(|| format!("{} lists no unused corrections", renames::REPORT_FILE))?,
         changes: ["added", "removed", "renamed", "changed", "dropped_renames"]
             .into_iter()
             .map(|kind| (kind.to_owned(), changes[kind].as_array().map_or(0, Vec::len)))

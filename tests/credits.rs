@@ -153,6 +153,14 @@ fn the_readme_says_how_exact_a_point_is_and_that_its_place_is_good_for_one_relea
 }
 
 #[test]
+fn the_readme_says_which_old_names_are_placed_otherwise_than_ldraw_places_them() {
+    let readme = credits::readme(Version::parse("2.0.8").unwrap(), &Fits::default());
+    let expected = "Two,\n  `32531` and `32532`, are not placed as LDraw's own files say when those turn the brick a \
+                    quarter turn:\n  the brick each name stood for was not turned.";
+    assert!(readme.contains(expected), "{expected}\n---\n{readme}");
+}
+
+#[test]
 fn the_readme_says_how_a_reader_searches_for_a_part() {
     let readme = credits::readme(Version::parse("2.0.7").unwrap(), &Fits::default());
     for expected in [
