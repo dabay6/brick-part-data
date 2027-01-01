@@ -86,7 +86,8 @@ fn build(dir: &Path) {
           "opposite": "blocked" },
     ], "balls": [ ball(40, 11, false), ball(40, 10, false), ball(19, 0, false), ball(19, 11, true) ], "by_hand": { "checks": [], "corrected": [], "stale": { "a joint": ["stud.dat"] }, "lost": {} }, "seconds": 2.5 });
     let tables = json!({ "left_out": [ { "name": "4000", "reason": "its chain comes back on itself" } ],
-                         "dropped": [] });
+                         "dropped": [],
+                         "unused_corrections": { "32531": "its file is gone" } });
     let changes = json!({ "previous": "1.0.0", "added": ["3003"], "removed": [], "renamed": [],
                           "changed": [ { "name": "3001", "outputs": ["grid"] } ], "dropped_renames": [] });
     let references = json!({ "shapes": [
@@ -268,6 +269,10 @@ fn reports_what_each_check_found() {
         "no joints file before to compare them with"
     );
     assert_eq!(report.renames_left_out[0]["name"], "4000");
+    assert_eq!(
+        serde_json::to_value(&report).unwrap()["renames_unused_corrections"],
+        json!({ "32531": "its file is gone" })
+    );
     assert_eq!(report.prints.compared, 7);
     assert_eq!(report.prints.unresolved["3001p05"], "a reference loop");
     assert_eq!(report.prints.turns[0].print, "309p02");

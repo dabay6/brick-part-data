@@ -98,7 +98,9 @@ cargo run --release -- tables --ldraw <library>/ldraw --rebrickable <sources> \
 
 `<folder>/renames.json` leads every redirect, alias and physical-color file in the library to the
 part it stands for, with the position, rotation and color the file places it in, so a design that
-names an old file opens on the current part. Given the previous release's renames table with
+names an old file opens on the current part. Two redirects, `32531` and `32532`, turn their brick a quarter
+turn that the brick they stood for did not have, so a short list in `src/tables/renames.rs` corrects them, for as
+long as LDraw's files have that turn. Given the previous release's renames table with
 `--previous`, it also carries forward the renames whose files LDraw has since deleted.
 `<folder>/catalog.json` gives each of Rebrickable's part numbers the LDraw name it is drawn as, or
 none, and each of its color numbers its LDraw color. The name is the one Rebrickable maps the number to,
@@ -106,7 +108,8 @@ which may be an old name or a print: what it draws is where that name ends, so a
 part everywhere. Only a number whose mapped name draws nothing, or that has none, takes a name found
 another way: the name equal to its number, or the name of the part Rebrickable says it is a print of,
 marked `shown_plain`. `<folder>/tables.json` lists the files left out of the renames and the carried renames
-dropped, each with the reason. `<folder>/names.json` says where every name a design can use ends:
+dropped, each with the reason, and under `unused_corrections` each correction on that list that was not used, with
+why and what to do about it. `<folder>/names.json` says where every name a design can use ends:
 at a part drawn as itself, at a part drawn in its place as a rename or as the plain part of a
 print, with how it is placed and colored, or at no shape, with why. The `package` command below
 turns it into the release's `lookup.json`, which is what a program opening a design reads: the

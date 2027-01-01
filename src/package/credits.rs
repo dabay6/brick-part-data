@@ -577,7 +577,9 @@ cache them by the release's `version`.
 - `colors.json`: every LDraw color by number, with its color, edge color, alpha and finish.
 - `catalog.json`: Rebrickable's part and color numbers, each with the LDraw name or color it is, if it
   has one; `lookup.json` says what the name draws.
-- `renames.json`: old LDraw names, each with the part it leads to and how that part is placed.
+- `renames.json`: old LDraw names, each with the part it leads to and how that part is placed. Two,
+  `32531` and `32532`, are not placed as LDraw's own files say when those turn the brick a quarter turn:
+  the brick each name stood for was not turned.
 - `changes.json`: what changed since the release before. Of `catalog.json` it says only how many part
   numbers draw another part; the release's `run-report.json`, beside the archive, lists them. `joints` counts
   the hinges and the balls added, removed and changed, and is `null` when the release before had no

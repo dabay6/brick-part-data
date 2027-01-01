@@ -101,7 +101,9 @@ fn writes_the_renames_and_catalog_tables_and_what_it_left_out() {
     );
     assert_eq!(
         String::from_utf8_lossy(&output.stderr),
-        "9999: left out of the renames: it places 2 files, not one\n"
+        "9999: left out of the renames: it places 2 files, not one\n\
+         32531: its correction is not used: its file is gone; remove its entry from src/tables/renames.rs\n\
+         32532: its correction is not used: its file is gone; remove its entry from src/tables/renames.rs\n"
     );
     let out = dir.path().join("out");
     assert_eq!(json(&out.join("renames.json"))["renames"][0]["to"], "3001");
@@ -116,7 +118,14 @@ fn writes_the_renames_and_catalog_tables_and_what_it_left_out() {
     assert_eq!(catalog["colors"], json!([{ "number": 4, "ldraw": 4 }]));
     assert_eq!(
         json(&out.join("tables.json")),
-        json!({ "left_out": [{ "name": "9999", "reason": "it places 2 files, not one" }], "dropped": [] })
+        json!({
+            "left_out": [{ "name": "9999", "reason": "it places 2 files, not one" }],
+            "dropped": [],
+            "unused_corrections": {
+                "32531": "its file is gone; remove its entry from src/tables/renames.rs",
+                "32532": "its file is gone; remove its entry from src/tables/renames.rs",
+            },
+        })
     );
     let names = json(&out.join("names.json"));
     assert_eq!(names["names"]["3001"], json!({ "end": "exact" }));
