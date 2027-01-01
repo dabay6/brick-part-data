@@ -1,11 +1,14 @@
 //! TBL-4 and TBL-5: every redirect, alias and physical-color file leads to the part it stands for,
 //! placed and colored as its chain places it; loops and files that are not one reference are left
 //! out with the reason; the previous release's renames are carried forward when their files are gone.
+//! RDR-1, RDR-2 and RDR-4: the two redirects LDraw turns wrongly lead to their part unturned, and a
+//! correction that is not used is listed with the reason.
 
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use brick_part_data::ldraw::library::Library;
-use brick_part_data::tables::renames::{self, LeftOut, Rename, RenameKind};
+use brick_part_data::tables::renames::{self, LeftOut, Rename, RenameKind, Renames};
 
 #[expect(
     dead_code,
@@ -19,6 +22,10 @@ const IDENTITY: [f64; 9] = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0];
 const QUARTER: [f64; 9] = [0.0, 0.0, 1.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0];
 /// Two quarter turns about y.
 const HALF: [f64; 9] = [-1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, -1.0];
+/// The quarter turn LDraw's redirects 32531 and 32532 have wrong: `0 0 -1 0 1 0 1 0 0`.
+const WRONG: [f64; 9] = [0.0, 0.0, -1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0];
+/// Why the correction of a name whose file the library lacks is not used.
+const GONE: &str = "its file is gone; remove its entry from src/tables/renames.rs";
 
 fn file(description: &str, file_type: &str, body: &str) -> String {
     format!("0 {description}\n0 Name: x.dat\n0 Author: Alice\n0 !LDRAW_ORG {file_type} UPDATE 2026-08\n{body}")
@@ -215,6 +222,148 @@ fn carries_forward_the_previous_renames_whose_files_are_gone() {
         ],
         "a rename file left out of this table leads to no current part"
     );
+}
+
+/// A redirect to `to`, placed as `placed` says: its color, position and rotation.
+fn redirect(to: &str, placed: &str) -> String {
+    file(&format!("~Moved to {to}"), "Part", &format!("1 {placed} {to}.dat\n"))
+}
+
+/// The renames table of a library that holds the bricks 32531a and 32532a and `files`, by name, after a
+/// release whose renames were `previous`.
+fn bricks(files: &[(&str, String)], previous: &[Rename]) -> Renames {
+    let dir = tempfile::tempdir().unwrap();
+    let brick = file("Technic Brick", "Part", "4 16 0 0 0 1 0 0 1 0 1 0 0 1\n");
+    let bricks = [("32531a", brick.clone()), ("32532a", brick)];
+    for (name, text) in bricks.iter().chain(files) {
+        write_files(dir.path(), &[(&format!("ldraw/parts/{name}.dat"), text)]);
+    }
+    renames::build(&Library::open(&dir.path().join("ldraw")).unwrap(), previous).unwrap()
+}
+
+/// LDraw's two redirects with the wrong turn, as they are in Update 2026-11.
+fn wrong_redirects() -> [(&'static str, String); 2] {
+    ["32531", "32532"].map(|name| (name, redirect(&format!("{name}a"), "16 0 0 0 0 0 -1 0 1 0 1 0 0")))
+}
+
+/// The two old names, each leading to its brick with `rotation`.
+fn both(rotation: [f64; 9]) -> [Rename; 2] {
+    ["32531", "32532"].map(|name| {
+        rename(
+            name,
+            RenameKind::Redirect,
+            &format!("{name}a"),
+            [0.0; 3],
+            rotation,
+            None,
+        )
+    })
+}
+
+#[test]
+fn leads_the_two_names_ldraw_turns_wrongly_to_their_bricks_unturned() {
+    let table = bricks(&wrong_redirects(), &[]);
+    assert_eq!(table.renames, both(IDENTITY));
+    assert_eq!(table.unused_corrections, BTreeMap::new());
+}
+
+#[test]
+fn keeps_only_its_own_placement_for_a_rename_that_leads_to_a_corrected_one() {
+    let [first, second] = wrong_redirects();
+    let older = ("4000", redirect("32531", "16 10 -8 0 0 0 1 0 1 0 -1 0 0"));
+    let table = bricks(&[first, second, older], &[]);
+    assert_eq!(
+        table.renames[2],
+        rename("4000", RenameKind::Redirect, "32531a", [10.0, -8.0, 0.0], QUARTER, None)
+    );
+}
+
+#[test]
+fn keeps_the_same_turn_of_any_other_redirect() {
+    let [first, second] = wrong_redirects();
+    let other = ("4000", redirect("32531a", "16 0 0 0 0 0 -1 0 1 0 1 0 0"));
+    let table = bricks(&[first, second, other], &[]);
+    assert_eq!(
+        table.renames[2],
+        rename("4000", RenameKind::Redirect, "32531a", [0.0; 3], WRONG, None)
+    );
+}
+
+#[test]
+fn follows_the_redirect_once_it_places_the_brick_otherwise() {
+    let another_way = "its file places 32531a another way now; check that it is right, then remove its entry from \
+                       src/tables/renames.rs";
+    let another_part = "its file leads to 32532a now; check that it is right, then remove its entry from \
+                        src/tables/renames.rs";
+    let to =
+        |part: &str, position, rotation, color| rename("32531", RenameKind::Redirect, part, position, rotation, color);
+    for (part, placed, expected, reason) in [
+        (
+            "32531a",
+            "16 0 0 0 1 0 0 0 1 0 0 0 1",
+            to("32531a", [0.0; 3], IDENTITY, None),
+            another_way,
+        ),
+        (
+            "32531a",
+            "16 0 0 0 0 0 1 0 1 0 -1 0 0",
+            to("32531a", [0.0; 3], QUARTER, None),
+            another_way,
+        ),
+        (
+            "32531a",
+            "16 0 -8 0 0 0 -1 0 1 0 1 0 0",
+            to("32531a", [0.0, -8.0, 0.0], WRONG, None),
+            another_way,
+        ),
+        (
+            "32531a",
+            "4 0 0 0 0 0 -1 0 1 0 1 0 0",
+            to("32531a", [0.0; 3], WRONG, Some(4)),
+            another_way,
+        ),
+        (
+            "32532a",
+            "16 0 0 0 0 0 -1 0 1 0 1 0 0",
+            to("32532a", [0.0; 3], WRONG, None),
+            another_part,
+        ),
+    ] {
+        let [_, second] = wrong_redirects();
+        let table = bricks(&[("32531", redirect(part, placed)), second], &[]);
+        assert_eq!(table.renames[0], expected, "{placed}");
+        assert_eq!(
+            table.unused_corrections,
+            [("32531".to_owned(), reason.to_owned())].into(),
+            "{placed}"
+        );
+    }
+}
+
+#[test]
+fn lists_the_correction_of_a_name_that_is_no_longer_a_redirect() {
+    let [_, second] = wrong_redirects();
+    let part = file("Technic Brick", "Part", "4 16 0 0 0 1 0 0 1 0 1 0 0 1\n");
+    let table = bricks(&[("32531", part), second], &[]);
+    let reason = "its file is not a redirect that can be followed; remove its entry from src/tables/renames.rs";
+    assert_eq!(
+        table.unused_corrections,
+        [("32531".to_owned(), reason.to_owned())].into()
+    );
+}
+
+#[test]
+fn corrects_a_wrong_turn_carried_forward_and_lists_the_corrections_not_needed() {
+    let unused: BTreeMap<String, String> = [("32531", GONE), ("32532", GONE)]
+        .map(|(name, why)| (name.to_owned(), why.to_owned()))
+        .into();
+    let corrected = bricks(&[], &both(WRONG));
+    assert_eq!(corrected.renames, both(IDENTITY));
+    assert_eq!(corrected.unused_corrections, BTreeMap::new());
+    let right = bricks(&[], &both(IDENTITY));
+    assert_eq!(right.renames, both(IDENTITY));
+    assert_eq!(right.unused_corrections, unused);
+    assert_eq!(bricks(&[], &[]).unused_corrections, unused);
 }
 
 #[test]

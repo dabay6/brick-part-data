@@ -888,7 +888,8 @@ fn tables(ldraw: &Path, rebrickable: &Path, shapes: &Path, previous: Option<&Pat
 }
 
 /// Writes into `out` the renames table of `library`, with the renames of the previous release's table
-/// at `previous` carried forward, and what it left out and dropped (TBL-4, TBL-5).
+/// at `previous` carried forward, and what it left out and dropped (TBL-4, TBL-5), and says which
+/// corrections of LDraw's wrong redirects are not used (RDR-4).
 fn renames_table(library: &Library, previous: Option<&Path>, out: &Path) -> Result<Renames> {
     let previous = previous.map(renames::read).transpose()?.unwrap_or_default();
     let table = renames::build(library, &previous)?;
@@ -900,6 +901,9 @@ fn renames_table(library: &Library, previous: Option<&Path>, out: &Path) -> Resu
     }
     for dropped in &table.dropped {
         eprintln!("{}: rename dropped: {} is gone", dropped.name, dropped.to);
+    }
+    for (name, why) in &table.unused_corrections {
+        eprintln!("{name}: its correction is not used: {why}");
     }
     Ok(table)
 }
